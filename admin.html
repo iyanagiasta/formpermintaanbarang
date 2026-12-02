@@ -31,7 +31,7 @@
 <script src="bast-logo.js"></script>
 <script src="bast.js?v=144"></script>
 <script src="mutasi-acc.js?v=148"></script><script src="data-acc.js?v=151"></script>
-<script src="pengganti.js?v=111"></script><script src="telusur-selisih.js?v=179"></script><script src="order-lencana.js?v=150"></script>
+<script src="pengganti.js?v=111"></script><script src="telusur-selisih.js?v=180"></script><script src="order-lencana.js?v=150"></script>
 <script src="order-monitor.js"></script>
 <script src="analisa-barang.js?v=138"></script><script src="rekap-susulan.js?v=162"></script><script src="cek-material.js?v=167"></script><script src="buffer-paket.js?v=168"></script><script src="kesehatan.js?v=167"></script><script src="rekap-ppbj.js?v=173"></script><script src="padanan.js?v=159"></script>
 <script src="kimia.js?v=122"></script>
@@ -851,7 +851,7 @@ function kpLembarInput(sumber,arah){
   var A=[["Kode Barang","Nama Barang","Aksi","Qty adjustment","Stok di file sekarang","Stok setelah adjustment","Harga","Nilai (Rp)","Keterangan"]].concat(L.map(function(x){var v=Number(x[key]);return [x.kode,x.nama,v<0?"KURANGI":"TAMBAH",Math.abs(v),x[fk],Math.round((Number(x[fk])+v)*1000)/1000,x.harga==null?"":x.harga,x.harga==null?"":Math.round(Math.abs(v)*x.harga),x.analisis];}));
   return A;
 }
-function kpUnduhTampil(){
+async function kpUnduhTampil(){
   var L=kpTersaring(),d=new Date(),p=function(n){return String(n).padStart(2,"0");};
   if(!L.length){toast("Tidak ada baris pada filter ini.",true);return;}
   var nm=String(KP.f).replace(/[^\w]+/g,"_")+(KP.h?"_hitung_"+KP.h:"")+(KP.sb?"_"+KP.sb:""),tg=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate()),ket="Filter: "+KP.f+(KP.h?" / "+(KP.h==="ya"?"sudah dihitung ulang":"belum dihitung ulang"):"")+(KP.sb?" / sumber "+KP.sb:"")+(KP.q?" / cari "+KP.q:"");
@@ -861,6 +861,10 @@ function kpUnduhTampil(){
     rows=[["Kode Barang","Nama Barang","Aksi","Qty adjustment","Stok di file sekarang","Stok setelah adjustment","Harga","Nilai (Rp)","Sudah dihitung ulang?","Keterangan"]].concat(L.map(function(x){var v=Number(x[key])||0;return [x.kode,x.nama,v<0?"KURANGI":v>0?"TAMBAH":"-",Math.abs(v),x[fk],Math.round((Number(x[fk])+v)*1000)/1000,x.harga==null?"":x.harga,x.harga==null||!v?"":Math.round(Math.abs(v)*x.harga),x.hu?"YA":"BELUM",x.analisis];}));
     w=[16,40,10,14,18,20,12,16,16,90];info="format siap input "+KP.sb;
   }else{rows=[KP_H].concat(L.map(kpBaris));w=KP_W;info="rincian lengkap";}
+  /* T180: kolom Keterangan selisih (nama proyek, No PPBJ, jumlah = Qty Item Requisition - IA) dari Telusur Selisih, disisipkan setelah Nama Barang. */
+  var kt=null,tb=document.getElementById("kpx2");
+  if(window.TS&&TS.ambilKet&&KP.rows){if(tb)tb.disabled=true;toast("Menyusun keterangan selisih (telusur PPBJ, IA, RI)...");kt=await TS.ambilKet(KP.rows,KP.sesi?(KP.sesi.length?KP.sesi.join(","):"-"):null);if(tb)tb.disabled=false;if(!kt)toast("Keterangan selisih belum bisa disusun (pastikan Apps Script T180 terpasang dan data Accurate sudah diunggah). Excel tetap diunduh tanpa kolom itu.",true);}
+  if(kt){rows=rows.map(function(rw,i){var v=i===0?"Keterangan selisih":(kt[String(L[i-1].kode)]||"");var c=rw.slice();c.splice(2,0,v);return c;});w=w.slice();w.splice(2,0,80);}
   var sh=[{n:"Data",rows:rows,w:w},{n:"Keterangan",rows:[["Komparasi stok: Gudang (acuan) vs file perusahaan"],[ket],["Diunduh",d.toLocaleString("id-ID")],["Jumlah baris",L.length],["Aturan","Adjustment = Gudang - file. Minus: kurangi Moka dulu, baru Accurate. Plus: ke "+(KP.res.ringkas.lebih||"Accurate")+"."],["Tip","Pilih filter sumber Moka atau Accurate sebelum mengunduh untuk mendapat format siap input (Aksi, Qty, Stok sebelum dan sesudah)."]],w:[26,90]}];
   if(unduhBanyak("komparasi_"+nm+"_"+tg+".xlsx",sh))toast("Excel siap: "+L.length+" barang ("+info+").");
 }

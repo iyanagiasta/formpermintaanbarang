@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   var TS = {res: null, v: 'ringkas', q: '', fj: '', fy: '', fo: '', sumber: '', busy: false, pu: 'skor', pk: '', rq: '', rk: ''};
-  var LBL = {dok: 'Dokumen sistem belum diinput ke Accurate', belumIa: 'Proyek belum di-IA sama sekali', serah: 'Keluar lewat sistem Gudang, IA kurang', beli: 'Dibeli untuk PPBJ (RI), belum/kurang di-IA', ganda: 'IA ganda', lebih: 'IA melebihi yang dibeli/diambil', kembar: 'Salah kode (barang kembaran)', satuan: 'Salah satuan', rencana: 'Rencana PPBJ > IA (proyek selesai)', pola: 'Material inti pekerjaan tidak di-IA', sisa: 'Belum terjelaskan (cek fisik)'};
+  var LBL = {dok: 'Dokumen sistem belum diinput ke Accurate', belumIa: 'Proyek belum di-IA sama sekali', serah: 'Keluar lewat sistem Gudang, IA kurang', beli: 'Dibeli untuk PPBJ (RI), belum/kurang di-IA', ganda: 'IA ganda', lebih: 'IA melebihi yang dibeli/diambil', kembar: 'Salah kode (barang kembaran)', satuan: 'Salah satuan', rencana: 'Qty Item Requisition > IA (belum di-IA)', pola: 'Material inti pekerjaan tidak di-IA', sisa: 'Belum terjelaskan (cek fisik)'};
   var WARNA = {dok: '#2471a3', belumIa: '#922b21', serah: '#c0392b', beli: '#d35400', ganda: '#8e44ad', lebih: '#7d3c98', kembar: '#16a085', satuan: '#b7950b', rencana: '#a04000', pola: '#7f8c8d', sisa: '#566573'};
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
   function n3(n) { n = Number(n) || 0; return (Math.round(n * 1000) / 1000).toLocaleString('id-ID'); }
@@ -22,6 +22,7 @@
       '.ts-y{display:inline-block;font-size:11px;padding:0 7px;border-radius:9px;border:1px solid currentColor;white-space:nowrap}.ts-tinggi{color:#c0392b}.ts-sedang{color:#b9770e}.ts-rendah{color:#7f8c8d}' +
       '.ts-tb{width:100%;border-collapse:collapse;font-size:13px}.ts-tb th,.ts-tb td{border-bottom:1px solid var(--line,#ccd);padding:5px 6px;text-align:left;vertical-align:top}.ts-tb td.nm,.ts-tb th.nm{text-align:right;white-space:nowrap}.ts-wrap{overflow-x:auto}' +
       '.ts-tb .tr{background:var(--line,#dde);border-radius:3px;overflow:hidden}.ts-tb .tr i{display:block;height:100%}.ts-pohon details{margin:4px 0}.ts-pohon summary{cursor:pointer;padding:3px 0}.ts-pohon .tr{height:10px;border-radius:5px;background:var(--line,#dde);overflow:hidden}.ts-pohon .tr i{display:block;height:100%}' +
+      '.ts-ketk{font-size:13px;line-height:1.45;margin:0 0 6px;padding:6px 8px;border-left:3px solid var(--accent,#2471a3);background:rgba(36,113,163,.07);border-radius:4px;user-select:text}' +
       '.ts-rc{margin:4px 0 0;padding:0;list-style:none;font-size:12px}.ts-rc li{margin:3px 0;padding-left:10px;border-left:3px solid var(--line,#ccd)}.ts-chip{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:middle}' +
       '@media (max-width:700px){.ts-tb thead{display:none}.ts-tb tr{display:block;border:1px solid var(--line,#ccd);border-radius:8px;margin:6px 0;padding:4px}.ts-tb td{display:block;border:0;padding:2px 4px;text-align:left!important}.ts-tb td[data-l]:before{content:attr(data-l) ": ";font-weight:600;font-size:11px;opacity:.75}.ts-bar{grid-template-columns:1fr;gap:2px}}';
     document.head.appendChild(st);
@@ -37,6 +38,12 @@
       if (!r || !r.ok) { box.innerHTML = '<div class="card msg err">' + esc((r && r.msg) || 'Gagal.') + '</div>'; return; }
       TS.res = r; TS.v = 'ringkas'; TS.q = ''; TS.fj = ''; TS.fy = ''; TS.fo = ''; TS.pk = ''; TS.rq = ''; TS.rk = ''; r.rencanaIa = r.rencanaIa || []; r.belumIa = r.belumIa || []; r.rantai = r.rantai || []; TS.aq = ''; TS.ak = ''; if (selesai) selesai(); else TS.gambar(box);
     }).catch(function () { TS.busy = false; box.innerHTML = '<div class="card msg err">Gagal terhubung ke server.</div>'; });
+  };
+
+  /** T180: peta kode -> kalimat keterangan selisih (dipakai unduhan Komparasi). Gagal = null. */
+  TS.ambilKet = function (rows, sesi) {
+    var body = rows ? {action: 'adminTelusurSelisih', rows: rows, sesi: sesi || undefined} : {action: 'adminTelusurSelisih', dariMutasi: true};
+    return root.api(body).then(function (r) { if (!r || !r.ok) return null; var m = {}; (r.barang || []).forEach(function (b) { m[String(b.kode)] = b.ket || ''; }); return m; }).catch(function () { return null; });
   };
 
   TS.gambar = function (box) {
@@ -82,11 +89,11 @@
       return true;
     });
   }
-  /** T179: baris angka rantai satu PPBJ x barang. RAB = Kebutuhan Proyek di sistem; Rencana = Item Requisition Accurate. */
+  /** T179/T180: baris angka rantai satu PPBJ x barang. Qty RAB = Qty di Item Requisition Detail Accurate (T180: RAB sistem tidak dipakai lagi). */
   function angkaHtml(a) {
     if (!a) return '';
     var f = function (x) { return x == null ? '-' : n3(x); };
-    return '<br><small>RAB ' + f(a.rab) + ' &middot; Rencana PPBJ ' + f(a.rencana) + ' &middot; Dipesan ' + f(a.dipesan) + ' &middot; Datang (RI) ' + f(a.datang) + ' &middot; Keluar Gudang ' + f(a.serah) + ' &middot; Di-IA ' + f(a.ia) + '</small>';
+    return '<br><small>Qty RAB (Item Requisition) ' + f(a.rencana) + ' &middot; Dipesan ' + f(a.dipesan) + ' &middot; Datang (RI) ' + f(a.datang) + ' &middot; Keluar Gudang ' + f(a.serah) + ' &middot; Di-IA ' + f(a.ia) + '</small>';
   }
   /** T179: Aksi utama: penyebab dikelompokkan per tindakan dan PPBJ, dari nilai terbesar. Satu tindakan bisa menutup banyak barang. */
   function vAksi(isi) {
@@ -112,7 +119,7 @@
       L.slice(0, 300).map(function (b) {
         var ring = b.rinci.map(function (c) { return '<span class="ts-chip" style="background:' + (WARNA[c.jenis] || '#888') + '" title="' + esc(LBL[c.jenis]) + '"></span>'; }).join('');
         return '<tr><td data-l="Barang"><b>' + esc(b.nama) + '</b><br><small>' + esc(b.kode) + (b.hu ? ' &middot; sudah dihitung ulang ' + esc(b.tgh) : ' &middot; belum diverifikasi opname') + '</small>' + (window.OLH ? OLH(b.kode) : '') + (b.yakinLabel ? '<br>' + yk(b.yakinLabel) + (b.verif === false && b.yakinAsli > b.yakin ? ' <small>(turun, belum dihitung ulang)</small>' : '') : '') + '</td><td class="nm" data-l="Gudang">' + n3(b.gt) + '</td><td class="nm" data-l="Accurate">' + n3(b.ft) + '</td><td class="nm" data-l="Selisih">' + sel(b.selisih) + '</td><td class="nm" data-l="Sisa">' + sel(b.sisa) + '</td><td class="nm" data-l="Nilai">' + rp(b.nilaiSisa) + '</td>' +
-          '<td data-l="Penyebab"><details><summary>' + ring + ' ' + (b.belum ? '<span class="pgt-warn">' + n3(b.belum) + ' belum terjelaskan</span>' : b.sisa ? 'terjelaskan' : 'dijelaskan dokumen') + '</summary>' + rinciHtml(b) + '</details></td></tr>';
+          '<td data-l="Penyebab">' + (b.ket ? '<div class="ts-ketk">' + esc(b.ket) + '</div>' : '') + '<details><summary>' + ring + ' ' + (b.belum ? '<span class="pgt-warn">' + n3(b.belum) + ' belum terjelaskan</span>' : b.sisa ? 'terjelaskan' : 'dijelaskan dokumen') + '</summary>' + rinciHtml(b) + '</details></td></tr>';
       }).join('') + (L.length ? '' : '<tr><td colspan="7">Tidak ada barang pada saringan ini.</td></tr>') + '</tbody></table></div>' + (L.length > 300 ? '<div class="note">Tampil 300 pertama (nilai terbesar). Semua barang ada di Excel.</div>' : '');
     var qi = isi.querySelector('#tsQ'), t = null;
     qi.oninput = function () { clearTimeout(t); var v = this.value; t = setTimeout(function () { TS.q = v; vBarang(isi); var i2 = isi.querySelector('#tsQ'); i2.focus(); i2.setSelectionRange(v.length, v.length); }, 250); };
@@ -286,12 +293,12 @@
     var tot = r.sebab.reduce(function (a, s) { return a + (s.nilai || 0); }, 0) || 1;
     r.sebab.slice().sort(function (a, b) { return (b.nilai || 0) - (a.nilai || 0); }).forEach(function (s) { ring.push([LBL[s.jenis] || s.label, s.nilai, s.unit, s.barang, Math.round(100 * (s.nilai || 0) / tot) + '%']); });
     ring.push(['']); ring.push(['Catatan', 'Hasil ini dugaan dengan tingkat keyakinan (tinggi/sedang/rendah), bukan bukti. Pastikan di lapangan sebelum adjustment.']);
-    var brg = [['Kode', 'Nama', 'Stok Gudang', 'Stok Accurate', 'Selisih', 'Dijelaskan dokumen', 'Sisa setelah dokumen', 'Nilai sisa (Rp)', 'Penyebab', 'Unit dijelaskan', 'Nilai (Rp)', 'Keyakinan', 'PPBJ', 'Proyek', 'Status proyek', 'Tanggal', 'Keterangan', 'Opname', 'Keyakinan barang', 'Qty RAB', 'Rencana PPBJ (IR)', 'Dipesan', 'Datang (RI)', 'Keluar Gudang', 'Di-IA', 'Saran tindakan', 'Pihak']];
+    var brg = [['Kode', 'Nama', 'Keterangan selisih', 'Stok Gudang', 'Stok Accurate', 'Selisih', 'Dijelaskan dokumen', 'Sisa setelah dokumen', 'Nilai sisa (Rp)', 'Penyebab', 'Unit dijelaskan', 'Nilai (Rp)', 'Keyakinan', 'PPBJ', 'Proyek', 'Status proyek', 'Tanggal', 'Keterangan', 'Opname', 'Keyakinan barang', 'Qty RAB (Item Requisition)', 'Dipesan', 'Datang (RI)', 'Keluar Gudang', 'Di-IA', 'Saran tindakan', 'Pihak']];
     r.barang.forEach(function (b) {
       // T179: baris dokumen penjelas (nomor, jenis, status, PPBJ, proyek) lebih dulu, lalu penyebab dari data Accurate.
       var L = (b.dokumen || []).map(function (d) { return {jenis: 'dok', alok: Math.abs(d.efek), arah: d.efek < 0 ? -1 : 1, nilai: b.harga == null ? '' : Math.round(Math.abs(d.efek) * b.harga), yakin: '', ppbj: d.ppbj, proyek: d.proyek, status: d.status, tgl: d.tgl, ket: 'Dokumen ' + d.doc + ' (' + d.jenis + ') belum diinput ke Accurate', tindak: d.tindak, pihak: d.pihak}; }).concat(b.rinci);
       if (!L.length && b.dok) L = [{jenis: 'dok', alok: '', nilai: '', yakin: '', ppbj: '', proyek: '', status: '', tgl: '', ket: 'Selisih dijelaskan dokumen sistem yang belum diinput'}];
-      L.forEach(function (c, i) { var a = c.ang || {}, v = function (x) { return x == null ? '' : x; }; brg.push([i ? '' : b.kode, i ? '' : b.nama, i ? '' : b.gt, i ? '' : b.ft, i ? '' : b.selisih, i ? '' : b.dok, i ? '' : b.sisa, i ? '' : b.nilaiSisa, LBL[c.jenis] || c.jenis, c.alok === '' ? '' : c.arah * c.alok, c.nilai, c.yakin, c.ppbj, c.proyek, c.status, c.tgl, c.ket, i ? '' : (b.hu ? 'Sudah dihitung ' + b.tgh : 'Belum'), i ? '' : (b.yakinLabel || ''), v(a.rab), v(a.rencana), v(a.dipesan), v(a.datang), v(a.serah), v(a.ia), c.tindak || '', c.pihak || '']); });
+      L.forEach(function (c, i) { var a = c.ang || {}, v = function (x) { return x == null ? '' : x; }; brg.push([i ? '' : b.kode, i ? '' : b.nama, i ? '' : (b.ket || ''), i ? '' : b.gt, i ? '' : b.ft, i ? '' : b.selisih, i ? '' : b.dok, i ? '' : b.sisa, i ? '' : b.nilaiSisa, LBL[c.jenis] || c.jenis, c.alok === '' ? '' : c.arah * c.alok, c.nilai, c.yakin, c.ppbj, c.proyek, c.status, c.tgl, c.ket, i ? '' : (b.hu ? 'Sudah dihitung ' + b.tgh : 'Belum'), i ? '' : (b.yakinLabel || ''), v(a.rencana), v(a.dipesan), v(a.datang), v(a.serah), v(a.ia), c.tindak || '', c.pihak || '']); });
     });
     var pry = [['Skor (0-100)', 'PPBJ', 'Proyek', 'Kelompok', 'Status', 'Belum ada IA', 'Nilai (Rp)', 'Kode', 'Barang', 'Penyebab', 'Unit', 'Keyakinan', 'Keterangan']];
     r.proyek.slice().sort(function (a, b) { return (b.skorRp || 0) - (a.skorRp || 0); }).forEach(function (p) { p.barang.forEach(function (x, i) { pry.push([i ? '' : (p.skor100 == null ? '' : p.skor100), i ? '' : p.ppbj, i ? '' : p.proyek, i ? '' : p.kelompok, i ? '' : p.status, i ? '' : (p.tanpaIa ? 'Ya' : ''), i ? '' : p.nilai, x.kode, x.nama, LBL[x.jenis], x.arah * x.q, x.yakin, x.ket]); }); });
@@ -307,7 +314,7 @@
     var rnt = [['PPBJ', 'Tanggal PPBJ', 'Proyek', 'Status proyek', 'Kode', 'Barang', 'Diminta', 'Dipesan', 'Datang', 'IA', 'Beda', 'Nilai beda (Rp)', 'Keadaan', 'Keterangan', 'PO', 'Vendor']].concat((r.rantai || []).map(function (x) { return [x.ppbj, x.tgl, x.proyek, x.status, x.kode, x.nama, x.diminta, x.dipesan, x.datang == null ? '' : x.datang, x.ia, x.beda, x.nilai, x.kat, x.ket, (x.po || []).join(', '), x.supplier]; }));
     var aks = [['Aksi paling berdampak (saran tindakan; dugaan, bukan perintah)'], ['Total nilai aksi (Rp)', r.aksiNilai || 0], ['Nilai hanya dari barang yang punya harga; barang tanpa harga dihitung di kolom terpisah.'], [''], ['No', 'Saran tindakan', 'Pihak', 'PPBJ', 'Proyek', 'Dokumen', 'Barang', 'Unit', 'Nilai (Rp)', 'Barang tanpa harga', 'Porsi (%)', 'Keyakinan']];
     (r.aksi || []).forEach(function (a, i) { aks.push([i + 1, a.aksi, a.pihak, a.ppbj, a.proyek, a.dokumen, a.barang, a.unit, a.nilai, a.tanpaHarga || '', a.porsi, a.yakinLabel]); });
-    var ok = root.unduhBanyak('Telusur Selisih ' + tg + '.xlsx', [{n: 'Aksi utama', rows: aks, w: [6, 52, 24, 26, 36, 22, 8, 10, 16, 12, 9, 12]}, {n: 'Ringkasan', rows: ring, w: [40, 60, 12, 12, 10]}, {n: 'Pohon penyebab', rows: poh, w: [30, 40, 50, 10, 14, 8, 60]}, {n: 'Per barang', rows: brg, w: [16, 40, 12, 12, 10, 12, 12, 14, 40, 12, 14, 10, 18, 40, 12, 12, 70, 18, 14, 10, 12, 12, 12, 12, 12, 70, 26]}, {n: 'Proyek', rows: pry, w: [10, 18, 40, 18, 12, 10, 14, 16, 40, 36, 10, 10, 70]}, {n: 'Kembaran', rows: kmb, w: [16, 40, 16, 40, 10, 10, 10, 8]}, {n: 'Per bulan', rows: bln, w: [16, 16, 10]}, {n: 'Saran opname', rows: opn, w: [6, 16, 40, 12, 12, 14, 16, 40]}, {n: 'Pola pekerjaan', rows: pol, w: [22, 10, 16, 44, 10, 12]}, {n: 'Proyek belum IA', rows: bia, w: [18, 40, 18, 12, 8, 12, 12, 14]}, {n: 'Rencana vs IA', rows: rvi, w: [18, 36, 18, 12, 16, 40, 10, 10, 10, 10, 10, 14, 22]}, {n: 'Rantai Accurate', rows: rnt, w: [20, 12, 36, 12, 18, 40, 10, 10, 10, 10, 10, 14, 24, 50, 30, 24]}]);
+    var ok = root.unduhBanyak('Telusur Selisih ' + tg + '.xlsx', [{n: 'Aksi utama', rows: aks, w: [6, 52, 24, 26, 36, 22, 8, 10, 16, 12, 9, 12]}, {n: 'Ringkasan', rows: ring, w: [40, 60, 12, 12, 10]}, {n: 'Pohon penyebab', rows: poh, w: [30, 40, 50, 10, 14, 8, 60]}, {n: 'Per barang', rows: brg, w: [16, 40, 70, 12, 12, 10, 12, 12, 14, 40, 12, 14, 10, 18, 40, 12, 12, 70, 18, 14, 10, 12, 12, 12, 12, 70, 26]}, {n: 'Proyek', rows: pry, w: [10, 18, 40, 18, 12, 10, 14, 16, 40, 36, 10, 10, 70]}, {n: 'Kembaran', rows: kmb, w: [16, 40, 16, 40, 10, 10, 10, 8]}, {n: 'Per bulan', rows: bln, w: [16, 16, 10]}, {n: 'Saran opname', rows: opn, w: [6, 16, 40, 12, 12, 14, 16, 40]}, {n: 'Pola pekerjaan', rows: pol, w: [22, 10, 16, 44, 10, 12]}, {n: 'Proyek belum IA', rows: bia, w: [18, 40, 18, 12, 8, 12, 12, 14]}, {n: 'Rencana vs IA', rows: rvi, w: [18, 36, 18, 12, 16, 40, 10, 10, 10, 10, 10, 14, 22]}, {n: 'Rantai Accurate', rows: rnt, w: [20, 12, 36, 12, 18, 40, 10, 10, 10, 10, 10, 14, 24, 50, 30, 24]}]);
     if (ok) root.toast('Laporan Telusur Selisih siap diunduh.');
   }
   root.TS = TS;

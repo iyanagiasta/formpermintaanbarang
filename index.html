@@ -1157,6 +1157,7 @@ async function kirim(){
   var q=new URLSearchParams(location.search);
   if(q.get("m")!=="cetak")return;
   if(String(q.get("id")||"").indexOf("PK-")===0){location.replace("pengembalian.html"+location.search);return;}   // bukti pengembalian dicetak dari halaman sendiri
+  if(String(q.get("id")||"").indexOf("PJ-")===0){location.replace("pinjam.html"+location.search);return;}   // T186: bukti peminjaman dicetak dari halaman sendiri
   var SHOW_STAMP=true; // ubah ke false untuk menyembunyikan teks "Disetujui via email"
   document.body.classList.add("cetak");
   var st=document.createElement("style");

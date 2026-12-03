@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script src="ukur.js?v=59"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Persetujuan Permintaan Barang</title>
+<title>Persetujuan Barang</title>
 <style>
 :root{--navy:#17588f;--gold:var(--accent,#1a6cab);--bg:#eef3f6;--ink:#0d1f2d;--card:#fff;--line:#cfd8de}
 @media (prefers-color-scheme:dark){:root{--bg:#0f171c;--ink:#e6eef2;--card:#1a252c;--line:#33444e}}
@@ -124,19 +124,20 @@ function render(r){
   var d=r.data,aksi=act==="reject"?"TOLAK":"SETUJUI";
   var cat=(d.cat||[]).map(function(x){return "\n\n"+esc(x.peran+(x.nama?" ("+x.nama+(x.waktu?", "+x.waktu:"")+")":"")+": "+x.teks);}).join("");
   var K=r.keputusan||null;
-  var STF=r.tahap==="Menunggu Staff Gudang"&&d.jenis!=="Pengembalian"&&act!=="reject"&&window.SERI;window.__stf=STF;window.__items=d.items;
+  var STF=r.tahap==="Menunggu Staff Gudang"&&d.jenis!=="Pengembalian"&&d.jenis!=="Peminjaman"&&act!=="reject"&&window.SERI;window.__stf=STF;window.__items=d.items;
   var seriSel=function(i,n){if(!i.meter||!window.SERI)return "";if(STF)return '<div data-sk="'+n+'">'+SERI.kotak("seri",(i.seri||[]).join("\n"),true)+'</div>';return SERI.baris(i);};
   var rows=d.items.map(function(i,n){return "<tr class=\"it\"><td>"+(n+1)+"</td><td>"+(i.kode==="BARU"?"<b style=\"color:var(--ambt,#6b4300)\">BARU</b> (belum ada kode)":esc(i.kode))+"</td><td>"+esc(i.nama)+seriSel(i,n)+"</td><td>"+esc(i.satuan)+"</td><td>"+esc(i.jumlah)+"</td></tr>"+(K&&K.items&&K.items[n]?"<tr class=\"kd\"><td></td><td colspan=\"4\"><div class=\"kchips\">"+chipsItem(K,K.items[n])+"</div></td></tr>":"");}).join("");
   app.innerHTML=
    '<div class="card"><span class="tag">'+esc(r.tahap)+'</span>'+
-   (CAD?'<p style="margin:10px 0 4px">Halo <b>'+esc(r.cadangan)+'</b>, Anda penyetuju cadangan untuk <b>'+esc(r.approver)+'</b>. Persetujuan tercatat atas nama '+esc(r.approver)+', dan klik Anda dicatat sebagai pembantu. Mohon periksa ':'<p style="margin:10px 0 4px">Halo <b>'+esc(r.approver)+'</b>, mohon periksa ')+(d.jenis==='Pengembalian'?'pengembalian barang sisa proyek':'permintaan')+' berikut.</p>'+
+   (CAD?'<p style="margin:10px 0 4px">Halo <b>'+esc(r.cadangan)+'</b>, Anda penyetuju cadangan untuk <b>'+esc(r.approver)+'</b>. Persetujuan tercatat atas nama '+esc(r.approver)+', dan klik Anda dicatat sebagai pembantu. Mohon periksa ':'<p style="margin:10px 0 4px">Halo <b>'+esc(r.approver)+'</b>, mohon periksa ')+(d.jenis==='Peminjaman'?'peminjaman barang':d.jenis==='Pengembalian'?'pengembalian barang sisa proyek':'permintaan')+' berikut.</p>'+
    '<div class="row"><b>No</b><span>'+esc(d.id)+'</span></div>'+
    '<div class="row"><b>Pemohon</b><span><strong>'+esc(d.by)+'</strong>'+(d.email?' ('+esc(d.email)+')':"")+'</span></div>'+
    (d.pic&&d.pic.nama?'<div class="row"><b>PIC</b><span>'+esc(d.pic.nama)+'</span></div>':"")+
    '<div class="row"><b>Departemen</b><span>'+esc(d.dept)+'</span></div>'+
    '<div class="row"><b>Nomor Dokumen</b><span>'+esc(d.doc)+'</span></div>'+
-   '<div class="row"><b>'+(d.jenis==='Pengembalian'?'Sisa Proyek (PPBJ)':'Nomor PPBJ')+'</b><span>'+esc(d.ppbj)+'</span></div>'+
-   '<div class="row"><b>'+(d.jenis==='Pengembalian'?'Keterangan':'Alasan')+'</b><span>'+esc(d.alasan)+'</span></div>'+
+   '<div class="row"><b>'+(d.jenis==='Peminjaman'?'Proyek / PPBJ (opsional)':d.jenis==='Pengembalian'?'Sisa Proyek (PPBJ)':'Nomor PPBJ')+'</b><span>'+esc(d.ppbj||"-")+'</span></div>'+
+   (d.jenis==='Peminjaman'?'<div class="row"><b>Rencana Kembali</b><span><strong>'+esc((d.tglKembali||"").split("-").reverse().join("/")||"-")+'</strong></span></div>':"")+
+   '<div class="row"><b>'+(d.jenis==='Peminjaman'?'Keperluan':d.jenis==='Pengembalian'?'Keterangan':'Alasan')+'</b><span>'+esc(d.alasan)+'</span></div>'+
    (cat?'<div class="note"><b>Catatan</b>'+cat+'</div>':"")+'</div>'+
    kartuKeputusan(K)+
    (STF&&d.items.some(function(i){return i.meter;})?'<div class="card note" style="border-left:4px solid var(--ambt,#b7791f)"><b>Meter air:</b> isi nomor seri tiap meter air (satu per baris) sebelum menyetujui. Jumlah nomor seri harus sama dengan jumlah barang.</div>':"")+

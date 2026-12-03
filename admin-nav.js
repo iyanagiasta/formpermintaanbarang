@@ -50,6 +50,7 @@
   var KATA = {
     kerja: "daftar kerja tugas hari ini pekerjaan todo", pantau: "bpb permintaan barang pantau persetujuan approval status permintaan",
     serah: "serah kirim barang keluarkan barang penyerahan ambil barang", terima: "terima pengembalian masuk barang kembali bpk retur",
+    pinjam: "pinjam peminjaman pinjaman belum kembali tanggal kembali terlambat dipinjam",
     mutasi: "mutasi keluar masuk histori stok kartu stok", stok: "stok harga persediaan nilai inventori koreksi stok",
     opname: "opname selisih stock opname hitung fisik", kimia: "kimia pac kaporit polimer sodium tangki larutan konsentrasi",
     seri: "meter meter air no seri nomor seri serial water meter sn", kpi: "kpi kinerja target performa",

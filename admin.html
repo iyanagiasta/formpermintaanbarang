@@ -1156,14 +1156,51 @@ function bfAlasanDaftar(){
   return L;
 }
 function bfPakai(r,x){return (r.pakai||{})[String(x.kode).toUpperCase()]||(r.pakai||{})[x.kode]||null;}
+/* T184: klasifikasi alasan, urgensi (perkiraan), urutan, dan data siap cetak untuk PDF dan Excel alasan order. */
+var BF_JENIS=["Proyek + buffer paket","Kebutuhan proyek","Di bawah buffer paket"];
+function bfAlasanJenis(x){var b=Number(x.buffer)||0,keb=Number(x.kebutuhan)||0,bebas=Number(x.bebas)||0;if(keb>0&&b>0&&bebas<b)return BF_JENIS[0];if(keb>0)return BF_JENIS[1];return BF_JENIS[2];}
+function bfUrgensi(x,pk){
+  var bebas=Number(x.bebas)||0,keb=Number(x.kebutuhan)||0,p90=pk&&pk.p90>0?Number(pk.p90):0;
+  if(bebas<=0)return {skor:keb>0?0:1,teks:keb>0?"Stok habis, proyek menunggu":"Stok habis",hari:0,habis:true};
+  if(p90>0){var hari=bebas/(p90/90);return {skor:2+hari,teks:"Stok cukup "+(hari<1?"kurang dari 1 hari":"±"+Math.round(hari)+" hari"),hari:hari,habis:false};}
+  return {skor:99999,teks:"",hari:null,habis:false};
+}
+function bfAlasanRingkas(x,pk){
+  var b=Number(x.buffer)||0,keb=Number(x.kebutuhan)||0,pn=[],a=[];
+  (x.paket||[]).forEach(function(p){if(p.nama&&pn.indexOf(p.nama)<0)pn.push(p.nama);});
+  if(b>0)a.push("Buffer"+(pn.length?" paket "+pn.join(" dan "):"")+" "+fmtN(b));
+  if(keb>0){var ps=(x.proyek||[]).filter(function(q){return q.sisa>0;}).slice(0,3).map(function(q){return q.ppbj+" sisa "+fmtN(q.sisa);}).join(", ");a.push("Proyek aktif "+fmtN(keb)+(ps?" ("+ps+")":""));}
+  if(pk&&pk.p90>0)a.push("Keluar "+fmtN(pk.p90)+" dalam 90 hari"+(pk.p30>0?" ("+fmtN(pk.p30)+" dalam 30 hari)":""));
+  return a.join(". ")+(a.length?".":"");
+}
+function bfAlasanData(L,r){
+  var D=L.map(function(x){
+    var pk=bfPakai(r,x),b=Number(x.buffer)||0,keb=Number(x.kebutuhan)||0,bebas=Number(x.bebas)||0,akan=Number(x.akan)||0,sisa=bfSisa(x)||0;
+    return {x:x,pk:pk,sisa:sisa,akan:akan,bebas:bebas,butuh:b+keb,buffer:b,keb:keb,jenis:bfAlasanJenis(x),urg:bfUrgensi(x,pk),ring:bfAlasanRingkas(x,pk),bahasa:bfAlasanBahasa(x,pk)};
+  });
+  D.sort(function(a,c){var g=BF_JENIS.indexOf(a.jenis)-BF_JENIS.indexOf(c.jenis);if(g)return g;if(a.urg.skor!==c.urg.skor)return a.urg.skor-c.urg.skor;return String(a.x.nama||a.x.kode).localeCompare(String(c.x.nama||c.x.kode));});
+  return D;
+}
+function bfMuatSkrip(src,cek){if(cek())return Promise.resolve();return new Promise(function(ok,no){var s0=document.createElement("script");s0.src=src;s0.onload=ok;s0.onerror=function(){no(new Error("Gagal memuat "+src));};document.head.appendChild(s0);});}
+function bfBuatXlsx(lembar){
+  return Promise.all([bfMuatSkrip("ekspor-xlsx.js?v=184",function(){return window.EKSX;}),bfMuatSkrip("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",function(){return window.JSZip;})]).then(function(){
+    var wb=new window.EKSX.Buku(window.JSZip);lembar.forEach(function(l){wb.sheet(l.n).tambah(l.rows);});return wb.hasil();
+  });
+}
 function bfExcelAlasan(btn){
   var L=bfAlasanDaftar();if(!L.length)return;
   btn.disabled=true;toast("Menyusun Excel alasan order...");
   api({action:"adminBufAlasan",kode:L.map(function(x){return x.kode;})}).then(function(r){
     if(!r.ok)throw new Error(r.msg||"Gagal membaca pemakaian.");
-    var d=new Date(),p=function(n){return String(n).padStart(2,"0");},tg=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate());
-    var rows=[["Kode Barang","Nama Barang","Qty Order","Alasan"]].concat(L.map(function(x){return [x.kode,x.nama||x.kode,bfSisa(x),bfAlasanBahasa(x,bfPakai(r,x))];}));
-    if(unduhBanyak("alasan_order_buffer_"+tg+".xlsx",[{n:"Alasan order",rows:rows,w:[24,50,12,120]}]))toast("Excel alasan order siap: "+L.length+" barang.");
+    var D=bfAlasanData(L,r),d=new Date(),p=function(n){return String(n).padStart(2,"0");},tg=d.getFullYear()+p(d.getMonth()+1)+p(d.getDate()),nama="alasan_order_buffer_"+tg+".xlsx";
+    var s1=[["Kode Barang","Nama Barang","Qty Order","Alasan Utama","Urgensi","Ringkasan"]].concat(D.map(function(e){return [e.x.kode,e.x.nama||e.x.kode,e.sisa,e.jenis,e.urg.teks,e.bahasa];}));
+    var s2=[["Kode Barang","Nama Barang","Satuan","Alasan Utama","Stok tersedia","Minimal buffer","Kebutuhan proyek","Total dibutuhkan","Sudah dipesan","Qty Order","Keluar 30 hari","Keluar 90 hari","Terakhir keluar"]].concat(D.map(function(e){return [e.x.kode,e.x.nama||e.x.kode,e.x.satuan||"",e.jenis,e.bebas,e.buffer,e.keb,e.butuh,e.akan,e.sisa,e.pk?Number(e.pk.p30)||0:0,e.pk?Number(e.pk.p90)||0:0,e.pk&&e.pk.akhir?e.pk.akhir:""];}));
+    var s3=[["Keterangan"],["Dibuat",d.toLocaleString("id-ID")],["Qty Order","Total dibutuhkan (minimal buffer + kebutuhan proyek) dikurangi stok tersedia dan yang sudah dipesan. Tidak kurang dari 0."],["Alasan Utama","Proyek + buffer paket: stok sudah di bawah buffer dan ada proyek menunggu. Kebutuhan proyek: stok memenuhi buffer tetapi tidak cukup untuk proyek. Di bawah buffer paket: tidak ada proyek menunggu, stok kurang dari buffer."],["Urgensi","Stok habis bila stok tersedia 0 atau kurang. Stok cukup ±N hari adalah PERKIRAAN: stok tersedia dibagi pemakaian harian 90 hari terakhir. Kosong bila barang tidak pernah keluar dalam 90 hari."],["Stok tersedia","Stok bebas Moka + Accurate dikurangi alokasi proyek dan permintaan berjalan. Stok Bekas tidak dihitung."]];
+    var lembar=[{n:"Alasan order",rows:s1},{n:"Rincian hitungan",rows:s2},{n:"Keterangan",rows:s3}];
+    return bfBuatXlsx(lembar).then(function(u){bfUnduh(u,nama,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");toast("Excel alasan order siap: "+L.length+" barang.");}).catch(function(e){
+      var polos=lembar.map(function(l,i){return {n:l.n,rows:l.rows,w:i===0?[24,50,12,24,28,120]:i===1?[24,50,8,24,12,12,14,14,12,10,12,12,14]:[18,120]};});
+      if(unduhBanyak(nama,polos))toast("Excel siap tanpa gaya header ("+L.length+" barang): "+(e&&e.message?e.message:e));
+    });
   }).catch(function(e){toast("Excel gagal dibuat: "+(e&&e.message?e.message:e),true);}).then(function(){btn.disabled=false;});
 }
 function bfPdfAlasan(btn){
@@ -1171,31 +1208,61 @@ function bfPdfAlasan(btn){
   btn.disabled=true;toast("Menyusun PDF alasan order...");
   Promise.all([api({action:"adminBufAlasan",kode:L.map(function(x){return x.kode;})}),bfMuatPdfLib()]).then(function(res){
     var r=res[0],Lb=res[1];if(!r.ok)throw new Error(r.msg||"Gagal membaca pemakaian.");
+    var D=bfAlasanData(L,r);
     return Lb.PDFDocument.create().then(function(doc){return Promise.all([doc.embedFont(Lb.StandardFonts.Helvetica),doc.embedFont(Lb.StandardFonts.HelveticaBold)]).then(function(F){
-      var f=F[0],fb=F[1],W=841.89,H=595.28,M=32,page,y;
+      var f=F[0],fb=F[1],W=841.89,H=595.28,M=32,page,y,rgb=Lb.rgb;
+      var WARNA={tersedia:rgb(0.30,0.62,0.42),dipesan:rgb(0.95,0.72,0.25),order:rgb(0.80,0.28,0.28)},JC=[rgb(0.78,0.2,0.2),rgb(0.85,0.45,0.1),rgb(0.2,0.4,0.7)];
+      var cols=[["Kode Barang",80],["Nama Barang",180],["Qty Order",52],["Alasan",465]],X=[M];cols.forEach(function(c,i){X.push(X[i]+c[1]);});
       function baru(){page=doc.addPage([W,H]);y=H-M;}
-      function tx(t,x,yy,font,sz,col){page.drawText(bfAman(t),{x:x,y:yy,size:sz,font:font,color:col||Lb.rgb(0,0,0)});}
+      function tx(t,x,yy,font,sz,col){page.drawText(bfAman(t),{x:x,y:yy,size:sz,font:font,color:col||rgb(0,0,0)});}
+      function lebarTx(t,font,sz){return font.widthOfTextAtSize(bfAman(t),sz);}
       function bungkus(t,font,sz,w){var out=[],cur="";bfAman(t).split(/\s+/).forEach(function(k){var c=cur?cur+" "+k:k;if(font.widthOfTextAtSize(c,sz)>w&&cur){out.push(cur);cur=k;}else cur=c;});if(cur)out.push(cur);return out.length?out:[""];}
-      var cols=[["Kode Barang",92],["Nama Barang",190],["Qty Order",54],["Alasan",441]],X=[M];cols.forEach(function(c,i){X.push(X[i]+c[1]);});
-      function kepala(){page.drawRectangle({x:M,y:y-16,width:X[X.length-1]-M,height:16,color:Lb.rgb(0.85,0.89,0.95)});cols.forEach(function(c,i){tx(c[0],X[i]+3,y-11,fb,7.5);});y-=18;}
+      function chip(t,x,yy,warna){var w=lebarTx(t,fb,7)+8;page.drawRectangle({x:x,y:yy-2,width:w,height:11,color:warna});tx(t,x+4,yy+1,fb,7,rgb(1,1,1));return w+5;}
+      function kepala(){page.drawRectangle({x:M,y:y-16,width:X[4]-M,height:16,color:rgb(0.85,0.89,0.95)});cols.forEach(function(c,i){if(i===2){tx(c[0],X[3]-4-lebarTx(c[0],fb,7.5),y-11,fb,7.5);}else tx(c[0],X[i]+3,y-11,fb,7.5);});y-=18;}
+      function judulGrup(j,n,lanjut){page.drawRectangle({x:M,y:y-15,width:X[4]-M,height:15,color:JC[BF_JENIS.indexOf(j)]||rgb(0.3,0.3,0.3)});tx(j+" ("+n+" barang)"+(lanjut?" - lanjutan":""),M+5,y-11,fb,9,rgb(1,1,1));y-=17;kepala();}
       baru();
       tx("ALASAN ORDER BARANG BUFFER",M,y-4,fb,14);tx("PT Sarana Catur Tirta Kelola - Gudang",M,y-18,f,9);
       var tg=new Date();tx("Dibuat "+tg.toLocaleDateString("id-ID",{day:"2-digit",month:"long",year:"numeric"})+" "+tg.toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"}),W-M-190,y-4,f,9);
-      y-=34;
+      y-=36;
+      /* ringkasan halaman pertama */
+      var cnt=BF_JENIS.map(function(j){return D.filter(function(e){return e.jenis===j;}).length;}),mendesak=D.filter(function(e){return e.urg.teks;}).sort(function(a,c){return a.urg.skor-c.urg.skor;}).slice(0,5);
+      var hKotak=16+14+(mendesak.length?14+mendesak.length*11:0)+8;
+      page.drawRectangle({x:M,y:y-hKotak,width:W-2*M,height:hKotak,color:rgb(0.96,0.97,0.99),borderColor:rgb(0.75,0.8,0.9),borderWidth:0.6});
+      tx("RINGKASAN: "+D.length+" barang perlu diorder",M+8,y-14,fb,10);
+      var cx=M+8;BF_JENIS.forEach(function(j,i){if(!cnt[i])return;var t=j+": "+cnt[i];page.drawRectangle({x:cx,y:y-33,width:lebarTx(t,fb,8)+10,height:13,color:JC[i]});tx(t,cx+5,y-29,fb,8,rgb(1,1,1));cx+=lebarTx(t,fb,8)+18;});
+      var yy=y-33;
+      if(mendesak.length){yy-=14;tx("Paling mendesak:",M+8,yy,fb,8.5);mendesak.forEach(function(e,i){yy-=11;tx((i+1)+". "+e.x.kode+"  "+(e.x.nama||"")+"  -  "+e.urg.teks+"  (Qty Order "+fmtN(e.sisa)+")",M+14,yy,f,8);});}
+      y-=hKotak+10;
       bungkus("Buffer adalah stok minimal yang harus selalu ada di Gudang agar pekerjaan rutin tidak tertunda. Qty Order adalah jumlah yang masih harus dibeli setelah stok tersedia, kebutuhan proyek, dan pesanan yang sudah jalan diperhitungkan.",f,9,W-2*M).forEach(function(l){tx(l,M,y,f,9);y-=12;});
-      y-=6;kepala();
-      L.forEach(function(x){
-        var pk=bfPakai(r,x),sisa=bfSisa(x);
-        var kd=bungkus(String(x.kode),f,8,cols[0][1]-6),nm=bungkus(x.nama||x.kode,f,8,cols[1][1]-6),al=bungkus(bfAlasanBahasa(x,pk),f,8,cols[3][1]-6),h=Math.max(kd.length,nm.length,al.length)*10+6;
-        if(y-h<M+30){baru();kepala();}
-        kd.forEach(function(l,i){tx(l,X[0]+3,y-10-i*10,f,8);});
-        nm.forEach(function(l,i){tx(l,X[1]+3,y-10-i*10,f,8);});
-        (function(v){var w=fb.widthOfTextAtSize(bfAman(v),9);tx(v,X[3]-6-w,y-10,fb,9);})(fmtN(sisa));
-        al.forEach(function(l,i){tx(l,X[3]+3,y-10-i*10,f,8);});
-        page.drawLine({start:{x:M,y:y-h},end:{x:X[X.length-1],y:y-h},thickness:0.4,color:Lb.rgb(0.7,0.7,0.7)});y-=h;
+      y-=2;
+      [["Tersedia",WARNA.tersedia],["Sudah dipesan",WARNA.dipesan],["Qty Order",WARNA.order]].reduce(function(lx,a){page.drawRectangle({x:lx,y:y-1,width:8,height:8,color:a[1]});tx(a[0],lx+11,y,f,8);return lx+11+lebarTx(a[0],f,8)+14;},M);
+      tx("Stok cukup ±N hari = PERKIRAAN dari stok tersedia dibagi pemakaian harian 90 hari terakhir.",M+250,y,f,8);
+      y-=16;
+      /* kelompok per alasan utama */
+      BF_JENIS.forEach(function(j,gi){
+        var G=D.filter(function(e){return e.jenis===j;});if(!G.length)return;
+        if(y<M+110){baru();}
+        judulGrup(j,G.length,false);
+        G.forEach(function(e){
+          var x=e.x,kd=bungkus(String(x.kode),fb,8,cols[0][1]-6),nm=bungkus(x.nama||x.kode,f,8,cols[1][1]-6),rg=e.ring?bungkus(e.ring,f,7.5,cols[3][1]-10):[];
+          var h=Math.max(kd.length,nm.length)*10+6;h=Math.max(h,6+13+13+12+rg.length*9.5+4);
+          if(y-h<M+30){baru();judulGrup(j,G.length,true);}
+          kd.forEach(function(l,i){tx(l,X[0]+3,y-10-i*10,fb,8);});nm.forEach(function(l,i){tx(l,X[1]+3,y-10-i*10,f,8);});
+          var qs=fmtN(e.sisa);tx(qs,X[3]-6-lebarTx(qs,fb,11),y-12,fb,11);
+          var ax=X[3]+5,ay=y-10,wc=chip(e.jenis,ax,ay,JC[gi]);
+          if(e.urg.teks){var u=e.urg,wu=u.habis?rgb(0.55,0.08,0.08):(u.hari!==null&&u.hari<=7?rgb(0.75,0.5,0.05):rgb(0.4,0.4,0.45));chip(u.teks,ax+wc,ay,wu);}
+          var by=y-23,BW=300,skala=Math.max(e.butuh,(e.bebas>0?e.bebas:0)+e.akan+e.sisa)||1,sg=[[e.bebas>0?e.bebas:0,WARNA.tersedia],[e.akan,WARNA.dipesan],[e.sisa,WARNA.order]],bx=ax;
+          sg.forEach(function(s){var w=BW*s[0]/skala;if(w>0){page.drawRectangle({x:bx,y:by,width:w,height:8,color:s[1]});bx+=w;}});
+          page.drawRectangle({x:ax,y:by,width:BW,height:8,borderColor:rgb(0.6,0.6,0.6),borderWidth:0.5});
+          tx("dibutuhkan "+fmtN(e.butuh),ax+BW+6,by+1,f,8);
+          tx("Tersedia "+fmtN(e.bebas)+"  |  Dibutuhkan "+fmtN(e.butuh)+"  |  Sudah dipesan "+fmtN(e.akan)+"  |  Qty Order "+fmtN(e.sisa),ax,y-36,f,8);
+          rg.forEach(function(l,i){tx(l,ax,y-46-i*9.5,f,7.5,rgb(0.25,0.25,0.25));});
+          page.drawLine({start:{x:M,y:y-h},end:{x:X[4],y:y-h},thickness:0.4,color:rgb(0.7,0.7,0.7)});y-=h;
+        });
+        y-=8;
       });
       if(y<M+60){baru();}
-      y-=14;tx("Jumlah barang diusulkan: "+L.length,M,y,fb,9);
+      y-=10;tx("Jumlah barang diusulkan: "+D.length,M,y,fb,9);
       y-=34;tx("Dibuat oleh,",M,y,f,9);tx("Mengetahui,",W/2,y,f,9);y-=46;tx("Staff Gudang",M,y,fb,9);tx("Atasan",W/2,y,fb,9);
       return doc.save();
     });});

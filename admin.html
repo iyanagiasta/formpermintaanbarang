@@ -1123,11 +1123,11 @@ function bfLampMuat(){
     if(!r.ok){box.textContent=r.msg||"Gagal memuat lampiran.";return;}
     var L=r.lampiran||[];
     box.innerHTML=L.length?'<div class="tw"><table><thead><tr><th>File</th><th>Catatan</th><th>Diunggah</th><th></th></tr></thead><tbody>'+L.map(function(x){return '<tr><td data-l="File"><b>'+esc(x.nama)+'</b><small>'+fmtN(Math.round((x.ukuran||0)/1024))+' KB</small></td><td data-l="Catatan">'+esc(x.cat||"-")+'</td><td data-l="Diunggah">'+esc(x.waktu)+'<small>'+esc(x.oleh)+'</small></td><td><button data-bfaU="'+esc(x.id)+'">Unduh</button> <button data-bfaH="'+esc(x.id)+'">Hapus</button></td></tr>';}).join("")+'</tbody></table></div>':'Belum ada PDF alasan yang diunggah.';
-    box.querySelectorAll("[data-bfaU]").forEach(function(b){b.onclick=function(){b.disabled=true;api({action:"adminBufLampAmbil",id:b.getAttribute("data-bfaU")}).then(function(x){b.disabled=false;if(!x.ok){toast(x.msg||"Gagal.",true);return;}var s0=atob(x.b64),u=new Uint8Array(s0.length);for(var i=0;i<s0.length;i++)u[i]=s0.charCodeAt(i);bfUnduh(u,x.nama,x.mime||"application/pdf");});};});
+    box.querySelectorAll("[data-bfaU]").forEach(function(b){b.onclick=function(){b.disabled=true;api({action:"adminBufLampAmbil",id:b.getAttribute("data-bfaU")}).then(function(x){b.disabled=false;if(!x.ok){toast(x.msg||"Gagal.",true);return;}var s0=atob(x.b64),u=new Uint8Array(s0.length);for(var i=0;i<s0.length;i++)u[i]=s0.charCodeAt(i);bfSimpanBerkas(u,x.nama,x.mime||"application/pdf");});};});
     box.querySelectorAll("[data-bfaH]").forEach(function(b){b.onclick=function(){if(!confirm("Hapus lampiran ini?"))return;b.disabled=true;api({action:"adminBufLampHapus",id:b.getAttribute("data-bfaH")}).then(function(x){toast(x.msg||(x.ok?"Dihapus.":"Gagal."),!x.ok);bfLampMuat();});};});
   }).catch(function(){box.textContent="Gagal memuat lampiran.";});
 }
-function bfUnduh(bytes,nama,mime){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bytes],{type:mime||"application/pdf"}));a.download=nama;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);}
+function bfSimpanBerkas(bytes,nama,mime){var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([bytes],{type:mime||"application/pdf"}));a.download=nama;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1500);}
 function bfUnggahAlasan(f){
   if(!f)return;if(f.size>15*1024*1024){toast("File terlalu besar (maksimal 15 MB).",true);return;}
   var cat=prompt("Catatan untuk PDF ini (opsional), mis. order buffer SL November:","")||"";
@@ -1197,7 +1197,7 @@ function bfExcelAlasan(btn){
     var s2=[["Kode Barang","Nama Barang","Satuan","Alasan Utama","Stok tersedia","Minimal buffer","Kebutuhan proyek","Total dibutuhkan","Sudah dipesan","Qty Order","Keluar 30 hari","Keluar 90 hari","Terakhir keluar"]].concat(D.map(function(e){return [e.x.kode,e.x.nama||e.x.kode,e.x.satuan||"",e.jenis,e.bebas,e.buffer,e.keb,e.butuh,e.akan,e.sisa,e.pk?Number(e.pk.p30)||0:0,e.pk?Number(e.pk.p90)||0:0,e.pk&&e.pk.akhir?e.pk.akhir:""];}));
     var s3=[["Keterangan"],["Dibuat",d.toLocaleString("id-ID")],["Qty Order","Total dibutuhkan (minimal buffer + kebutuhan proyek) dikurangi stok tersedia dan yang sudah dipesan. Tidak kurang dari 0."],["Alasan Utama","Proyek + buffer paket: stok sudah di bawah buffer dan ada proyek menunggu. Kebutuhan proyek: stok memenuhi buffer tetapi tidak cukup untuk proyek. Di bawah buffer paket: tidak ada proyek menunggu, stok kurang dari buffer."],["Urgensi","Stok habis bila stok tersedia 0 atau kurang. Stok cukup ±N hari adalah PERKIRAAN: stok tersedia dibagi pemakaian harian 90 hari terakhir. Kosong bila barang tidak pernah keluar dalam 90 hari."],["Stok tersedia","Stok bebas Moka + Accurate dikurangi alokasi proyek dan permintaan berjalan. Stok Bekas tidak dihitung."]];
     var lembar=[{n:"Alasan order",rows:s1},{n:"Rincian hitungan",rows:s2},{n:"Keterangan",rows:s3}];
-    return bfBuatXlsx(lembar).then(function(u){bfUnduh(u,nama,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");toast("Excel alasan order siap: "+L.length+" barang.");}).catch(function(e){
+    return bfBuatXlsx(lembar).then(function(u){bfSimpanBerkas(u,nama,"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");toast("Excel alasan order siap: "+L.length+" barang.");}).catch(function(e){
       var polos=lembar.map(function(l,i){return {n:l.n,rows:l.rows,w:i===0?[24,50,12,24,28,120]:i===1?[24,50,8,24,12,12,14,14,12,10,12,12,14]:[18,120]};});
       if(unduhBanyak(nama,polos))toast("Excel siap tanpa gaya header ("+L.length+" barang): "+(e&&e.message?e.message:e));
     });
@@ -1212,7 +1212,7 @@ function bfPdfAlasan(btn){
     return Lb.PDFDocument.create().then(function(doc){return Promise.all([doc.embedFont(Lb.StandardFonts.Helvetica),doc.embedFont(Lb.StandardFonts.HelveticaBold)]).then(function(F){
       var f=F[0],fb=F[1],W=841.89,H=595.28,M=32,page,y,rgb=Lb.rgb;
       var WARNA={tersedia:rgb(0.30,0.62,0.42),dipesan:rgb(0.95,0.72,0.25),order:rgb(0.80,0.28,0.28)},JC=[rgb(0.78,0.2,0.2),rgb(0.85,0.45,0.1),rgb(0.2,0.4,0.7)];
-      var cols=[["Kode Barang",80],["Nama Barang",180],["Qty Order",52],["Alasan",465]],X=[M];cols.forEach(function(c,i){X.push(X[i]+c[1]);});
+      var cols=[["Kode Barang",104],["Nama Barang",164],["Qty Order",52],["Alasan",457]],X=[M];cols.forEach(function(c,i){X.push(X[i]+c[1]);});
       function baru(){page=doc.addPage([W,H]);y=H-M;}
       function tx(t,x,yy,font,sz,col){page.drawText(bfAman(t),{x:x,y:yy,size:sz,font:font,color:col||rgb(0,0,0)});}
       function lebarTx(t,font,sz){return font.widthOfTextAtSize(bfAman(t),sz);}
@@ -1266,7 +1266,7 @@ function bfPdfAlasan(btn){
       y-=34;tx("Dibuat oleh,",M,y,f,9);tx("Mengetahui,",W/2,y,f,9);y-=46;tx("Staff Gudang",M,y,fb,9);tx("Atasan",W/2,y,fb,9);
       return doc.save();
     });});
-  }).then(function(u){var d=new Date(),nm="Alasan Order Buffer "+d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)+".pdf";bfUnduh(u,nm,"application/pdf");toast("PDF alasan order diunduh ("+L.length+" barang).");})
+  }).then(function(u){var d=new Date(),nm="Alasan Order Buffer "+d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)+".pdf";bfSimpanBerkas(u,nm,"application/pdf");toast("PDF alasan order diunduh ("+L.length+" barang).");})
   .catch(function(e){toast("PDF gagal dibuat: "+(e&&e.message?e.message:e),true);}).then(function(){btn.disabled=false;});
 }
 function drawBF(){

@@ -19,7 +19,7 @@
      Ukuran: A5 landscape bila isi pendek; A4 portrait bila panjang (diperkecil bila lebih dari 297 mm), sama seperti tombol Simpan PDF di form.
      d = payload dokumen dari server (adminPaBukti), sig = {kunci: dataURL}, fonts = {F, FB, FT} */
   async function gambarDokumen(doc, d, sig, fonts) {
-    var L = W.PDFLib, rgb = L.rgb, F = fonts.F, FB = fonts.FB, kembali = d.jenis === "Pengembalian", ganti = d.jenis === "Pengganti";
+    var L = W.PDFLib, rgb = L.rgb, F = fonts.F, FB = fonts.FB, kembali = d.jenis === "Pengembalian", ganti = d.jenis === "Pengganti", pinj = d.jenis === "Peminjaman";   // T188: Peminjaman (PJ)
     var MM = 72 / 25.4, SW = 210, X0 = 8, CW = SW - 2 * X0;
     var NAVY = hex("#17588f"), BLUE = hex("#1f6fae"), RULE = hex("#7f97a6"), SOFT = hex("#d5dee4"), INK = hex("#0d1f2d"), LAB = hex("#3f5868"), MUT = hex("#5b6b75"), TT = hex("#62788a"), ST = hex("#4a5f6e");
     var page = null, K = 1, PH = 0, draw = false;
@@ -27,16 +27,26 @@
     var ppbj = d.ppbj || "-", pic = (d.pic && d.pic.nama) || "";
     var meta = ganti
       ? [["Nama Pemohon (PIC)", d.by], ["Nama Departemen", d.dept], ["Nomor IA Accurate", d.noIa], ["Tanggal IA", tglId(d.tgl)], ["Nomor Dokumen", d.doc], ["Nomor PPBJ", ppbj]]
+      : pinj
+      ? [["Nama Peminjam", d.by], ["Nama Departemen", d.dept], ["PIC (Penanggung Jawab)", pic], ["Tanggal", tglId(d.tgl)], ["Nomor Dokumen", d.doc], ["Rencana Kembali", tglId(d.tglKembali)]]
       : kembali
       ? [["Nama Pengembali", d.by], ["Nama Departemen", d.dept], ["PIC (Penanggung Jawab)", pic], ["Tanggal", tglId(d.tgl)], ["Nomor Dokumen", d.doc], ["Sisa dari Proyek (No PPBJ / nama proyek)", ppbj]]
       : [["Nama Pemohon", d.by], ["Nama Departemen", d.dept], ["PIC (User Peminta)", pic], ["Tanggal", tglId(d.tgl)], ["Nomor Dokumen", d.doc], ["Nomor PPBJ", ppbj]];
-    var judul = ganti ? "BPB PENGGANTI (REKONSTRUKSI DARI IA ACCURATE)" : kembali ? "BUKTI PENGEMBALIAN BARANG SISA PROYEK" : "BUKTI PENGAMBILAN BARANG";
-    var cols = kembali ? [9, 26, 0, 16, 15, 17] : [9, 30, 0, 20, 17];
-    var hd = kembali ? ["No", "Kode Barang", "Nama Barang", "Satuan", "Jumlah", "Diterima"] : ["No", "Kode Barang", "Nama Barang", "Satuan", "Jumlah"];
+    var judul = ganti ? "BPB PENGGANTI (REKONSTRUKSI DARI IA ACCURATE)" : pinj ? "BUKTI PEMINJAMAN BARANG" : kembali ? "BUKTI PENGEMBALIAN BARANG SISA PROYEK" : "BUKTI PENGAMBILAN BARANG";
+    var cols = pinj ? [8, 22, 0, 14, 16, 13, 13, 13] : kembali ? [9, 26, 0, 16, 15, 17] : [9, 30, 0, 20, 17];
+    var hd = pinj ? ["No", "Kode Barang", "Nama Barang", "Satuan", "Dipinjam", "Baik", "Rusak", "Hilang"] : kembali ? ["No", "Kode Barang", "Nama Barang", "Satuan", "Jumlah", "Diterima"] : ["No", "Kode Barang", "Nama Barang", "Satuan", "Jumlah"];
     cols[2] = CW - cols.reduce(function (a, b) { return a + b; }, 0);
     var catLines = (d.cat || []).map(function (c) { return typeof c === "string" ? c : (c.peran || "") + (c.nama ? " (" + c.nama + (c.waktu ? ", " + c.waktu : "") + ")" : "") + ": " + (c.teks || c.cat || c.catatan || ""); });
-    var roles = [[kembali ? "PIC" : "User Peminta (PIC)", "pic"], ["Atasan Langsung", "atasan"], ["Staff Gudang", "staff"], ["Manager Gudang", "manager"]];
+    var roles = [[kembali ? "PIC" : pinj ? "PIC (Peminjam)" : "User Peminta (PIC)", "pic"], ["Atasan Langsung", "atasan"], ["Staff Gudang", "staff"], ["Manager Gudang", "manager"]];
     var imgs = {};
+    // T188: TTD PIC yang mengembalikan (maksimal 4 kejadian terakhir), gambar diambil dari sig lewat ev.k
+    var kev = pinj ? (d.kembali || []).filter(function (e) { return e && e.pic && !e.tolak; }).slice(-4) : [], imgK = [];
+    for (var ki = 0; ki < kev.length; ki++) {
+      var im0 = null;
+      if (kev[ki].k && sig && sig[kev[ki].k]) { try { var s1 = sig[kev[ki].k]; im0 = /^data:image\/png/.test(s1) ? await doc.embedPng(s1) : await doc.embedJpg(s1); } catch (e) { im0 = null; } }
+      imgK.push(im0);
+    }
+    var EXK = kev.length ? 4.9 + 11 + 8.5 + .5 + 2.5 : 0;
     for (var ri = 0; ri < roles.length; ri++) {
       var a0 = d[roles[ri][1]] || {};
       if (a0.nama && a0.waktu && a0.k && sig && sig[a0.k] && !a0.otomatis && d.tolak !== roles[ri][1]) {
@@ -105,6 +115,7 @@
         if (it) {
           xx = X0; var base = mid(y, 5.4, 8.5);
           var vals = [String(k + 1), it.kode, null, it.satuan, fmtN(it.jumlah)]; if (kembali) vals.push(it.diterima === "" || it.diterima == null ? "-" : fmtN(it.diterima));
+          if (pinj) [it.baik, it.rusak, it.hilang].forEach(function (z) { vals.push(Number(z) ? fmtN(z) : "-"); });
           vals.forEach(function (v, i) {
             if (i === 2) nm.forEach(function (ln, j) { T(ln, xx + 1.5, base + j * 3.75, 8.5, F, INK); });
             else { var s = asc(v); while (s.length > 1 && lebar(F, 8.5, s) / MM > cols[i] - 2) s = s.slice(0, -1); T(s, xx + (i === 1 ? 1.5 : 0), base, 8.5, F, INK, i === 1 ? {} : { al: "c", w: cols[i] }); }
@@ -122,11 +133,19 @@
         ls.forEach(function (z, j) { T(z, X0 + .6, y + .8 + 1.95 + j * 3.9 + .36 * 8.5 / MM, 8.5, F, INK); });
         G(X0, y + h - .15, X0 + CW, y + h - .15, .3, RULE); y += h;
       }
-      kotakTeks(ganti ? "Keterangan" : kembali ? "Keterangan (sisa proyek apa, kondisi barang)" : "Alasan Permintaan", [d.alasan || ""]);
+      kotakTeks(ganti ? "Keterangan" : pinj ? "Keperluan Peminjaman" : kembali ? "Keterangan (sisa proyek apa, kondisi barang)" : "Alasan Permintaan", [(d.alasan || "") + (pinj && d.ppbj ? " (No PPBJ: " + d.ppbj + ")" : "")]);
+      if (pinj && (d.kembali || []).length) {   // T188: riwayat pengembalian
+        var rl = (d.kembali || []).map(function (ev) {
+          if (ev.tolak) return (ev.w || "") + ": ajuan pengembalian" + (ev.pic ? " oleh PIC " + ev.pic : "") + " ditolak Gudang (" + (ev.oleh || "-") + "): " + (ev.ket || "-") + ".";
+          var rin = (ev.item || []).map(function (x) { return x.n + ": " + [x.b ? "baik " + fmtN(x.b) : "", x.r ? "rusak " + fmtN(x.r) : "", x.h ? "hilang " + fmtN(x.h) : ""].filter(Boolean).join(", "); }).join("; ");
+          return (ev.w || "") + ": " + (ev.pic ? "PIC " + ev.pic + " mengembalikan barang, " : "") + "dicek Gudang oleh " + (ev.oleh || "-") + ". " + rin + (ev.ket ? ". Catatan: " + ev.ket : "") + ".";
+        });
+        kotakTeks("Riwayat pengembalian", rl);
+      }
       if (catLines.length) kotakTeks("Catatan", catLines);
       // tanda tangan
       var sh = 4.9 + 11 + 8.5 + .5, selesai = y;
-      return {akhir: selesai, signH: sh};
+      return {akhir: selesai, signH: sh + EXK};
     }
     function tanda(sy) {
       var bw = (CW - 3 * 3) / 4;
@@ -147,15 +166,32 @@
         T(nl, x, sy + 4.9 + 11 + 6.2, 8.5, FB, INK, { al: "c", w: bw });
       });
     }
+    function tandaK(sy) {   // T188: baris TTD PIC pengembali, di bawah baris tanda tangan persetujuan
+      var bw = (CW - 3 * 3) / 4, y0 = sy + 4.9 + 11 + 8.5 + .5 + 2.5;
+      kev.forEach(function (ev, i) {
+        var x = X0 + i * (bw + 3), im = imgK[i];
+        R(x, y0, bw, 4.9 + 11 + 8.5 + .5, null, RULE, .25);
+        R(x, y0, bw, 4.9, BLUE, RULE, .25);
+        T("PIC PENGEMBALI", x, mid(y0, 4.9, 6.6), 6.6, FB, rgb(1, 1, 1), { sp: .45, al: "c", w: bw });
+        if (draw && im) { var sc = Math.min(bw * .88 * MM / im.width, 8 * MM / im.height);
+          page.drawImage(im, { x: (x + (bw - im.width * sc / MM) / 2) * MM * K, y: Y(y0 + 4.9 + .6 + im.height * sc / MM), width: im.width * sc * K, height: im.height * sc * K }); }
+        T("Mengembalikan " + (ev.w || ""), x, y0 + 4.9 + 11 - .5 - .2, 5, F, ST, { al: "c", w: bw });
+        if (!im) T("Tanda tangan", x, y0 + 4.9 + 11 - 3.6, 5.5, F, TT, { al: "c", w: bw });
+        G(x, y0 + 4.9 + 11, x + bw, y0 + 4.9 + 11, .15, SOFT);
+        T("Nama", x, y0 + 4.9 + 11 + 2.7, 5.8, F, MUT, { al: "c", w: bw });
+        T(wrap(FB, 8.5, ev.pic || "", bw - 3)[0], x, y0 + 4.9 + 11 + 6.2, 8.5, FB, INK, { al: "c", w: bw });
+      });
+    }
     // 1) ukur, 2) pilih ukuran kertas, 3) gambar
     var m1 = layout(), H = m1.akhir + 2.5 + m1.signH + 6, pw, ph, sy;
     if (H <= 148.8) { pw = 210; ph = 148; K = 1; sy = 148 - 6 - m1.signH; }
     else if (H <= 297) { pw = 210; ph = 297; K = 1; sy = m1.akhir + 2.5; }
     else { pw = 210; ph = 297; K = 297 / H; sy = m1.akhir + 2.5; }
     page = doc.addPage([pw * MM, ph * MM]); PH = ph * MM; draw = true;
-    layout(); tanda(sy);
+    layout(); tanda(sy); if (kev.length) tandaK(sy);
     var by = sy + m1.signH + 1.2;
     if (ganti) T("Dokumen pengganti (dibuat ulang " + (d.dibuat || "") + "). Tanggal tanda tangan = tanggal persetujuan digital, bukan tanggal IA.", X0, by + 2, 6.5, F, hex("#17588f"));
+    if (pinj && d.serah && d.serah.nama) T("Barang diserahkan gudang oleh " + d.serah.nama + (d.serah.waktu ? " pada " + d.serah.waktu : "") + ". Stok gudang tidak berkurang karena barang hanya dipinjam sementara.", X0, by + 2, 7, F, hex("#17588f"));
     if (kembali && d.terima && d.terima.nama) T("Barang diterima gudang oleh " + d.terima.nama + (d.terima.waktu ? " pada " + d.terima.waktu : "") + ".", X0, by + 2, 7, F, hex("#17588f"));
     if (d.status === "Ditolak") {
       var cx = SW / 2, cy = ph / 2 - 10;

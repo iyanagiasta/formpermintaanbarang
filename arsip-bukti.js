@@ -6,9 +6,10 @@ var ARB=(function(){
   function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
   function iso(d){return d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);}
   function tglId(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||"");return m?m[3]+"/"+m[2]+"/"+m[1]:(s||"");}
-  function grup(st){return /^(Siap Diserahkan|Siap Diterima|Selesai Diterima|Diterima)$|^Selesai \(pengganti/.test(st)?"Disetujui":/^(Ditolak|Dibatalkan)$/.test(st)?"Ditolak":"Menunggu";}
+  function grup(st){return /^(Siap Diserahkan|Siap Diterima|Selesai Diterima|Diterima|Dipinjam|Sebagian Kembali|Menunggu Dicek Gudang|Selesai Dikembalikan)$|^Selesai \(pengganti/.test(st)?"Disetujui":/^(Ditolak|Dibatalkan)$/.test(st)?"Ditolak":"Menunggu";}
   function final(st){return grup(st)!=="Menunggu";}
-  function teksCari(x){return [x.doc,x.ppbj,x.proyek,x.dept,x.by,x.jenis,x.po||"",tglId(x.tgl)].join(" ");}
+  function teksCari(x){return [x.doc,x.ppbj,x.proyek,x.dept,x.by,x.jenis,x.po||"",tglId(x.tgl),x.tglK?tglId(x.tglK):""].join(" ");}
+  function pjInfo(x){return x.jenis==="Peminjaman"&&x.tglK?" &middot; kembali "+esc(tglId(x.tglK))+(x.terlambat?' <span class="bd b">Terlambat '+x.terlambat+" hari</span>":""):"";}
   function pnr(x){return x.jenis==="Penerimaan";}
   function tampil(){
     var f=S.f,L=S.rows.filter(function(x){
@@ -47,15 +48,15 @@ var ARB=(function(){
         '<td data-l="Status"><span class="bd '+cls+'">'+esc(x.status)+'</span><small>'+x.foto+' foto/file surat jalan</small></td>'+
         '<td><div class="bar"><button class="gh" data-ap="'+esc(x.id)+'"'+(x.foto?"":' disabled title="Tidak ada foto surat jalan"')+'>PDF</button><button class="gh" data-af="'+esc(x.id)+'"'+(x.foto?"":' disabled')+'>Lihat foto</button></div></td></tr>';
       return '<tr><td><input type="checkbox" data-sk="'+esc(x.id)+'"'+(S.sel[x.id]?" checked":"")+'></td><td data-l="Tanggal">'+esc(tglId(x.tgl))+'</td>'+
-        '<td data-l="Dokumen"><b>'+esc(x.doc)+'</b><small>'+esc(x.jenis)+'</small></td><td data-l="No PPBJ">'+(x.ppbj?'<b>'+esc(x.ppbj)+'</b>':'<small>-</small>')+'</td>'+
+        '<td data-l="Dokumen"><b>'+esc(x.doc)+'</b><small>'+esc(x.jenis)+pjInfo(x)+'</small></td><td data-l="No PPBJ">'+(x.ppbj?'<b>'+esc(x.ppbj)+'</b>':'<small>-</small>')+'</td>'+
         '<td data-l="Proyek">'+esc(x.proyek||"-")+'</td><td data-l="Departemen">'+esc(x.dept)+'<small>'+esc(x.by)+'</small></td><td class="nm" data-l="Barang">'+x.n+'</td>'+
         '<td data-l="Status"><span class="bd '+cls+'">'+esc(gp)+'</span><small>'+esc(x.status)+'</small></td>'+
         '<td><div class="bar"><button class="gh" data-ap="'+esc(x.id)+'">PDF</button><button class="gh" data-at="'+esc(x.id)+'"'+(final(x.status)?"":' disabled title="Tautan tersedia setelah dokumen selesai diproses"')+'>Salin tautan</button>'+
         (final(x.status)?'<button class="gh" data-ab="'+esc(x.id)+'" title="Mencabut tautan lama dan membuat tautan baru">Tautan baru</button>':"")+'</div></td></tr>';
     }).join("");
-    el.innerHTML='<div class="card"><b>Arsip Bukti</b><div class="note">Semua Form Permintaan, Pengembalian, dan Penerimaan barang (surat jalan). Cari dengan nomor BPB, nama proyek, atau No PPBJ (salah ketik tetap ketemu), lalu unduh satu per satu atau gabungan (maksimal '+MAKS+' dokumen sekali unduh).</div>'+
+    el.innerHTML='<div class="card"><b>Arsip Bukti</b><div class="note">Semua Form Permintaan, Pengembalian, Peminjaman, dan Penerimaan barang (surat jalan). Cari dengan nomor BPB, nama proyek, atau No PPBJ (salah ketik tetap ketemu), lalu unduh satu per satu atau gabungan (maksimal '+MAKS+' dokumen sekali unduh).</div>'+
       '<div class="bar"><input id="arq" autocomplete="off" placeholder="Cari nomor BPB, nama proyek, atau PPBJ..." value="'+esc(f.q)+'" style="flex:1;min-width:220px"><button class="gh" id="arr">Segarkan</button></div>'+
-      '<div class="bar"><select id="arj">'+opt("","Semua jenis",f.jenis)+opt("Permintaan","Permintaan",f.jenis)+opt("Pengembalian","Pengembalian",f.jenis)+opt("Penerimaan","Penerimaan (surat jalan)",f.jenis)+opt("BPB Pengganti","BPB Pengganti (IA lama)",f.jenis)+'</select>'+
+      '<div class="bar"><select id="arj">'+opt("","Semua jenis",f.jenis)+opt("Permintaan","Permintaan",f.jenis)+opt("Pengembalian","Pengembalian",f.jenis)+opt("Peminjaman","Peminjaman (PJ)",f.jenis)+opt("Penerimaan","Penerimaan (surat jalan)",f.jenis)+opt("BPB Pengganti","BPB Pengganti (IA lama)",f.jenis)+'</select>'+
       '<select id="ars">'+opt("","Semua status",f.status)+opt("Disetujui","Disetujui",f.status)+opt("Menunggu","Menunggu persetujuan",f.status)+opt("Ditolak","Ditolak",f.status)+'</select>'+
       '<select id="arp" style="max-width:240px"><option value="">Semua proyek</option>'+proyekOpsi(opt)+'</select>'+
       '<select id="ard"><option value="">Semua departemen</option>'+Object.keys(dept).sort().map(function(d){return opt(d,d,f.dept);}).join("")+'</select>'+

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head><link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<meta charset="utf-8">
+<script src="ukur.js?v=59"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pengembalian Barang Pinjaman</title>
+<style>
+:root{--navy:#17588f;--gold:var(--accent,#1a6cab);--bg:#eef3f6;--ink:#0d1f2d;--card:#fff;--line:#cfd8de}
+@media (prefers-color-scheme:dark){:root{--bg:#0f171c;--ink:#e6eef2;--card:#1a252c;--line:#33444e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Roboto,Arial,sans-serif;font-size:15px}
+.top{background:#1b6ca8;color:#fff;text-align:center;padding:18px 12px;border-bottom:4px solid var(--gold)}
+.top h1{margin:0;font:700 18px Inter,"Segoe UI",Roboto,Arial,sans-serif;letter-spacing:1.5px}
+.top div{margin-top:4px;font-size:12px;letter-spacing:2px;color:#e8f3fb;font-weight:600}
+.wrap{max-width:640px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.row{display:flex;gap:8px;padding:5px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.row b{flex:0 0 120px;color:var(--mut,#4a5b68)}
+.row span{min-width:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{background:#fff7e0;border-left:4px solid var(--accent,#1a6cab);border-radius:6px;padding:8px 12px;margin-top:10px;font-size:14px;color:#3b2f10;white-space:pre-wrap;overflow-wrap:anywhere}
+@media (prefers-color-scheme:dark){.note{background:#3a3220;color:#f2e6c4}}
+textarea{width:100%;min-height:80px;max-height:300px;resize:vertical;font:15px "Segoe UI",Roboto,Arial,sans-serif;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);overflow-wrap:anywhere}
+.cnt{font-size:12px;color:var(--mut,#4a5b68);text-align:right;margin:2px 0 12px}
+table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+th{background:var(--navy);color:#fff;padding:6px;text-align:left;font-weight:600}
+td{border-bottom:1px solid var(--line);padding:6px;vertical-align:top}
+.btns{display:flex;gap:10px}
+button{flex:1;font:700 16px "Segoe UI",Roboto,Arial,sans-serif;padding:14px;border:0;border-radius:10px;color:#fff;cursor:pointer}
+button.ok{background:#1b8a3a}button.no{background:#c0392b}button:disabled{opacity:.5}
+.msg{text-align:center;font-size:17px;padding:26px 10px}
+.msg.err{color:var(--red,#a82424)}.msg.good{color:var(--grn,#14602f)}
+.tag{display:inline-block;background:#e8f1f6;color:#17588f;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:600}
+@media (prefers-color-scheme:dark){.tag{background:#23333c;color:#e6eef2}}
+
+.kk{border-left:6px solid var(--navy)}
+.kk h2{margin:0 0 8px;font:700 16px "Segoe UI",Roboto,Arial,sans-serif}
+.kk ul{list-style:none;margin:0;padding:0}
+.kk li{display:flex;gap:8px;align-items:flex-start;padding:7px 10px;margin:6px 0;border-radius:8px;font-size:14px;line-height:1.35}
+.kk li b{flex:none;min-width:84px;font-size:12px;letter-spacing:.3px;text-transform:uppercase}
+.k-merah{background:#fde8e8;color:#8a1c28}.k-kuning{background:#fff3cd;color:#6b4300}.k-hijau{background:#e3f4e8;color:#14602f}.k-info,.k-abu{background:#e8f1f6;color:#2f4a5c}
+@media (prefers-color-scheme:dark){.k-merah{background:#46191d;color:#ffb4b4}.k-kuning{background:#3a3010;color:#f2dc9b}.k-hijau{background:#1d3a26;color:#a8e0b5}.k-info,.k-abu{background:#23333c;color:#cdd9e0}}
+html[data-tema=gelap] .k-merah{background:#46191d;color:#ffb4b4}html[data-tema=gelap] .k-kuning{background:#3a3010;color:#f2dc9b}html[data-tema=gelap] .k-hijau{background:#1d3a26;color:#a8e0b5}html[data-tema=gelap] .k-info,html[data-tema=gelap] .k-abu{background:#23333c;color:#cdd9e0}
+html[data-tema=terang] .k-merah{background:#fde8e8;color:#8a1c28}html[data-tema=terang] .k-kuning{background:#fff3cd;color:#6b4300}html[data-tema=terang] .k-hijau{background:#e3f4e8;color:#14602f}html[data-tema=terang] .k-info,html[data-tema=terang] .k-abu{background:#e8f1f6;color:#2f4a5c}
+.kchips{display:flex;flex-wrap:wrap;gap:6px}
+.kchip{display:inline-block;border-radius:999px;padding:4px 10px;font-size:12.5px;font-weight:600;line-height:1.3}
+tr.kd td{border-bottom:1px solid var(--line);padding:2px 6px 10px}
+tr.kd+tr td,tr.it td{border-top:0}
+.nilai{margin-top:8px;font-size:15px}
+@media (min-width:900px){.wrap{max-width:1000px;padding:20px 24px}.row b{flex:0 0 170px}}   /* T170: lebar untuk komputer */
+.tg{display:inline-block;border-radius:20px;padding:3px 10px;font-size:13px;font-weight:700}
+.tg.late{background:#fde8e8;color:#8a1c28}.tg.ok{background:#e3f4e8;color:#14602f}.tg.wait{background:#fff3cd;color:#6b4300}
+@media (prefers-color-scheme:dark){.tg.late{background:#46191d;color:#ffb4b4}.tg.ok{background:#1d3a26;color:#a8e0b5}.tg.wait{background:#3a3010;color:#f2dc9b}}
+select{width:100%;font:16px "Segoe UI",Roboto,Arial,sans-serif;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+label.l{display:block;font-weight:700;margin-bottom:6px}
+td.n,th.n{text-align:center;white-space:nowrap}
+.mini{font-size:12.5px;color:var(--mut,#4a5b68);margin-top:8px;line-height:1.4}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tema-halaman.css">
+<script src="tema.js"></script>
+<link rel="stylesheet" href="gaya-baru.css">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+</head>
+<body>
+<div class="top"><h1>PENGEMBALIAN BARANG PINJAMAN</h1><div>PT SARANA CATUR TIRTA KELOLA</div></div>
+<div class="wrap" id="app"><div class="msg">Memuat data peminjaman...</div></div>
+<script>
+var API_URL="https://script.google.com/macros/s/AKfycbyVPrhw3xmk8D-73kgZQlesBB_1M6-Pc6vv3IUFMpa8jZx9bZmfGhzf_IFjKe3ZuYOMVw/exec";
+var q=new URLSearchParams(location.search),app=document.getElementById("app");
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function qy(n){n=Number(n)||0;return (Math.round(n*1000)/1000).toString().replace(".",",");}
+function show(msg,cls){app.innerHTML='<div class="card msg '+(cls||"")+'">'+esc(msg)+'</div>';}
+async function api(b){
+  /* Aksi baca (info) aman diulang; aksi tulis (ajukan) TIDAK diulang otomatis supaya tidak terkirim dua kali. */
+  var maks=b.action==="pjKembaliInfo"?3:1,gal=null;
+  for(var i=0;i<maks;i++){
+    try{var r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(b)});return await r.json();}
+    catch(e){gal=e;if(i<maks-1)await new Promise(function(ok){setTimeout(ok,700*(i+1));});}
+  }
+  throw gal;
+}
+function tabel(d,penuh){
+  var rows=d.items.map(function(i){
+    return '<tr><td>'+esc(i.nama)+'</td><td class="n">'+qy(i.jumlah)+' '+esc(i.satuan||"")+'</td>'+
+      (penuh?'<td class="n">'+qy(i.baik)+'</td><td class="n">'+qy(i.rusak)+'</td><td class="n">'+qy(i.hilang)+'</td>':'<td class="n"><b>'+qy(i.sisa)+'</b></td>')+'</tr>';
+  }).join("");
+  return '<div class="card" style="overflow-x:auto"><table><tr><th>Barang</th><th class="n">Dipinjam</th>'+(penuh?'<th class="n">Kembali baik</th><th class="n">Rusak</th><th class="n">Hilang</th>':'<th class="n">Belum kembali</th>')+'</tr>'+rows+'</table></div>';
+}
+function info(d){
+  var tag=d.terlambat>0?'<span class="tg late">Terlambat '+d.terlambat+' hari</span>':'<span class="tg ok">Sesuai jadwal</span>';
+  return '<div class="card"><div class="row"><b>Nomor</b><span><b>'+esc(d.doc)+'</b></span></div>'+
+    '<div class="row"><b>Peminjam</b><span>'+esc(d.by)+' ('+esc(d.dept)+')</span></div>'+
+    '<div class="row"><b>Keperluan</b><span>'+esc(d.keperluan||"-")+'</span></div>'+
+    '<div class="row"><b>Rencana kembali</b><span><b>'+esc(d.tglKembaliId||"-")+'</b> '+(d.status==="Selesai Dikembalikan"?"":tag)+'</span></div></div>';
+}
+function render(r){
+  var d=r.data;
+  if(r.selesai){app.innerHTML=info(d)+tabel(d,true)+'<div class="card msg good">Peminjaman ini sudah selesai dikembalikan. Terima kasih.</div>';return;}
+  if(d.ajuan){
+    app.innerHTML=info(d)+tabel(d,false)+'<div class="card msg"><span class="tg wait">Menunggu dicek Gudang</span><div style="margin-top:10px">Pengembalian sudah diajukan oleh <b>'+esc(d.ajuan.pic)+'</b>'+(d.ajuan.waktu?' pada '+esc(d.ajuan.waktu):'')+'. Silakan bawa barang ke gudang untuk dicek fisiknya.</div></div>';
+    return;
+  }
+  var opts=d.pics.map(function(n){return '<option value="'+esc(n)+'"'+(n===d.picUtama?" selected":"")+'>'+esc(n)+'</option>';}).join("");
+  if(!d.pics.length){app.innerHTML=info(d)+tabel(d,false)+'<div class="card msg err">Belum ada PIC terdaftar untuk departemen '+esc(d.dept)+'. Hubungi Staff Gudang.</div>';return;}
+  app.innerHTML=info(d)+tabel(d,false)+
+    '<div class="card"><label class="l" for="pic">Nama PIC yang mengembalikan</label><select id="pic"><option value="">- pilih nama PIC -</option>'+opts+'</select>'+
+    '<div class="mini">Tanda tangan PIC dibubuhkan otomatis pada bukti peminjaman setelah Gudang mengecek barang. Menekan Kembalikan hanya mengajukan; peminjaman dinyatakan selesai setelah Staff Gudang mencocokkan barang secara fisik.</div></div>'+
+    '<div class="btns"><button class="ok" id="go">Kembalikan</button></div><div id="pesan" class="mini" style="text-align:center;color:var(--red,#a82424);font-weight:600"></div>';
+  document.getElementById("go").onclick=kirim;
+}
+async function kirim(){
+  var pic=document.getElementById("pic").value,ps=document.getElementById("pesan");
+  if(!pic){ps.textContent="Pilih nama PIC dulu.";return;}
+  if(!confirm("Ajukan pengembalian barang atas nama PIC "+pic+"?\nBawa barang ke gudang untuk dicek."))return;
+  document.getElementById("go").disabled=true;ps.textContent="";
+  try{
+    var r=await api({action:"pjKembaliAjukan",id:q.get("id"),t:q.get("t"),pic:pic});
+    if(r.ok){show(r.msg||"Pengembalian diajukan.","good");}
+    else{ps.textContent=r.msg||"Gagal mengajukan.";document.getElementById("go").disabled=false;}
+  }catch(e){ps.textContent="Gagal terhubung ke server. Periksa internet lalu coba lagi.";document.getElementById("go").disabled=false;}
+}
+(async function(){
+  if(!q.get("id")||!q.get("t")){show("Link tidak lengkap.","err");return;}
+  try{
+    var r=await api({action:"pjKembaliInfo",id:q.get("id"),t:q.get("t")});
+    if(!r.ok){show(r.msg||"Link tidak valid.","err");return;}
+    render(r);
+  }catch(e){show("Gagal terhubung ke server. Periksa internet lalu muat ulang.","err");}
+})();
+</script>
+</body>
+</html>

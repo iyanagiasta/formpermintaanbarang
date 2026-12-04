@@ -718,6 +718,19 @@ async function kirim(){
     if(d.serah&&d.serah.nama){var nt=document.createElement("div");nt.style.cssText="margin:8px 0 0;font-size:12px;color:#17588f;border-top:1px dashed #9db0bc;padding-top:6px";
       nt.textContent="Barang diserahkan gudang oleh "+d.serah.nama+(d.serah.waktu?" pada "+d.serah.waktu:"")+". Wajib dikembalikan paling lambat "+fmtTgl(d.tglKembali)+".";
       document.querySelector("#sheet .body").appendChild(nt);}
+    /* T187: riwayat pengembalian (hasil cek fisik Gudang) + TTD PIC yang mengembalikan */
+    if(d.items.some(function(i){return i.baik||i.rusak||i.hilang;})||(d.kembali&&d.kembali.length)){
+      var kb=document.createElement("div");kb.style.cssText="margin:8px 0 0;font-size:12px;color:#17588f;border-top:1px dashed #9db0bc;padding-top:6px";
+      var td="padding:2px 5px;border:1px solid #9db0bc",tn=td+";text-align:center;white-space:nowrap";
+      var h="<b>RIWAYAT PENGEMBALIAN</b><table style='width:100%;border-collapse:collapse;margin-top:4px;font-size:11.5px'><tr><th style='"+td+"'>Barang</th><th style='"+tn+"'>Dipinjam</th><th style='"+tn+"'>Baik</th><th style='"+tn+"'>Rusak</th><th style='"+tn+"'>Hilang</th><th style='"+tn+"'>Belum kembali</th></tr>";
+      d.items.forEach(function(i){var sisa=Math.max(0,Math.round((i.jumlah-(i.baik||0)-(i.rusak||0)-(i.hilang||0))*1000)/1000);h+="<tr><td style='"+td+"'>"+esc2(i.nama)+"</td><td style='"+tn+"'>"+esc2(i.jumlah)+"</td><td style='"+tn+"'>"+(i.baik||0)+"</td><td style='"+tn+"'>"+(i.rusak||0)+"</td><td style='"+tn+"'>"+(i.hilang||0)+"</td><td style='"+tn+"'>"+sisa+"</td></tr>";});
+      h+="</table>";
+      (d.kembali||[]).forEach(function(ev){
+        if(ev.tolak){h+="<div style='margin-top:4px'>"+esc2(ev.w)+": ajuan pengembalian"+(ev.pic?" oleh PIC "+esc2(ev.pic):"")+" ditolak Gudang ("+esc2(ev.oleh||"-")+"): "+esc2(ev.ket||"-")+".</div>";return;}
+        var rin=(ev.item||[]).map(function(x){return esc2(x.n)+": "+[x.b?"baik "+x.b:"",x.r?"rusak "+x.r:"",x.h?"hilang "+x.h:""].filter(Boolean).join(", ");}).join("; ");
+        h+="<div style='margin-top:4px;display:flex;gap:10px;align-items:flex-end'><div style='flex:1'>"+esc2(ev.w)+": "+(ev.pic?"PIC <b>"+esc2(ev.pic)+"</b> mengembalikan barang, ":"")+"dicek Gudang oleh <b>"+esc2(ev.oleh||"-")+"</b>. "+rin+(ev.ket?" Catatan: "+esc2(ev.ket)+".":"")+"</div>"+(ev.ttd?"<div style='text-align:center'><img src='"+ev.ttd+"' alt='' style='max-height:38px;max-width:110px;display:block;margin:0 auto'><small style='font-size:9px;color:#555'>TTD PIC pengembali</small></div>":"")+"</div>";
+      });
+      kb.innerHTML=h;document.querySelector("#sheet .body").appendChild(kb);}
     var miss=d.ttdWhy||[];
     info((d.status==="Ditolak"?"Bukti PEMINJAMAN DITOLAK ":"Bukti ")+d.id+" siap dicetak. Klik Simpan PDF."+(miss.length?" TTD belum tampil → "+miss.join("; "):""));
   }).catch(function(){info("Gagal terhubung ke server.");});

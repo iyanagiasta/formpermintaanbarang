@@ -1206,8 +1206,9 @@ function bfExcelAlasan(btn){
 function bfPdfAlasan(btn){
   var L=bfAlasanDaftar();if(!L.length)return;
   btn.disabled=true;toast("Menyusun PDF alasan order...");
-  Promise.all([api({action:"adminBufAlasan",kode:L.map(function(x){return x.kode;})}),bfMuatPdfLib()]).then(function(res){
-    var r=res[0],Lb=res[1];if(!r.ok)throw new Error(r.msg||"Gagal membaca pemakaian.");
+  var TTD=null;   // T189: tanda tangan + nama Staff Gudang dari sheet Pengguna; gagal = kotak kosong + pemberitahuan
+  Promise.all([api({action:"adminBufAlasan",kode:L.map(function(x){return x.kode;})}),bfMuatPdfLib(),api({action:"adminTtdStaff"}).catch(function(e){return {ok:false,msg:e&&e.message?e.message:String(e)};})]).then(function(res){
+    var r=res[0],Lb=res[1];TTD=res[2]||{ok:false,msg:"tidak ada jawaban"};if(!r.ok)throw new Error(r.msg||"Gagal membaca pemakaian.");
     var D=bfAlasanData(L,r);
     return Lb.PDFDocument.create().then(function(doc){return Promise.all([doc.embedFont(Lb.StandardFonts.Helvetica),doc.embedFont(Lb.StandardFonts.HelveticaBold)]).then(function(F){
       var f=F[0],fb=F[1],W=841.89,H=595.28,M=32,page,y,rgb=Lb.rgb;
@@ -1261,12 +1262,20 @@ function bfPdfAlasan(btn){
         });
         y-=8;
       });
-      if(y<M+60){baru();}
+      if(y<M+75){baru();}
       y-=10;tx("Jumlah barang diusulkan: "+D.length,M,y,fb,9);
-      y-=34;tx("Dibuat oleh,",M,y,f,9);tx("Mengetahui,",W/2,y,f,9);y-=46;tx("Staff Gudang",M,y,fb,9);tx("Atasan",W/2,y,fb,9);
-      return doc.save();
+      y-=34;tx("Dibuat oleh,",M,y,f,9);tx("Mengetahui,",W/2,y,f,9);y-=46;
+      var pakaiTtd=Promise.resolve(null);
+      if(TTD&&TTD.ok&&TTD.ttd){var u0=String(TTD.ttd);pakaiTtd=(/^data:image\/png/.test(u0)?doc.embedPng(u0):doc.embedJpg(u0)).catch(function(){TTD.ok=false;TTD.msg="gambar tanda tangan tidak bisa dibaca sebagai PNG/JPG";return null;});}
+      return pakaiTtd.then(function(im){
+        if(im){var sc=Math.min(150/im.width,38/im.height);page.drawImage(im,{x:M,y:y+4,width:im.width*sc,height:im.height*sc});}
+        var nm=(TTD&&TTD.ok&&TTD.nama)?String(TTD.nama):"";
+        if(nm){tx(nm,M,y,fb,9);tx("Staff Gudang",M,y-11,f,8.5,rgb(0.25,0.25,0.25));}else{tx("Staff Gudang",M,y,fb,9);}
+        tx("Atasan",W/2,y,fb,9);
+        return doc.save();
+      });
     });});
-  }).then(function(u){var d=new Date(),nm="Alasan Order Buffer "+d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)+".pdf";bfSimpanBerkas(u,nm,"application/pdf");toast("PDF alasan order diunduh ("+L.length+" barang).");})
+  }).then(function(u){var d=new Date(),nm="Alasan Order Buffer "+d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2)+".pdf";bfSimpanBerkas(u,nm,"application/pdf");var gagalTtd=!(TTD&&TTD.ok&&TTD.ttd);if(gagalTtd)toast("PDF alasan order diunduh ("+L.length+" barang), tetapi tanda tangan Staff Gudang tidak ditempel: "+((TTD&&(TTD.why||TTD.msg))||"alasan tidak diketahui")+" Periksa baris Staff Gudang di sheet Pengguna (kolom tanda tangan).",true);else toast("PDF alasan order diunduh ("+L.length+" barang), lengkap dengan tanda tangan Staff Gudang.");})
   .catch(function(e){toast("PDF gagal dibuat: "+(e&&e.message?e.message:e),true);}).then(function(){btn.disabled=false;});
 }
 function drawBF(){

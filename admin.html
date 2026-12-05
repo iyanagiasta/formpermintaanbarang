@@ -1271,7 +1271,7 @@ function bfPdfAlasan(btn){
         if(im){var sc=Math.min(150/im.width,38/im.height);page.drawImage(im,{x:M,y:y+4,width:im.width*sc,height:im.height*sc});}
         var nm=(TTD&&TTD.ok&&TTD.nama)?String(TTD.nama):"";
         if(nm){tx(nm,M,y,fb,9);tx("Staff Gudang",M,y-11,f,8.5,rgb(0.25,0.25,0.25));}else{tx("Staff Gudang",M,y,fb,9);}
-        tx("Atasan",W/2,y,fb,9);
+        tx("Bambang",W/2,y,fb,9);tx("Manager Gudang",W/2,y-11,f,8.5,rgb(0.25,0.25,0.25));   // T190: ruang TTD di atas nama dikosongkan untuk tanda tangan basah
         return doc.save();
       });
     });});

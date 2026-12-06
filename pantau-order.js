@@ -7,7 +7,7 @@
   var ST = ['Belum dipesan', 'Sudah dipesan', 'Datang sebagian', 'Sudah datang', 'Dibatalkan'];
   var STL = {'Belum dipesan': 'Belum dipesan', 'Sudah dipesan': 'Sudah dipesan (belum datang)', 'Datang sebagian': 'Datang sebagian', 'Sudah datang': 'Sudah datang', 'Dibatalkan': 'Dibatalkan'};
   var WR = {'Belum dipesan': '#8a5a00;background:#fff3d6', 'Sudah dipesan': '#17588f;background:#e1effa', 'Datang sebagian': '#9a4d00;background:#ffe7cf', 'Sudah datang': '#14602f;background:#dff3e5', 'Dibatalkan': '#5a6b78;background:#e9edf1'};
-  var S = {d: null, muat: false, selesai: false, f: {status: '', jenis: '', ppbj: '', vendor: '', telat: false, q: '', dari: '', sampai: ''}, susun: 'barang', buka: {}};
+  var S = {d: null, muat: false, selesai: false, f: {status: '', jenis: '', ppbj: [], vendor: [], telat: false, q: '', dari: '', sampai: ''}, cq: null, susun: 'barang', buka: {}};
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   function n(v) { v = Number(v) || 0; return (Math.round(v * 1000) / 1000).toLocaleString('id-ID'); }
   function rp(v) { return v == null ? '' : Math.round(Number(v) || 0).toLocaleString('id-ID'); }
@@ -23,6 +23,11 @@
       '.pnt-k{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.pnt-k>div{flex:1 1 120px;border:1px solid var(--line,#d6dbe3);border-radius:10px;padding:8px 10px;background:var(--card,#fff)}' +
       '.pnt-k b{display:block;font-size:20px;line-height:1.2}.pnt-k span{font-size:12px;opacity:.75}' +
       '.pnt-f{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:8px 0}.pnt-f label{display:block;font-size:12px;opacity:.75;margin:0 0 2px}' +
+      '.pnt-kb{position:relative;flex:1 1 260px;min-width:220px}.pnt-kbx{display:flex;flex-wrap:wrap;gap:4px;align-items:center;border:1px solid var(--line,#c9d1db);border-radius:8px;padding:4px 6px;background:var(--card,#fff)}' +
+      '.pnt-kbx input{flex:1 1 90px;min-width:80px;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;margin:0!important;padding:5px 2px!important;height:auto!important}' +
+      '.pnt-ch{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-size:12px;font-weight:600;padding:3px 4px 3px 8px;border-radius:999px;background:#e1effa;color:#17588f}.pnt-ch i{font-style:normal;cursor:pointer;font-size:14px;line-height:1;padding:0 4px;border-radius:999px}.pnt-ch i:hover{background:rgba(23,88,143,.18)}' +
+      '.pnt-dd{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 2px);max-height:280px;overflow:auto;background:var(--card,#fff);border:1px solid var(--line,#c9d1db);border-radius:8px;box-shadow:0 8px 22px rgba(0,0,0,.18)}' +
+      '.pnt-op{display:block;padding:7px 10px;cursor:pointer;font-size:13px;border-bottom:1px solid rgba(0,0,0,.05)}.pnt-op:hover,.pnt-op.on{background:rgba(23,88,143,.09)}.pnt-op small{display:block;opacity:.75;font-size:11.5px;margin-top:1px}.pnt-op em{font-style:normal;font-weight:700;color:#8a5a00}.pnt-op .ok{font-weight:600;color:#14602f}.pnt-no{padding:9px 10px;font-size:12.5px;opacity:.75}' +
       '.pnt-h{margin:14px 0 4px;font-size:15px}.pnt-h small{font-weight:400;opacity:.75;margin-left:6px}' +
       '.pnt-tb small{display:block;opacity:.75;font-size:11px;line-height:1.35}.pnt-tb td.nm,.pnt-tb th.nm{text-align:right}' +
       '.pnt-j{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;margin-left:5px;vertical-align:1px;color:#4a5b69;background:#e9edf1}.pnt-j.b{color:#17588f;background:#e1effa}' +
@@ -46,13 +51,24 @@
   function cocok(x, abaikan) {
     var f = S.f;
     if (f.jenis && x.jenis !== f.jenis) return false;
-    if (f.ppbj && x.ppbj !== f.ppbj) return false;
-    if (f.vendor && (x.vendor || []).indexOf(f.vendor) < 0) return false;
+    if (f.ppbj.length && f.ppbj.indexOf(x.ppbj) < 0) return false;
+    if (f.vendor.length && !(x.vendor || []).some(function (v) { return f.vendor.indexOf(v) >= 0; })) return false;
     if (f.dari && !(x.acuan && x.acuan >= f.dari)) return false;
     if (f.sampai && !(x.acuan && x.acuan <= f.sampai)) return false;
-    if (f.q) { var t = (x.kode + ' ' + x.nama + ' ' + x.ppbj + ' ' + (x.po || []).join(' ') + ' ' + (x.vendor || []).join(' ')).toLowerCase(); if (t.indexOf(f.q.toLowerCase()) < 0) return false; }
+    if (f.q && !cariSet().has(x)) return false;
     if (!abaikan) { if (f.status && x.status !== f.status) return false; if (f.telat && !x.terlambat) return false; }
     return true;
+  }
+  /** Pencarian pintar (mesin CARI bersama: toleran salah ketik, spasi, singkatan). Hasil disimpan selama kata cari dan data sama. */
+  function teksBaris(x) { return x.kode + ' ' + x.nama + ' ' + x.ppbj + ' ' + (x.ket || '') + ' ' + x.jenis + ' ' + (x.po || []).join(' ') + ' ' + (x.vendor || []).join(' '); }
+  function cariSet() {
+    var q = S.f.q, rows = semua(), c = S.cq;
+    if (c && c.q === q && c.d === S.d && c.n === rows.length) return c.set;
+    var hasil;
+    try { hasil = root.CARI && root.CARI.saring ? root.CARI.saring(rows, q, teksBaris, rows.length + 1).hasil : null; } catch (e) { hasil = null; }
+    if (!hasil) { var tk = String(q).toLowerCase().split(/\s+/).filter(Boolean); hasil = rows.filter(function (x) { var t = teksBaris(x).toLowerCase(); return tk.every(function (k) { return t.indexOf(k) >= 0; }); }); }
+    S.cq = {q: q, d: S.d, n: rows.length, set: new Set(hasil)};
+    return S.cq.set;
   }
   function dasar() { return semua().filter(function (x) { return cocok(x, true); }); }
   function tersaring() { return semua().filter(function (x) { return cocok(x, false); }); }
@@ -110,8 +126,8 @@
     if (f.jenis) a.push('Jenis ' + f.jenis);
     if (f.status) a.push('Status ' + STL[f.status]);
     if (f.telat) a.push('Terlambat saja');
-    if (f.ppbj) a.push('PPBJ ' + f.ppbj);
-    if (f.vendor) a.push('Vendor ' + f.vendor);
+    if (f.ppbj.length) a.push('PPBJ ' + f.ppbj.join(', '));
+    if (f.vendor.length) a.push('Vendor ' + f.vendor.join(', '));
     if (f.dari || f.sampai) a.push('Periode ' + (fT(f.dari) || '...') + ' s/d ' + (fT(f.sampai) || '...') + ' (tanggal PO / order)');
     if (f.q) a.push('Cari "' + f.q + '"');
     if (S.selesai) a.push('termasuk PPBJ Selesai');
@@ -121,6 +137,59 @@
 
   /* ---------- tampilan ---------- */
   function selOpt(v, t, pilih) { return '<option value="' + esc(v) + '"' + (pilih === v ? ' selected' : '') + '>' + esc(t) + '</option>'; }
+  /* ---------- kotak pilih yang bisa diketik (pilih beberapa, pencarian pintar) ---------- */
+  var BELUM = {'Belum dipesan': 1, 'Sudah dipesan': 1, 'Datang sebagian': 1};
+  function opsiPpbj() {
+    var cnt = {}; semua().forEach(function (x) { if (BELUM[x.status]) cnt[x.ppbj] = (cnt[x.ppbj] || 0) + 1; });
+    return S.d.ppbj.map(function (p) { var nm = namaProyek(p), n0 = cnt[p.ppbj] || 0;
+      return {v: p.ppbj, t: p.ppbj + ' ' + p.jenis + ' ' + (p.ket || ''), n: n0, h: '<b>' + esc(p.ppbj) + '</b><span class="pnt-j' + (p.jenis === 'Buffer' ? ' b' : '') + '">' + esc(p.jenis) + '</span><small>' + (nm ? esc(nm) + ' &middot; ' : '') + (n0 ? '<em>' + n0 + ' belum datang</em>' : '<span class="ok">semua sudah datang</span>') + '</small>'};
+    }).sort(function (a, b) { return b.n - a.n || a.v.localeCompare(b.v); });
+  }
+  function opsiVendor() {
+    var cnt = {}, all = {}; semua().forEach(function (x) { (x.vendor || []).forEach(function (v) { all[v] = 1; if (BELUM[x.status]) cnt[v] = (cnt[v] || 0) + 1; }); });
+    return Object.keys(all).map(function (v) { var n0 = cnt[v] || 0; return {v: v, t: v, n: n0, h: '<b>' + esc(v) + '</b><small>' + (n0 ? '<em>' + n0 + ' belum datang</em>' : '<span class="ok">semua sudah datang</span>') + '</small>'}; }).sort(function (a, b) { return b.n - a.n || a.v.localeCompare(b.v); });
+  }
+  function cocokOpsi(opsi, q) {
+    if (!String(q).trim()) return opsi;
+    var hasil = null; try { hasil = root.CARI && root.CARI.saring ? root.CARI.saring(opsi, q, function (o) { return o.t; }, 60).hasil : null; } catch (e) { hasil = null; }
+    if (hasil) return hasil;
+    var tk = String(q).toLowerCase().split(/\s+/).filter(Boolean); return opsi.filter(function (o) { var t = o.t.toLowerCase(); return tk.every(function (k) { return t.indexOf(k) >= 0; }); });
+  }
+  /** o: {el, label, ph, opsi: fn()->[{v,t,h}], get: fn()->[nilai], set: fn([nilai]), ganti: fn()} */
+  function kombo(o) {
+    var q = '', buka = false, sel = 0, OP = o.opsi(), tahan = false;
+    function daftar() { var dipilih = o.get(); return cocokOpsi(OP.filter(function (x) { return dipilih.indexOf(x.v) < 0; }), q); }
+    function dd() {
+      var d = o.el.querySelector('.pnt-dd'); if (!d) return;
+      if (!buka) { d.style.display = 'none'; return; }
+      var L = daftar(); if (sel >= L.length) sel = Math.max(0, L.length - 1);
+      d.innerHTML = L.length ? L.slice(0, 40).map(function (x, i) { return '<div class="pnt-op' + (i === sel ? ' on' : '') + '" data-v="' + esc(x.v) + '">' + x.h + '</div>'; }).join('') + (L.length > 40 ? '<div class="pnt-no">+' + (L.length - 40) + ' lagi, ketik untuk mempersempit</div>' : '') : '<div class="pnt-no">' + (q ? 'Tidak ada yang cocok dengan "' + esc(q) + '".' : 'Semua sudah dipilih.') + '</div>';
+      d.style.display = 'block';
+    }
+    function pilih(v) { var a = o.get().slice(); if (a.indexOf(v) < 0) a.push(v); o.set(a); q = ''; sel = 0; gambar(true); o.ganti(); }
+    function hapus(v) { o.set(o.get().filter(function (z) { return z !== v; })); gambar(true); o.ganti(); }
+    function gambar(fokus) {
+      var ps = o.get();
+      o.el.innerHTML = '<label>' + esc(o.label) + '</label><div class="pnt-kbx">' + ps.map(function (v) { return '<span class="pnt-ch" title="' + esc(v) + '">' + esc(v) + '<i data-x="' + esc(v) + '" title="Hapus">&times;</i></span>'; }).join('') + '<input autocomplete="off" placeholder="' + esc(ps.length ? 'Tambah...' : o.ph) + '" value="' + esc(q) + '"></div><div class="pnt-dd" style="display:none"></div>';
+      var inp = o.el.querySelector('input');
+      inp.onfocus = function () { if (tahan) return; buka = true; dd(); };
+      inp.onclick = function () { buka = true; dd(); };
+      inp.onblur = function () { buka = false; dd(); };
+      inp.oninput = function () { q = inp.value; sel = 0; buka = true; dd(); };
+      inp.onkeydown = function (e) {
+        var L = daftar();
+        if (e.key === 'ArrowDown') { e.preventDefault(); buka = true; sel = Math.min(sel + 1, Math.max(0, Math.min(L.length, 40) - 1)); dd(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); dd(); }
+        else if (e.key === 'Enter') { e.preventDefault(); if (L[sel]) pilih(L[sel].v); }
+        else if (e.key === 'Escape') { buka = false; dd(); }
+        else if (e.key === 'Backspace' && !inp.value && ps.length) hapus(ps[ps.length - 1]);
+      };
+      o.el.querySelector('.pnt-dd').onmousedown = function (e) { e.preventDefault(); var t = e.target.closest ? e.target.closest('.pnt-op') : null; if (t) pilih(t.getAttribute('data-v')); };
+      o.el.querySelectorAll('i[data-x]').forEach(function (i) { i.onmousedown = function (e) { e.preventDefault(); hapus(i.getAttribute('data-x')); }; });
+      if (fokus) { tahan = true; inp.focus(); tahan = false; buka = false; dd(); }   // fokus kembali ke kotak, tetapi daftar tidak menutupi tombol di bawahnya sampai diklik/diketik
+    }
+    gambar(false);
+  }
   function kartu() {
     gaya();
     return '<div class="card" id="pntCard"><b>Pantau order: barang yang sudah dipesan, sudah datang, dan belum datang</b>' +
@@ -134,20 +203,23 @@
       if ($('pntMuat')) $('pntMuat').onclick = function () { muat(); };
       return;
     }
-    var D = S.d, vend = uniq([].concat.apply([], D.rows.map(function (x) { return x.vendor || []; }))).sort(), f = S.f;
+    var D = S.d, f = S.f;
+    var adaP = {}, adaV = {}; D.ppbj.forEach(function (p) { adaP[p.ppbj] = 1; }); D.rows.forEach(function (x) { (x.vendor || []).forEach(function (v) { adaV[v] = 1; }); });
+    f.ppbj = f.ppbj.filter(function (v) { return adaP[v]; }); f.vendor = f.vendor.filter(function (v) { return adaV[v]; });   // pilihan yang tidak ada lagi di data baru dibuang
     box.innerHTML = '<div class="pnt-f">' +
       '<div><label>Jenis</label><select id="pntJ">' + selOpt('', 'Semua (Buffer + Proyek)', f.jenis) + selOpt('Buffer', 'Buffer', f.jenis) + selOpt('Proyek', 'Proyek', f.jenis) + '</select></div>' +
-      '<div><label>PPBJ</label><select id="pntP">' + selOpt('', 'Semua PPBJ', f.ppbj) + D.ppbj.map(function (p) { return selOpt(p.ppbj, p.ppbj + ' (' + p.jenis + ') ' + (p.ket || ''), f.ppbj); }).join('') + '</select></div>' +
-      '<div><label>Vendor</label><select id="pntV">' + selOpt('', 'Semua vendor', f.vendor) + vend.map(function (v) { return selOpt(v, v, f.vendor); }).join('') + '</select></div>' +
+      '<div class="pnt-kb" id="pntP"></div><div class="pnt-kb" id="pntV"></div>' +
       '<div><label>Dari tanggal PO / order</label><input type="date" id="pntD" value="' + esc(f.dari) + '"></div>' +
       '<div><label>Sampai</label><input type="date" id="pntS" value="' + esc(f.sampai) + '"></div>' +
-      '<div style="flex:1 1 180px"><label>Cari</label><input id="pntQ" placeholder="Kode, nama barang, PPBJ, PO, vendor" value="' + esc(f.q) + '"></div>' +
+      '<div style="flex:1 1 220px"><label>Cari (boleh salah ketik)</label><input id="pntQ" placeholder="Kode, nama barang, PPBJ, PO, vendor" value="' + esc(f.q) + '"></div>' +
       '<div><label>Susunan tampilan dan unduhan</label><select id="pntU">' + Object.keys(SUSUNAN).map(function (k) { return selOpt(k, SUSUNAN[k], S.susun); }).join('') + '</select></div></div>' +
       '<div class="bar"><label style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" id="pntSel"' + (S.selesai ? ' checked' : '') + '> Termasuk PPBJ yang sudah Selesai</label>' +
       '<button id="pntRef">Muat ulang data</button><button id="pntPdf" class="primary">Unduh PDF</button><button id="pntXls">Unduh Excel</button></div>' +
       '<div id="pntHasil"></div><div class="note">Dibuat ' + esc(D.dibuat) + '. Terlambat = sudah dipesan, belum datang seluruhnya, dan lebih dari ' + D.terlambatHari + ' hari sejak tanggal PO (batas bisa diubah di sheet Pengaturan, baris "Batas Hari Order Terlambat"). Barang tanpa tanggal PO tidak diberi umur.</div>';
     var set = function (id, fn) { var e = $(id); if (e) e.onchange = function () { fn(e); hasil(); }; };
-    set('pntJ', function (e) { f.jenis = e.value; }); set('pntP', function (e) { f.ppbj = e.value; }); set('pntV', function (e) { f.vendor = e.value; });
+    set('pntJ', function (e) { f.jenis = e.value; });
+    kombo({el: $('pntP'), label: 'PPBJ (bisa pilih beberapa; ketik nomor atau nama proyek)', ph: 'Semua PPBJ. Ketik untuk mencari...', opsi: opsiPpbj, get: function () { return f.ppbj; }, set: function (a) { f.ppbj = a; }, ganti: hasil});
+    kombo({el: $('pntV'), label: 'Vendor (bisa pilih beberapa)', ph: 'Semua vendor. Ketik untuk mencari...', opsi: opsiVendor, get: function () { return f.vendor; }, set: function (a) { f.vendor = a; }, ganti: hasil});
     set('pntD', function (e) { f.dari = e.value; }); set('pntS', function (e) { f.sampai = e.value; }); set('pntU', function (e) { S.susun = e.value; });
     if ($('pntQ')) $('pntQ').oninput = function () { f.q = this.value; hasil(); };
     if ($('pntSel')) $('pntSel').onchange = function () { S.selesai = this.checked; muat(); };

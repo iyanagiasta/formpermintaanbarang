@@ -25,10 +25,20 @@
       '.pnt-f{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin:8px 0}.pnt-f label{display:block;font-size:12px;opacity:.75;margin:0 0 2px}' +
       '.pnt-h{margin:14px 0 4px;font-size:15px}.pnt-h small{font-weight:400;opacity:.75;margin-left:6px}' +
       '.pnt-tb small{display:block;opacity:.75;font-size:11px;line-height:1.35}.pnt-tb td.nm,.pnt-tb th.nm{text-align:right}' +
+      '.pnt-j{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:999px;margin-left:5px;vertical-align:1px;color:#4a5b69;background:#e9edf1}.pnt-j.b{color:#17588f;background:#e1effa}' +
+      '.pnt-tb small.pnt-nm{display:block;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
       '.pnt-tb tr.pnt-g{cursor:pointer}.pnt-tb tr.pnt-d td{background:rgba(23,88,143,.05)}';
     document.head.appendChild(st);
   }
   function badge(st) { return '<span class="pnt-b" style="color:' + (WR[st] || '#333;background:#eee') + '">' + esc(st) + '</span>'; }
+  /** Nama proyek ditampilkan hanya bila lebih dari sekadar kata "PPBJ buffer stock" (PPBJ buffer sudah diberi penanda Buffer). */
+  function namaProyek(x) { var k = String(x.ket || '').trim(); if (!k) return ''; if (x.jenis === 'Buffer' && /^ppbj\s+buffer(\s+st[oa]c?k)?$/i.test(k)) return ''; return k; }
+  function ppbjSel(x) { var nm = namaProyek(x); return '<b>' + esc(x.ppbj) + '</b><span class="pnt-j' + (x.jenis === 'Buffer' ? ' b' : '') + '">' + esc(x.jenis) + '</span>' + (nm ? '<small class="pnt-nm" title="' + esc(nm) + '">' + esc(nm) + '</small>' : ''); }
+  function ppbjRingkas(g) {
+    if (g.rows.length === 1) return ppbjSel(g.rows[0]);
+    var semua = g.rows.map(function (x) { var nm = namaProyek(x); return x.ppbj + ' (' + x.jenis + ')' + (nm ? ' - ' + nm : ''); }).join('\n'), a = g.ppbj.slice(0, 2).map(function (v) { return '<b>' + esc(v) + '</b>'; }).join(', ');
+    return '<span title="' + esc(semua) + '"><b>' + g.rows.length + ' PPBJ</b><small>' + a.replace(/<\/?b>/g, '') + (g.ppbj.length > 2 ? ', +' + (g.ppbj.length - 2) + ' lainnya' : '') + '</small></span>';
+  }
   function telat(x) { return x.terlambat ? '<span class="pnt-t">Terlambat ' + x.umur + ' hari</span>' : (x.umur != null ? '<small>umur ' + x.umur + ' hari</small>' : ''); }
 
   /* ---------- data ---------- */
@@ -153,7 +163,7 @@
     return '<tr' + (det ? ' class="pnt-d"' : '') + '><td data-l="Barang"><b>' + esc(x.nama || x.kode) + '</b><small>' + esc(x.kode) + (x.satuan ? ' &middot; ' + esc(x.satuan) : '') + '</small></td>' +
       '<td data-l="Status">' + badge(x.status) + (x.label && x.manual ? '<small>' + esc(x.label) + ' (manual)</small>' : '') + '<br>' + telat(x) + '</td>' +
       '<td class="nm" data-l="Diminta">' + n(x.rab) + '</td><td class="nm" data-l="Dipesan">' + n(x.dipesan) + '</td><td class="nm" data-l="Datang">' + n(x.datang) + '</td><td class="nm" data-l="Sisa">' + n(x.sisa) + '</td>' +
-      (kolPpbj ? '<td data-l="PPBJ">' + esc(x.ppbj) + '<small>' + esc(x.jenis) + '</small></td>' : '') +
+      (kolPpbj ? '<td data-l="PPBJ">' + ppbjSel(x) + '</td>' : '') +
       '<td data-l="PO / vendor">' + (x.po.length ? esc(x.po.join(', ')) : '-') + '<small>' + esc((x.vendor || []).join(', ')) + '</small></td>' +
       '<td data-l="Tgl PO">' + (fT(x.tglPo) || '-') + '</td><td data-l="Tgl datang">' + (fT(x.tglDatang) || '-') + (x.noTerima && x.noTerima.length ? '<small>' + esc(x.noTerima.join(', ')) + '</small>' : '') + '</td>' +
       '<td class="nm" data-l="Harga satuan">' + (x.harga != null ? rp(x.harga) : '-') + '</td></tr>';
@@ -163,7 +173,7 @@
       var op = !!S.buka[g.kode];
       return '<tr class="pnt-g" data-pk="' + esc(g.kode) + '"><td data-l="Barang"><b>' + esc(g.nama || g.kode) + '</b><small>' + esc(g.kode) + (g.satuan ? ' &middot; ' + esc(g.satuan) : '') + ' &middot; <a href="#" data-pk2="' + esc(g.kode) + '">' + (op ? 'Tutup rincian' : 'Rincian per PPBJ (' + g.rows.length + ')') + '</a></small></td>' +
         '<td data-l="Status">' + badge(g.status) + '<br>' + telat(g) + '</td><td class="nm" data-l="Diminta">' + n(g.rab) + '</td><td class="nm" data-l="Dipesan">' + n(g.dipesan) + '</td><td class="nm" data-l="Datang">' + n(g.datang) + '</td><td class="nm" data-l="Sisa">' + n(g.sisa) + '</td>' +
-        '<td data-l="PPBJ">' + esc(g.ppbj.join(', ')) + '</td><td data-l="PO / vendor">' + (g.po.length ? esc(g.po.join(', ')) : '-') + '<small>' + esc(g.vendor.join(', ')) + '</small></td>' +
+        '<td data-l="PPBJ">' + ppbjRingkas(g) + '</td><td data-l="PO / vendor">' + (g.po.length ? esc(g.po.join(', ')) : '-') + '<small>' + esc(g.vendor.join(', ')) + '</small></td>' +
         '<td data-l="Tgl PO">' + (fT(g.tglPo) || '-') + '</td><td data-l="Tgl datang">' + (fT(g.tglDatang) || '-') + (g.noTerima.length ? '<small>' + esc(g.noTerima.slice(0, 4).join(', ')) + '</small>' : '') + '</td><td class="nm" data-l="Harga satuan">' + (g.harga != null ? rp(g.harga) : '-') + '</td></tr>' +
         (op ? g.rows.map(function (x) { return barisHtml(x, true, true); }).join('') : '');
     }).join('') + '</tbody></table></div>';
@@ -197,19 +207,19 @@
   function stamp() { var d = new Date(); return {t: d.getFullYear() + p2(d.getMonth() + 1) + p2(d.getDate()), j: p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes())}; }
   function jumlahTeks(L) { var r = ringkas(L); return 'Barang ' + r.total + ' (per PPBJ): belum dipesan ' + r.c['Belum dipesan'] + ', sudah dipesan ' + r.c['Sudah dipesan'] + ', datang sebagian ' + r.c['Datang sebagian'] + ', sudah datang ' + r.c['Sudah datang'] + ', terlambat ' + r.telat + (r.pct == null ? '' : '. Sudah datang ' + r.datang + ' dari ' + r.dipesan + ' barang yang sudah dipesan (' + r.pct + '%)'); }
   function barisXls(L) {
-    var out = []; kelompok(L, S.susun).forEach(function (g) { g.rows.forEach(function (x) { out.push([g.judul, x.ppbj, x.jenis, x.kode, x.nama, x.satuan, x.rab, x.dipesan, x.datang, x.sisa, x.status, x.terlambat ? 'Ya' : '', x.umur == null ? '' : x.umur, (x.po || []).join(', '), (x.vendor || []).join(', '), x.harga == null ? '' : x.harga, fT(x.tglPo), fT(x.tglDatang), (x.noTerima || []).join(', '), x.label || '']); }); });
+    var out = []; kelompok(L, S.susun).forEach(function (g) { g.rows.forEach(function (x) { out.push([g.judul, x.ppbj, x.ket || '', x.jenis, x.kode, x.nama, x.satuan, x.rab, x.dipesan, x.datang, x.sisa, x.status, x.terlambat ? 'Ya' : '', x.umur == null ? '' : x.umur, (x.po || []).join(', '), (x.vendor || []).join(', '), x.harga == null ? '' : x.harga, fT(x.tglPo), fT(x.tglDatang), (x.noTerima || []).join(', '), x.label || '']); }); });
     return out;
   }
   function unduhExcel(btn) {
     var L = tersaring(); if (!L.length) { root.toast('Tidak ada barang untuk diunduh.', true); return; }
     var st = stamp(), nama = 'pantau_order_' + st.t + '.xlsx';
-    var H = ['Kelompok', 'PPBJ', 'Jenis', 'Kode Barang', 'Nama Barang', 'Satuan', 'Diminta', 'Dipesan', 'Datang', 'Sisa belum datang', 'Status', 'Terlambat', 'Umur (hari)', 'No PO', 'Vendor', 'Harga satuan', 'Tgl PO', 'Tgl datang', 'No penerimaan', 'Keterangan'];
+    var H = ['Kelompok', 'PPBJ', 'Nama proyek', 'Jenis', 'Kode Barang', 'Nama Barang', 'Satuan', 'Diminta', 'Dipesan', 'Datang', 'Sisa belum datang', 'Status', 'Terlambat', 'Umur (hari)', 'No PO', 'Vendor', 'Harga satuan', 'Tgl PO', 'Tgl datang', 'No penerimaan', 'Keterangan'];
     var lembar = [{n: 'Pantau order', rows: [H].concat(barisXls(L))}, {n: 'Ringkasan', rows: [['Pantau order barang'], ['Dibuat', st.j], ['Filter', teksFilter()], ['Susunan', SUSUNAN[S.susun]], ['Ringkasan', jumlahTeks(L)], ['Batas terlambat', 'lebih dari ' + S.d.terlambatHari + ' hari sejak tanggal PO']]},
       {n: 'Keterangan', rows: [['Keterangan'], ['Status', 'Belum dipesan / Sudah dipesan (belum datang) / Datang sebagian / Sudah datang / Dibatalkan, sama dengan tab Proyek dan Buffer Paket.'], ['Datang', 'Dari catatan penerimaan gudang dan data Accurate. Barang yang datang tetapi belum dicatat tampil belum datang.'], ['Terlambat', 'Sudah dipesan, belum datang seluruhnya, dan lebih dari batas hari sejak tanggal PO. Tanpa tanggal PO tidak diberi umur.'], ['Harga satuan', 'Dari data PO Accurate atau Pembelian aplikasi. Kosong bila tidak ada.'], ['Sisa belum datang', 'Jumlah yang masih ditunggu: kebutuhan atau jumlah pesanan (yang lebih besar) dikurangi yang sudah datang.']]}];
     btn.disabled = true; root.toast('Menyusun Excel pantau order...');
     var selesai = function () { btn.disabled = false; };
     root.bfBuatXlsx(lembar).then(function (u) { root.bfSimpanBerkas(u, nama, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); root.toast('Excel pantau order siap: ' + L.length + ' barang.'); }).catch(function (e) {
-      var polos = lembar.map(function (l, i) { return {n: l.n, rows: l.rows, w: i === 0 ? [34, 18, 8, 22, 40, 8, 9, 9, 9, 12, 16, 10, 10, 26, 26, 12, 11, 11, 20, 30] : [22, 120]}; });
+      var polos = lembar.map(function (l, i) { return {n: l.n, rows: l.rows, w: i === 0 ? [34, 18, 34, 8, 22, 40, 8, 9, 9, 9, 12, 16, 10, 10, 26, 26, 12, 11, 11, 20, 30] : [22, 120]}; });
       if (root.unduhBanyak && root.unduhBanyak(nama, polos)) root.toast('Excel siap tanpa gaya header (' + L.length + ' barang): ' + (e && e.message ? e.message : e)); else root.toast('Excel gagal dibuat: ' + (e && e.message ? e.message : e), true);
     }).then(selesai, selesai);
   }
@@ -243,7 +253,7 @@
             c.push(bungkus(x.nama || x.kode, f, 7.5, kol[0][1] - 6, 3).concat([x.kode]));
             c.push([x.status].concat(x.terlambat ? ['Terlambat ' + x.umur + ' hr'] : (x.umur != null ? ['umur ' + x.umur + ' hr'] : [])));
             c.push([n(x.rab)]); c.push([n(x.dipesan)]); c.push([n(x.datang)]); c.push([n(x.sisa)]);
-            c.push(bungkus(x.ppbj, f, 7.5, kol[6][1] - 6, 2)); c.push(bungkus((x.po || []).join(', ') || '-', f, 7.5, kol[7][1] - 6, 3)); c.push(bungkus((x.vendor || []).join(', ') || '-', f, 7.5, kol[8][1] - 6, 3));
+            var nmP = namaProyek(x); c.push(bungkus(x.ppbj, f, 7.5, kol[6][1] - 6, 1).concat(bungkus(x.jenis + (nmP ? ' - ' + nmP : ''), f, 6.5, kol[6][1] - 6, 2))); c.push(bungkus((x.po || []).join(', ') || '-', f, 7.5, kol[7][1] - 6, 3)); c.push(bungkus((x.vendor || []).join(', ') || '-', f, 7.5, kol[8][1] - 6, 3));
             c.push([fT(x.tglPo) || '-']); c.push([tglD].concat(x.noTerima && x.noTerima.length ? bungkus(x.noTerima.join(', '), f, 6.5, kol[10][1] - 6, 2) : [])); c.push([x.harga != null ? rp(x.harga) : '-']);
             var tinggi = Math.max.apply(null, c.map(function (a) { return a.length; })) * 9.5 + 4;
             if (y - tinggi < M + 14) { baru(); kepala(); }
@@ -253,6 +263,7 @@
                 if (i === 0 && j === a.length - 1) { col = rgb(0.4, 0.4, 0.4); uk = 6.5; }
                 if (i === 1) { font = j === 0 ? fb : f; col = j === 0 ? warna(x.status) : (x.terlambat ? rgb(0.66, 0.14, 0.14) : rgb(0.4, 0.4, 0.4)); if (j > 0 && x.terlambat) font = fb; if (j > 0) uk = 6.8; }
                 if (i === 10 && j > 0) { uk = 6.5; col = rgb(0.4, 0.4, 0.4); }
+                if (i === 6 && j > 0) { uk = 6.5; col = rgb(0.4, 0.4, 0.4); }
                 var yy = y - 8 - j * 9.5, w = lb(ln, font, uk);
                 tx(ln, kol[i][2] ? X[i + 1] - 3 - w : X[i] + 3, yy, font, uk, col);
               });

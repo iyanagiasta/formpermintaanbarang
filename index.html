@@ -1146,6 +1146,7 @@ async function kirim(){
     var r=await api(muat);
     toast(r.msg||"Selesai.",!!r.ok);
     if(r.ok&&r.nomor){document.getElementById("doc").value=r.nomor;window.__sentNo=r.nomor;}
+    if(r.ok&&window.FOTOBPB&&FOTOBPB.ada())await FOTOBPB.unggah(r.ft||null,KODEPEG,btn);   /* T195: foto bukti (opsional); permintaan sudah tersimpan, foto selesai diunggah sebelum layar sukses */
     if(r.ok&&r.nomor&&window.WAH_sukses)WAH_sukses(r.nomor);
     if(r.ok&&window.A2)A2.selesai();
   }catch(e){toast("Gagal terhubung ke server. Periksa internet lalu coba lagi.",false);if(window.A2)A2.gagal();}
@@ -1213,7 +1214,7 @@ window.addEventListener("beforeprint",function(){
   if(!st){st=document.createElement("style");st.id="pgsz";document.head.appendChild(st);}
   st.textContent=mm>149?"@page{size:A4 portrait;margin:0}":"@page{size:A5 landscape;margin:0}";
 });
-function resetForm(){window.__sentNo="";setTimeout(loadNomor,50);
+function resetForm(){window.__sentNo="";if(window.FOTOBPB)FOTOBPB.kosongkan();setTimeout(loadNomor,50);
   ["by","dept","pic","doc","tgl","ppbj","alasan","cat","email"].forEach(function(id){document.getElementById(id).value="";});
   ["alasan","cat"].forEach(function(id){var e=document.getElementById(id);if(e._upd)e._upd();});
   document.querySelectorAll(".sign input").forEach(function(i){i.value="";});
@@ -1271,6 +1272,7 @@ function loadBarang(){
 }
 </script>
 <script src="form-a2.js"></script>
+<script src="kompres.js?v=59"></script><script src="foto-bpb.js?v=195"></script>
 <script src="form-hp.js"></script>
 <script src="isi-awal.js?v=1"></script>
 </body>

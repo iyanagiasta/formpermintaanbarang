@@ -46,10 +46,10 @@ var ARB=(function(){
     var body=vis.map(function(x){
       var gp=grup(x.status),cls=gp==="Disetujui"?"d":gp==="Ditolak"?"b":"w";
       if(pnr(x))return '<tr><td><input type="checkbox" data-sk="'+esc(x.id)+'"'+(S.sel[x.id]?" checked":"")+'></td><td data-l="Tanggal">'+esc(tglId(x.tgl))+'</td>'+
-        '<td data-l="Dokumen"><b>'+esc(x.doc)+'</b><small>Penerimaan barang'+(x.po?' &middot; PO '+esc(x.po):'')+'</small></td><td data-l="No PPBJ">'+(x.ppbj?'<b>'+esc(x.ppbj)+'</b>':'<small>-</small>')+'</td>'+
+        '<td data-l="Dokumen"><b>'+esc(x.doc)+'</b><small>Penerimaan barang'+(x.po?' &middot; PO '+esc(x.po):'')+fotoInfo(x)+'</small></td><td data-l="No PPBJ">'+(x.ppbj?'<b>'+esc(x.ppbj)+'</b>':'<small>-</small>')+'</td>'+
         '<td data-l="Proyek">'+esc(x.proyek||"-")+'</td><td data-l="Penerima">'+esc(x.by)+'</td><td class="nm" data-l="Barang">'+x.n+'</td>'+
         '<td data-l="Status"><span class="bd '+cls+'">'+esc(x.status)+'</span><small>'+x.foto+' foto/file surat jalan</small></td>'+
-        '<td><div class="bar"><button class="gh" data-ap="'+esc(x.id)+'"'+(x.foto?"":' disabled title="Tidak ada foto surat jalan"')+'>PDF</button><button class="gh" data-af="'+esc(x.id)+'"'+(x.foto?"":' disabled')+'>Lihat foto</button></div></td></tr>';
+        '<td><div class="bar"><button class="gh" data-ap="'+esc(x.id)+'"'+(x.foto?"":' disabled title="Tidak ada foto surat jalan"')+'>PDF</button><button class="gh" data-af="'+esc(x.id)+'"'+(x.foto?"":' disabled')+'>Lihat foto</button>'+(x.nfoto?'<button class="gh" data-bf="'+esc(x.id)+'">Foto barang ('+x.nfoto+')</button>':"")+'</div></td></tr>';
       return '<tr><td><input type="checkbox" data-sk="'+esc(x.id)+'"'+(S.sel[x.id]?" checked":"")+'></td><td data-l="Tanggal">'+esc(tglId(x.tgl))+'</td>'+
         '<td data-l="Dokumen"><b>'+esc(x.doc)+'</b><small>'+esc(x.jenis)+pjInfo(x)+fotoInfo(x)+'</small></td><td data-l="No PPBJ">'+(x.ppbj?'<b>'+esc(x.ppbj)+'</b>':'<small>-</small>')+'</td>'+
         '<td data-l="Proyek">'+esc(x.proyek||"-")+'</td><td data-l="Departemen">'+esc(x.dept)+'<small>'+esc(x.by)+'</small></td><td class="nm" data-l="Barang">'+x.n+'</td>'+
@@ -132,21 +132,24 @@ var ARB=(function(){
       if(!docs.length&&!docsT.length){toast0("Tidak ada dokumen yang bisa dicetak. "+(lewat[0]||""),true);return;}
       var stamp=iso(new Date()),n=docs.length+docsT.length,FT={},fotoAda=false;
       if(S.f.mode==="pdffoto"){var idF=docs.filter(function(d){return meta[d.key]&&meta[d.key].nfoto>0;}).map(function(d){return d.key;});if(idF.length){FT=await ambilFoto(btn,idF,lewat);if(!FT)return;fotoAda=true;}}
+      var FTT={};if(S.f.mode==="pdffoto"&&docsT.length){var idFT=docsT.filter(function(d){return meta[d.key]&&meta[d.key].nfoto>0;}).map(function(d){return d.key;});if(idFT.length){FTT=await ambilFoto(btn,idFT,lewat);if(!FTT)return;}}   /* T196: foto barang diterima ikut di PDF penerimaan */
       var satu=async function(d){var b=await BuktiPdf.buatSatu(d,sig),f=FT[d.key];if(!f||!f.length)return b;var fb=await fotoPdf(d,f,meta);return fb?await gabungBytes([b,fb]):b;};
+      var satuT=async function(d){var h=await BuktiPdf.buatSuratJalan([d]);(h.dilewati||[]).forEach(function(x){lewat.push(x);});var b=h.bytes||null,f=FTT[d.key];if(f&&f.length){var fb=await fotoPdf(d,f,meta);if(fb)b=b?await gabungBytes([b,fb]):fb;}return b;};
       if(mode==="zip"){
         var files=[];
         for(var j=0;j<docs.length;j++){btn.textContent="Membuat PDF "+(j+1)+"/"+docs.length+"...";files.push({name:String(docs[j].doc).replace(/[\\\/:*?"<>|\s]+/g,"-")+".pdf",bytes:await satu(docs[j])});}
-        for(var k=0;k<docsT.length;k++){btn.textContent="Membuat PDF surat jalan "+(k+1)+"/"+docsT.length+"...";var h=await BuktiPdf.buatSuratJalan([docsT[k]]);(h.dilewati||[]).forEach(function(x){lewat.push(x);});if(h.bytes)files.push({name:namaSatu(docsT[k])+".pdf",bytes:h.bytes});}
+        for(var k=0;k<docsT.length;k++){btn.textContent="Membuat PDF surat jalan "+(k+1)+"/"+docsT.length+"...";var hb=await satuT(docsT[k]);if(hb)files.push({name:namaSatu(docsT[k])+".pdf",bytes:hb});}
         if(!files.length){toast0("Tidak ada halaman yang bisa dibuat. "+(lewat[0]||""),true);return;}
         simpan(BuktiPdf.buatZip(files),NB.buat("zip","Arsip Bukti",n+" dokumen"),"application/zip");
       }else if(mode==="satu"){
         if(docs.length)simpan(await satu(docs[0]),String(docs[0].doc).replace(/[\\\/:*?"<>|\s]+/g,"-")+".pdf","application/pdf");
-        else{var h1=await BuktiPdf.buatSuratJalan([docsT[0]]);(h1.dilewati||[]).forEach(function(x){lewat.push(x);});if(!h1.bytes){toast0("Tidak ada halaman yang bisa dibuat. "+(lewat[0]||""),true);return;}simpan(h1.bytes,namaSatu(docsT[0])+".pdf","application/pdf");}
+        else{var h1=await satuT(docsT[0]);if(!h1){toast0("Tidak ada halaman yang bisa dibuat. "+(lewat[0]||""),true);return;}simpan(h1,namaSatu(docsT[0])+".pdf","application/pdf");}
       }else{
         var parts=[];
         if(docs.length&&fotoAda){for(var jj=0;jj<docs.length;jj++){btn.textContent="Membuat PDF + foto "+(jj+1)+"/"+docs.length+"...";parts.push(await satu(docs[jj]));}}
         else if(docs.length)parts.push(await BuktiPdf.buatGabungan(docs,sig,function(i,n2){btn.textContent="Membuat PDF "+i+"/"+n2+"...";}));
-        if(docsT.length){var h2=await BuktiPdf.buatSuratJalan(docsT,function(i,n2){btn.textContent="Membuat surat jalan "+i+"/"+n2+"...";});(h2.dilewati||[]).forEach(function(x){lewat.push(x);});if(h2.bytes)parts.push(h2.bytes);}
+        if(docsT.length&&Object.keys(FTT).length){for(var jt=0;jt<docsT.length;jt++){btn.textContent="Membuat PDF surat jalan + foto "+(jt+1)+"/"+docsT.length+"...";var hT=await satuT(docsT[jt]);if(hT)parts.push(hT);}}
+        else if(docsT.length){var h2=await BuktiPdf.buatSuratJalan(docsT,function(i,n2){btn.textContent="Membuat surat jalan "+i+"/"+n2+"...";});(h2.dilewati||[]).forEach(function(x){lewat.push(x);});if(h2.bytes)parts.push(h2.bytes);}
         if(!parts.length){toast0("Tidak ada halaman yang bisa dibuat. "+(lewat[0]||""),true);return;}
         var byt=parts.length>1?await gabungBytes(parts):parts[0],nm=NB.buat("","Arsip Bukti",n+" dokumen");
         if(!docs.length&&window.paNamaGabungan){nm=paNamaGabungan(docsT,stamp);if(/^Bukti Accurate - /.test(nm))nm=NB.buat("","Surat Jalan Penerimaan",docsT.length+" penerimaan");}
@@ -172,8 +175,9 @@ var ARB=(function(){
   /* Foto di dalam PDF dikecilkan lagi (sisi terpanjang 1200 px) supaya PDF tidak membengkak; foto asli tetap utuh di Drive dan di unduhan "Foto saja". */
   function kecil(b64){return new Promise(function(ok){var im=new Image();im.onload=function(){var s=Math.min(1,1200/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*s)),h=Math.max(1,Math.round(im.height*s)),c=document.createElement("canvas");c.width=w;c.height=h;c.getContext("2d").drawImage(im,0,0,w,h);ok(c.toDataURL("image/jpeg",.72).replace(/^data:[^,]*,/,""));};im.onerror=function(){ok(b64);};im.src="data:image/jpeg;base64,"+b64;});}
   async function fotoPdf(d,fotos,meta){
-    var files=[];for(var i=0;i<fotos.length;i++)files.push({nama:"foto "+fotos[i].urut,mime:"image/jpeg",data:await kecil(fotos[i].data)});
-    var h=await BuktiPdf.buatSuratJalan([{doc:"Foto bukti pengambilan "+d.doc,proyek:(meta[d.key]||{}).proyek||"",files:files}]);
+    var files=[];for(var i=0;i<fotos.length;i++)files.push({nama:(fotos[i].tahap?fotos[i].tahap+" - ":"")+"foto "+fotos[i].urut,mime:"image/jpeg",data:await kecil(fotos[i].data)});
+    var jn=(meta[d.key]||{}).jenis,jd=jn==="Penerimaan"?"Foto barang diterima ":jn==="Peminjaman"?"Foto kondisi peminjaman ":"Foto bukti pengambilan ";
+    var h=await BuktiPdf.buatSuratJalan([{doc:jd+d.doc,proyek:(meta[d.key]||{}).proyek||"",files:files}]);
     return h.bytes||null;
   }
   async function unduhFoto(btn,ids){
@@ -183,7 +187,7 @@ var ARB=(function(){
       var pakai=ids.filter(function(k){return meta[k]&&meta[k].nfoto>0;}),lewat=[];
       if(!pakai.length){toast0("Dokumen yang dipilih tidak punya foto bukti pengambilan.",true);return;}
       var M=await ambilFoto(btn,pakai,lewat);if(!M)return;
-      var files=[];pakai.forEach(function(k){(M[k]||[]).forEach(function(f){files.push({name:String(meta[k].doc).replace(/[\\\/:*?"<>|\s]+/g,"-")+" - foto "+f.urut+".jpg",bytes:b64Bytes(f.data)});});});
+      var files=[];pakai.forEach(function(k){(M[k]||[]).forEach(function(f){files.push({name:String(meta[k].doc).replace(/[\\\/:*?"<>|\s]+/g,"-")+" - "+(f.tahap?f.tahap+" ":"")+"foto "+f.urut+".jpg",bytes:b64Bytes(f.data)});});});
       if(!files.length){toast0("Tidak ada foto yang terbaca. "+(lewat[0]||""),true);return;}
       if(files.length===1)simpan(files[0].bytes,files[0].name,"image/jpeg");
       else simpan(BuktiPdf.buatZip(files),NB.buat("zip","Foto Bukti Pengambilan",pakai.length+" dokumen"),"application/zip");
@@ -201,7 +205,7 @@ var ARB=(function(){
       var x=S.rows.filter(function(z){return z.id===id;})[0]||{};
       var ov=document.createElement("div");ov.id="arfov";ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:50;overflow:auto;padding:14px";
       ov.innerHTML='<div style="max-width:760px;margin:0 auto;background:var(--card,#fff);color:var(--ink,#000);border-radius:12px;padding:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap"><b>'+esc(x.doc||fl[0].doc)+(x.by?' &middot; '+esc(x.by):'')+(x.dept?' &middot; '+esc(x.dept):'')+'</b><span><button class="gh" id="arfd">Unduh foto</button> <button class="gh" id="arfx">Tutup</button></span></div>'+
-        fl.map(function(f){return '<img alt="Foto '+f.urut+'" src="data:image/jpeg;base64,'+f.data+'" style="max-width:100%;display:block;margin:8px auto 0;border:1px solid var(--line,#ccc);border-radius:8px"><div style="text-align:center;font-size:12px;color:var(--muted,#667);margin-bottom:6px">Foto '+f.urut+' &middot; '+esc(f.waktu)+(f.oleh?' &middot; '+esc(f.oleh):'')+'</div>';}).join("")+'</div>';
+        fl.map(function(f){return '<img alt="'+esc((f.tahap?f.tahap+' ':'')+'Foto '+f.urut)+'" src="data:image/jpeg;base64,'+f.data+'" style="max-width:100%;display:block;margin:8px auto 0;border:1px solid var(--line,#ccc);border-radius:8px"><div style="text-align:center;font-size:12px;color:var(--muted,#667);margin-bottom:6px">'+(f.tahap?'<b>'+esc(f.tahap)+'</b> &middot; ':'')+'Foto '+f.urut+' &middot; '+esc(f.waktu)+(f.oleh?' &middot; '+esc(f.oleh):'')+'</div>';}).join("")+'</div>';
       document.body.appendChild(ov);var tutup=function(){ov.remove();};ov.querySelector("#arfx").onclick=tutup;ov.onclick=function(e){if(e.target===ov)tutup();};
       ov.querySelector("#arfd").onclick=function(){unduhFoto(this,[id]);};
     }catch(e){toast0("Gagal memuat foto.",true);}
@@ -224,6 +228,7 @@ var ARB=(function(){
   function mount(pane,api,toast){
     el=pane;api0=api;toast0=toast;
     if(!S.f.dari){var d=new Date();d.setDate(d.getDate()-90);S.f.dari=iso(d);}
+    if(window.ARB_Q){S.f.q=String(window.ARB_Q);S.f.semua=true;window.ARB_Q="";}   /* T196: dibuka dari QR pada foto BPB: cari nomor itu di semua periode */
     load();
   }
   return {mount:mount,_t:null};

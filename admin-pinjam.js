@@ -4,7 +4,7 @@
    Tahap berikutnya: BPB otomatis untuk rusak/hilang. */
 (function (root) {
   'use strict';
-  var PJM = {}, el, api, toast, D = [], B = [], FIL = 'belum', Q = '', HARI = '', PERTAMA = true, KONF = {};
+  var PJM = {}, el, api, toast, D = [], B = [], FIL = 'belum', Q = '', HARI = '', PERTAMA = true, KONF = {}, SRH = {}, FW = {}, FSEQ = 0;
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]; }); }
   function dmy(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (iso || '-'); }
   function qy(n) { n = Number(n) || 0; return (Math.round(n * 1000) / 1000).toString().replace('.', ','); }
@@ -68,6 +68,8 @@
     document.getElementById('pjref').onclick = muat;
     var q = document.getElementById('pjq'); q.oninput = function () { Q = q.value.trim(); var p = q.selectionStart; gambar(); var q2 = document.getElementById('pjq'); q2.focus(); try { q2.setSelectionRange(p, p); } catch (e) { /* abaikan */ } };
     el.querySelectorAll('[data-act]').forEach(function (b) { b.onclick = function () { aksi(b); }; });
+    Object.keys(SRH).forEach(function (id) { pasangFoto(id, 's', 'pjfs-' + id); });
+    Object.keys(KONF).forEach(function (id) { pasangFoto(id, 'k', 'pjfk-' + id); });
   }
   function kartu(d) {
     var adaKembali = d.items.some(function (i) { return i.baik || i.rusak || i.hilang; });
@@ -78,6 +80,7 @@
     }).join('');
     var tombol = '';
     if (d.status === 'Siap Diserahkan') tombol += '<button class="sv" data-act="serah" data-id="' + esc(d.id) + '">Catat sudah diserahkan</button>';
+    if (d.nfoto) tombol += '<button class="gh" data-act="foto" data-id="' + esc(d.id) + '">Lihat foto (' + d.nfoto + ')</button>';
     if (d.aktif) tombol += '<button class="sv" data-act="konf" data-id="' + esc(d.id) + '">' + (d.ajuan ? 'Cek fisik &amp; konfirmasi' : 'Konfirmasi pengembalian') + '</button>';
     if (d.ajuan) tombol += '<button class="gh" data-act="tolakajuan" data-id="' + esc(d.id) + '">Tolak ajuan</button>';
     if (d.aktif) tombol += '<button class="gh" data-act="tunda" data-id="' + esc(d.id) + '">Ubah tanggal kembali</button><button class="rm" data-act="salin" data-id="' + esc(d.id) + '">Salin pesan pengingat</button>';
@@ -88,12 +91,13 @@
       '<br>Rencana kembali: <b>' + esc(dmy(d.tglKembali)) + '</b>' + (d.aktif && d.sisaHari != null ? ' (' + (d.sisaHari === 0 ? 'hari ini' : d.sisaHari + ' hari lagi') + ')' : '') +
       (d.proyek ? '<br>Proyek / PPBJ: <b>' + esc(d.proyek) + '</b>' : '') + (d.keperluan ? '<br>Keperluan: ' + esc(d.keperluan) : '') +
       (d.serahOleh ? '<br>Diserahkan oleh ' + esc(d.serahOleh) + ' pada ' + esc(d.serahWaktu) : '') +
+      (d.nfoto ? '<br><small>Foto kondisi: ' + (d.nfS ? d.nfS + ' saat diserahkan' : '') + (d.nfS && d.nfK ? ', ' : '') + (d.nfK ? d.nfK + ' saat dikembalikan' : '') + '</small>' : '') +
       (d.ajuan ? '<br><b style="color:#b7791f">PIC ' + esc(d.ajuan.pic) + ' menekan Kembalikan pada ' + esc(d.ajuan.waktu) + '.</b> Cek fisik barang lalu konfirmasi.' : '') +
       (d.menunggu ? '<br>Menunggu <b>' + esc(d.menunggu.peran) + '</b> (' + esc(d.menunggu.nama) + ')' + (d.menunggu.lama ? ', sudah ' + esc(d.menunggu.lama) : '') : '') +
       (d.riwayat ? '<br><small style="white-space:pre-line">Riwayat tanggal:\n' + esc(d.riwayat) + '</small>' : '') +
       (d.kembali && d.kembali.length ? '<br><small>Riwayat pengembalian:<br>' + d.kembali.map(riwayatKembali).join('<br>') + '</small>' : '') + '</div>' +
       '<table><thead><tr><th>Barang</th><th class="nm">Dipinjam</th>' + (adaKembali ? '<th class="nm">Sudah kembali</th>' : '') + (d.aktif ? '<th class="nm">Belum kembali</th>' : '') + '</tr></thead><tbody>' + rows + '</tbody></table>' +
-      (KONF[d.id] ? panelKonf(d) : '') +
+      (SRH[d.id] ? panelSerah(d) : '') + (KONF[d.id] ? panelKonf(d) : '') +
       '<div class="fr">' + tombol + '</div></div>';
   }
   function riwayatKembali(ev) {
@@ -109,13 +113,51 @@
     }).join('');
     return '<div class="card" style="border:2px solid #17588f"><b>Cek fisik &amp; konfirmasi</b><div class="note">Cocokkan barang yang benar-benar dibawa. Isi jumlah <b>baik</b>, <b>rusak</b>, dan <b>hilang</b> per barang (jumlahnya tidak boleh melebihi yang belum kembali). Yang belum dibawa kosongkan (0): peminjaman tetap berjalan sebagian.</div>' +
       '<table><thead><tr><th>Barang</th><th class="nm">Baik</th><th class="nm">Rusak</th><th class="nm">Hilang</th></tr></thead><tbody>' + rows + '</tbody></table>' +
-      '<input class="t" id="konfcat" placeholder="Catatan kondisi (opsional)" style="width:100%;margin-top:8px">' +
+      '<input class="t" id="konfcat" placeholder="Catatan kondisi (opsional)" style="width:100%;margin-top:8px"><div id="pjfk-' + esc(d.id) + '"></div>' +
       '<div class="fr"><button class="sv" data-act="konfsimpan" data-id="' + esc(d.id) + '">Simpan konfirmasi</button><button class="gh" data-act="konftutup" data-id="' + esc(d.id) + '">Tutup</button></div></div>';
   }
+  /* T196: foto kondisi barang. Satu widget per dokumen dan tahap ('s' = saat diserahkan/Dipinjam, 'k' = saat dikembalikan). Isi tetap terjaga walau kartu digambar ulang. */
+  function fw(id, t) {
+    var k = id + '|' + t; if (FW[k] !== undefined) return FW[k];
+    FW[k] = root.FOTOUMUM ? root.FOTOUMUM.buat({
+      judul: t === 's' ? 'Foto kondisi barang saat diserahkan' : 'Foto kondisi barang saat dikembalikan', kata: 'Peminjaman', maks: 5, awalan: 'pf' + (++FSEQ), galatBenar: true,
+      hint: 'Foto barang ' + (t === 's' ? 'yang dipinjam (kondisi sebelum dibawa)' : 'yang dikembalikan (kondisi setelah dipakai)') + ' sebagai bukti pendukung internal; dibandingkan berdampingan nanti. Setelah disimpan, foto diberi keterangan otomatis: nomor peminjaman, peminjam, tanggal dan jam, tahap.',
+      baris: function (i, n, tot) { var a = ['Peminjaman ' + i.doc + '  |  ' + (i.tahap || (t === 's' ? 'Dipinjam' : 'Dikembalikan')) + '  |  ' + i.waktu + '  |  Foto ' + n + ' dari ' + tot,
+        'Peminjam: ' + (i.peminjam || '-') + '  |  Dept: ' + (i.dept || '-') + '  |  Dicatat gudang: ' + (i.by || '-')]; if (i.proyek) a.push('Proyek: ' + i.proyek); return a; }
+    }) : null;
+    return FW[k];
+  }
+  function pasangFoto(id, t, boxId) { var w = fw(id, t), b = document.getElementById(boxId); if (w && b) w.pasang(b); }
+  function panelSerah(d) {
+    return '<div class="card" style="border:2px solid #17588f"><b>Catat sudah diserahkan</b><div class="note">Barang ' + esc(d.doc || d.id) + ' diserahkan ke <b>' + esc(d.by) + '</b>. Stok gudang tidak berubah. Foto kondisi barang saat diserahkan bersifat opsional.</div>' +
+      '<div id="pjfs-' + esc(d.id) + '"></div><div class="fr"><button class="sv" data-act="serahsimpan" data-id="' + esc(d.id) + '">Catat diserahkan</button><button class="gh" data-act="serahtutup" data-id="' + esc(d.id) + '">Tutup</button></div></div>';
+  }
+  async function lihatFoto(id, b) {
+    var t0 = b.textContent; b.disabled = true; b.textContent = 'Memuat...';
+    try {
+      var r = await api({action: 'adminFotoBpbBerkas', ids: [id]});
+      if (!r || !r.ok) { toast((r && r.msg) || 'Gagal.', true); return; }
+      var fl = r.fotos || []; if (!fl.length) { toast('Tidak ada foto yang terbaca. ' + ((r.lewat || [])[0] || ''), true); return; }
+      var d = cari(id) || {}, urut = [], kol = {};
+      fl.forEach(function (f) { var k = f.tahap || 'Foto'; if (!kol[k]) { kol[k] = []; urut.push(k); } kol[k].push(f); });
+      var ov = document.createElement('div'); ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:50;overflow:auto;padding:14px';
+      ov.innerHTML = '<div style="max-width:1100px;margin:0 auto;background:var(--card,#fff);color:var(--ink,#000);border-radius:12px;padding:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>Foto ' + esc(d.doc || id) + (d.by ? ' &middot; ' + esc(d.by) : '') + '</b><button class="gh" id="pjfx">Tutup</button></div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:8px">' + urut.map(function (k) {
+          return '<div style="flex:1 1 320px;min-width:0"><div style="font-weight:700;text-align:center;margin-bottom:4px">' + esc(k) + ' (' + kol[k].length + ')</div>' + kol[k].map(function (f) {
+            return '<img alt="' + esc(k + ' foto ' + f.urut) + '" src="data:image/jpeg;base64,' + f.data + '" style="max-width:100%;display:block;margin:6px auto 0;border:1px solid var(--line,#ccc);border-radius:8px"><div style="text-align:center;font-size:12px;margin-bottom:6px">Foto ' + f.urut + ' &middot; ' + esc(f.waktu) + (f.oleh ? ' &middot; ' + esc(f.oleh) : '') + '</div>'; }).join('') + '</div>'; }).join('') + '</div>' +
+        '<div class="note" style="margin-top:8px">Foto adalah bukti pendukung internal; keterangan pada foto dibuat otomatis dari data server saat diunggah.</div></div>';
+      document.body.appendChild(ov); var tt = function () { ov.remove(); }; ov.querySelector('#pjfx').onclick = tt; ov.onclick = function (e) { if (e.target === ov) tt(); };
+    } catch (e) { toast('Gagal memuat foto.', true); }
+    finally { b.disabled = false; b.textContent = t0; }
+  }
   function cari(id) { for (var i = 0; i < D.length; i++) if (D[i].id === id) return D[i]; return null; }
-  async function kirim(b, body) {
+  async function kirim(b, body, foto) {
     b.disabled = true;
-    try { var r = await api(body); toast(r.msg || (r.ok ? 'Berhasil.' : 'Gagal.'), !r.ok); if (r.ok) await muat(); } catch (e) { toast('Gagal terhubung ke server.', true); }
+    try {
+      var r = await api(body); toast(r.msg || (r.ok ? 'Berhasil.' : 'Gagal.'), !r.ok);
+      if (r.ok && foto && foto.ada()) { await foto.unggah(r.ft || null, {}, b); if (foto.ada()) foto.kosongkan(); }   // T196: foto diunggah setelah dokumen tersimpan
+      if (r.ok) await muat();
+    } catch (e) { toast('Gagal terhubung ke server.', true); }
     b.disabled = false;
   }
   async function aksi(b) {
@@ -131,15 +173,18 @@
       var ringkas = hasil.map(function (h, n) { return (h.baik + h.rusak + h.hilang) > 0 ? d.items[n].nama + ': baik ' + qy(h.baik) + ', rusak ' + qy(h.rusak) + ', hilang ' + qy(h.hilang) : ''; }).filter(Boolean).join('\n');
       if (!confirm('Simpan konfirmasi pengembalian ' + (d.doc || id) + '?\n\n' + ringkas + (ru > 0 ? '\n\nAda barang rusak/hilang. BPB keluar permanen otomatis belum aktif; buat BPB manual bila perlu.' : ''))) return;
       var cat = (document.getElementById('konfcat') || {}).value || '';
-      delete KONF[id];
-      return kirim(b, {action: 'adminPinjamKonfirmasi', id: id, hasil: hasil, cat: cat.trim()});
+      var fk = fw(id, 'k'); delete KONF[id];
+      return kirim(b, {action: 'adminPinjamKonfirmasi', id: id, hasil: hasil, cat: cat.trim()}, fk);
     }
     if (a === 'tolakajuan') {
       var al2 = prompt('Alasan menolak ajuan pengembalian ' + (d.doc || id) + ' (wajib):', 'Barang belum dibawa'); if (al2 == null) return; if (!al2.trim()) { toast('Alasan wajib diisi.', true); return; }
       return kirim(b, {action: 'adminPinjamTolakAjuan', id: id, alasan: al2.trim()});
     }
     if (a === 'salin') { salin(PJM.pesan(d), 'Pesan pengingat disalin. Tempel di WhatsApp.'); return; }
-    if (a === 'serah') { if (!confirm('Catat bahwa barang ' + (d.doc || id) + ' sudah diserahkan ke peminjam?\n\nStok gudang tidak berubah.')) return; return kirim(b, {action: 'adminPinjamSerah', id: id}); }
+    if (a === 'serah') { SRH[id] = true; gambar(); return; }
+    if (a === 'serahtutup') { delete SRH[id]; gambar(); return; }
+    if (a === 'foto') { return lihatFoto(id, b); }
+    if (a === 'serahsimpan') { if (!confirm('Catat bahwa barang ' + (d.doc || id) + ' sudah diserahkan ke peminjam?\n\nStok gudang tidak berubah.')) return; var fs = fw(id, 's'); delete SRH[id]; return kirim(b, {action: 'adminPinjamSerah', id: id}, fs); }
     if (a === 'ingat') { return kirim(b, {action: 'adminRemind', jenis: 'persetujuan', id: id}); }
     if (a === 'tunda') {
       var t = prompt('Tanggal rencana kembali yang baru untuk ' + (d.doc || id) + '\n(format tahun-bulan-tanggal, mis. ' + (HARI || '2026-12-31') + ')\nSaat ini: ' + dmy(d.tglKembali), d.tglKembali);

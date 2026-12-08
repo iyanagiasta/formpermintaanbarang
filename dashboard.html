@@ -153,6 +153,12 @@ async function pastikanAdmin(){
   var v=await mintaKode("Masukkan kode akses","Halaman ini memerlukan kode akses. Silakan masukkan kode Anda, atau minta akses langsung kepada admin gudang.",function(x){return api({action:"adminSistem",pin:x});});
   if(v)st("sctk_admin",v,true);return v;
 }
+async function pastikanManager(){
+  if(st("sctk_mgr")||st("sctk_mgr",undefined,true)||st("sctk_admin",undefined,true))return true;
+  var v=await mintaKode("Masukkan kode akses","Halaman ini khusus Manager Gudang (hanya membaca). Masukkan kode Manager Gudang.",function(x){return api({action:"mgrRingkas",pin:x,bagian:"cek"});});
+  if(v){try{var r=await api({action:"mgrRingkas",pin:v,bagian:"cek"});st("sctk_mgr",v,r&&r.peran==="admin"?true:false);}catch(e){st("sctk_mgr",v,true);}}
+  return !!v;
+}
 async function buka(aksi,btn){
   if(btn)btn.disabled=true;
   try{
@@ -178,12 +184,13 @@ async function buka(aksi,btn){
     else if(aksi==="kimia"){location.href="kimia.html";}
     else if(aksi==="gabungpdf"){if(await pastikanPic())location.href="gabung.html";}
     else if(aksi==="tandaserah"){if(await pastikanPic())location.href="tandaserah.html";}
+    else if(aksi==="manager"){if(await pastikanManager())location.href="manager.html";}
     else if(aksi==="admin"){if(await pastikanAdmin())location.href="admin.html";}
     else if(aksi==="perjalanan"){if(await pastikanAdmin())location.href="perjalanan.html";}
     else if(aksi==="ekspor"){if(await pastikanAdmin())location.href="ekspor.html";}
   }finally{if(btn)btn.disabled=false;}
 }
-function keluar(){st("sctk_kode",null);st("sctk_pic",null);st("sctk_admin",null,true);tampilAwal();}
+function keluar(){st("sctk_kode",null);st("sctk_pic",null);st("sctk_admin",null,true);st("sctk_mgr",null);st("sctk_mgr",null,true);tampilAwal();}
 /* ---- tampilan ---- */
 function ADM(){return !!st("sctk_admin",undefined,true);}
 var BIG_N=0;
@@ -216,6 +223,7 @@ function kartu(){
    big("masterbarang","plus","Pengajuan Master Barang","Ajukan barang baru yang belum ada di daftar. Gudang menerima pengajuan lalu memasukkannya ke Accurate.","kode pegawai")+
    big("label","barcode","Cetak Label Barcode","Cetak label barcode dan label Tom & Jerry berisi nama barang, barcode, dan kotak Slow / Fast Moving.","PIC, atasan, atau gudang")+
    big("gabungpdf","gabung","Gabung jadi 1 PDF","Gabungkan foto kamera, gambar, PDF, dan Excel menjadi satu PDF. Bisa potong, putar, diperkecil, dan diberi nama sebelum diunduh. Diproses di perangkat ini.","Staff Gudang atau admin")+
+   big("manager","pantau","Manager Gudang","Ringkasan khusus baca untuk Manager Gudang: material buffer dan proyek, progres BPB, status order (PO, vendor, harga), dan total permintaan bulanan, bisa diunduh ke Excel.","khusus manager")+
    (ADM()?big("admin","admin","Admin Gudang","Pantauan persetujuan, serah barang, stok dan harga, opname, proyek, mutasi, laporan, dan cadangan.","khusus admin",true):"")+
    (ADM()?big("perjalanan","perjalanan","Perjalanan Kerja","Susun bahan presentasi: jurnal, foto sebelum dan sesudah, ukuran keberhasilan, opname bulanan, dan tautan lihat-saja untuk atasan.","khusus admin",true):"")+
    (ADM()?big("ekspor","ekspor","Ekspor Data Perusahaan","Unduh salinan semua data (Excel) dan berkas Drive dalam paket ZIP beserta daftar pemeriksa. Rahasia seperti PIN dan kode akses tidak ikut. Hanya membaca.","khusus admin",true):"")+
@@ -234,7 +242,7 @@ function pasangKartu(){
   Array.prototype.forEach.call(document.querySelectorAll(".big"),function(b){b.onclick=function(){buka(b.getAttribute("data-aksi"),b);};});
 }
 function bar(){
-  var ada=st("sctk_kode")||st("sctk_pic")||st("sctk_admin",undefined,true);
+  var ada=st("sctk_kode")||st("sctk_pic")||st("sctk_admin",undefined,true)||st("sctk_mgr")||st("sctk_mgr",undefined,true);
   who.innerHTML=ada?'<button class="pill" id="lo" type="button">Keluar</button>':"";
   var lo=document.getElementById("lo");if(lo)lo.onclick=keluar;
 }

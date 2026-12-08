@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Manager Gudang - Sistem Gudang SCTK</title>
+<script>try{document.documentElement.setAttribute("data-tema",localStorage.getItem("sctk_tema")==="terang"?"terang":"gelap");}catch(e){document.documentElement.setAttribute("data-tema","gelap");}</script>
+<script src="nama-berkas.js"></script>
+<link rel="stylesheet" href="tema.css">
+<link rel="stylesheet" href="manager.css?v=1">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+</head>
+<body class="mgr">
+<header class="mh"><div class="mw mrow"><div><h1>Manager Gudang</h1><small id="sub">Ringkasan khusus baca</small></div><div class="mrow g"><a class="mb" href="dashboard.html">Halaman utama</a><button class="mb" id="btReload" type="button" hidden>Muat ulang</button><button class="mb" id="btKeluar" type="button" hidden>Keluar</button></div></div></header>
+<main class="mw">
+<section id="login" class="mc" hidden>
+  <h2>Masuk</h2>
+  <p class="mut">Halaman ini hanya untuk membaca. Masukkan kode (PIN) Manager Gudang. Kode diingat di perangkat ini sampai Anda menekan Keluar.</p>
+  <form id="fLogin" autocomplete="off"><label for="pin">Kode / PIN</label><input id="pin" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="mb pri" type="submit" id="btMasuk">Masuk</button></form>
+  <p class="mer" id="lerr" role="alert"></p>
+</section>
+<div id="app"></div>
+</main>
+<div id="toast" class="mtoast" role="status"></div>
+<script src="manager.js?v=1"></script>
+</body>
+</html>

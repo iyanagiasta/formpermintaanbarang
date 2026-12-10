@@ -1,125 +1,259 @@
-/* T199: Halaman Manager Gudang (khusus baca). Satu panggilan ke server (mgrRingkas); semua bagian dan unduhan Excel dibuat dari data itu.
-   PIN manager diingat di localStorage ('sctk_mgr'); PIN admin (pratinjau) hanya di sessionStorage. Tidak ada tombol yang mengubah data. */
+/* T199 + T205: Halaman Manager Gudang (khusus baca). Tampilan seperti halaman admin: menu kiri, tiap tab punya ruang sendiri.
+   Data tiap bagian (mgrRingkas dengan "bagian") dimuat bertahap setelah masuk, disimpan selama sesi, dan disegarkan diam-diam bila lebih dari 5 menit.
+   PIN hanya di sessionStorage (hilang saat tab ditutup). Tidak ada tombol yang mengubah data. */
 (function(){
 "use strict";
 var API_URL="https://script.google.com/macros/s/AKfycbyVPrhw3xmk8D-73kgZQlesBB_1M6-Pc6vv3IUFMpa8jZx9bZmfGhzf_IFjKe3ZuYOMVw/exec";
 var $=function(i){return document.getElementById(i);};
-var app=$("app"),D=null,PIN="",S={kritis:false,order:"buka",ordMaks:150,proyek:false};
+var MENU=[["Stok & Proyek",[["buffer","Material Buffer"],["proyek","Proyek"]]],["Transaksi",[["bpb","Progres BPB"],["order","Status Order"],["minta","Permintaan Barang"]]]];
+var SUMBER={buffer:"buffer",proyek:"buffer",bpb:"bpb",order:"order",minta:"minta"},BAGIAN=["buffer","bpb","order","minta"];
+var SEGAR=5*60000,DIAM=15*60000,SERENTAK=2;
+var D={},AT={},DIB={},GL={},PERAN="",PIN="",GEN=0,ANTRI=[],JALAN={},BULAN="",aktifTerakhir=Date.now();
+var S={tab:"buffer",q:{},n:{},order:"buka",tutupGrp:{},lipat:{}};
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
-function st(k,v,sess){try{var s=sess?sessionStorage:localStorage;if(v===undefined)return s.getItem(k)||"";if(v===null)s.removeItem(k);else s.setItem(k,v);}catch(e){return "";}return "";}
+function st(k,v,lokal){try{var s=lokal?localStorage:sessionStorage;if(v===undefined)return s.getItem(k)||"";if(v===null)s.removeItem(k);else s.setItem(k,v);}catch(e){return "";}return "";}
+function json(s,def){try{var v=JSON.parse(s);return v&&typeof v==="object"?v:def;}catch(e){return def;}}
 function api(b){return fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(b)}).then(function(r){return r.json();});}
-var tT=0;function toast(m,bad){var t=$("toast");t.textContent=m;t.className="mtoast on"+(bad?" bad":"");clearTimeout(tT);tT=setTimeout(function(){t.className="mtoast";},bad?5000:2600);}
+var tT=0;function toast(m,bad){var t=$("toast");t.textContent=m;t.className="on"+(bad?" bad":"");clearTimeout(tT);tT=setTimeout(function(){t.className="";},bad?5000:2600);}
 function nf(n){n=Number(n);return isFinite(n)?n.toLocaleString("id-ID",{maximumFractionDigits:3}):"";}
 function rp(n){return n==null||n===""?"-":"Rp "+Math.round(Number(n)).toLocaleString("id-ID");}
 function hr(n){return n==null?"":nf(n)+" hari";}
 function tgl(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(String(s||""));return m?m[3]+"/"+m[2]+"/"+m[1]:String(s||"");}
-function tiles(a){return '<div class="tiles">'+a.map(function(x){return '<div class="tl '+(x[2]||"")+'"><b>'+nf(x[0])+'</b><span>'+esc(x[1])+'</span></div>';}).join("")+'</div>';}
-function tbl(head,rows,kelasKol){
-  if(!rows.length)return '<p class="note">Tidak ada data.</p>';
-  return '<div class="tw"><table class="mt"><thead><tr>'+head.map(function(h,i){return '<th'+(kelasKol&&kelasKol[i]?' class="'+kelasKol[i]+'"':'')+'>'+esc(h)+'</th>';}).join("")+'</tr></thead><tbody>'+
-    rows.map(function(r){return '<tr>'+r.map(function(c,i){return '<td'+(kelasKol&&kelasKol[i]?' class="'+kelasKol[i]+'"':'')+'>'+c+'</td>';}).join("")+'</tr>';}).join("")+'</tbody></table></div>';
-}
+function bulanLabel(b){var N=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"],m=/^(\d{4})-(\d{2})$/.exec(b||"");return m?N[Number(m[2])-1]+" "+m[1]:b;}
 function bd(t,k){return '<span class="bd '+(k||"")+'">'+esc(t)+'</span>';}
 function kelasSt(s){return s==="Aman"||s==="Sudah datang"?"ok":(s==="Menipis"||s==="Stok terbatas"||s==="Datang sebagian"||s==="Sudah dipesan")?"warn":(s==="Kurang"||s==="Habis"||s==="Belum dipesan")?"bad":"";}
-function judul(id,t,unduh,extra){return '<div class="sh"><h2>'+esc(t)+'</h2><span>'+(extra||"")+(unduh?'<button class="mb" type="button" data-unduh="'+unduh+'">Unduh Excel</button>':"")+'</span></div>';}
-function galat(id,t,x){return '<section class="sc" id="s-'+id+'">'+judul(id,t)+'<p class="mer">'+esc((x&&x.galat)||"Data belum tersedia.")+'</p><button class="mb" type="button" data-muat="'+id+'">Coba muat lagi</button></section>';}
 
-/* ---------- 1. Buffer dan proyek ---------- */
-function secBuffer(){
-  var B=D.buffer;if(!B||B.galat)return galat("buffer","1. Material buffer dan proyek",B);
-  var h=B.hitung,s='<section class="sc" id="s-buffer">'+judul("buffer","1. Material buffer dan proyek","buffer");
-  s+='<h3>Barang buffer ('+nf(B.total)+' barang)</h3>'+tiles([[h.Aman,"Aman","ok"],[h.Menipis,"Menipis","warn"],[h.Kurang,"Kurang","bad"],[h.Habis,"Habis","bad"]]);
-  var kr=B.barang.filter(function(b){return b.status==="Habis"||b.status==="Kurang";}),tamp=S.kritis?kr:kr.slice(0,15);
-  s+='<h3>Barang Kurang dan Habis</h3>'+tbl(["Barang","Buffer","Stok bebas","Kurang","Status","Paket"],tamp.map(function(b){return [esc(b.nama||b.kode)+'<br><small class="mut">'+esc(b.kode)+'</small>',nf(b.buffer)+" "+esc(b.satuan),nf(b.bebas),nf(b.kurang),bd(b.status,kelasSt(b.status)),esc((b.paket||[]).join(", "))];}),["","n","n","n","",""]);
-  if(kr.length>15)s+='<button class="mb" type="button" data-toggle="kritis">'+(S.kritis?"Tampilkan 15 teratas":"Tampilkan semua "+kr.length)+'</button>';
-  s+='<p class="note">Nilai beli barang di bawah buffer, <b>perkiraan</b>: '+rp(B.perkiraan.nilaiBeli)+(B.perkiraan.tanpaHarga?' ('+B.perkiraan.tanpaHarga+' barang tanpa harga tidak dihitung)':'')+'. Dasar hitung: jumlah kurang x harga terakhir di sistem, belum dikurangi barang yang sudah dipesan.</p>';
-  s+='<h3>Kesiapan paket buffer</h3>'+tbl(["Paket","Siap","Barang penghambat"],B.paket.map(function(p){
+/* ---------- komponen daftar ---------- */
+function tiles(a){return '<div class="sum">'+a.map(function(x){return '<div class="tl '+(x[2]||"")+'"><b>'+nf(x[0])+'</b><span>'+esc(x[1])+'</span></div>';}).join("")+'</div>';}
+function tbl(key,head,rows,kelas){
+  if(!rows.length)return '<p class="note">Tidak ada data.</p>';
+  function k(i){return kelas&&kelas[i]?' class="'+kelas[i]+'"':'';}
+  return '<div class="tw" data-k="'+esc(key)+'"><table class="mt"><thead><tr>'+head.map(function(h,i){return '<th'+k(i)+'>'+esc(h)+'</th>';}).join("")+'</tr></thead><tbody>'+
+    rows.map(function(r){return typeof r==="string"?r:'<tr>'+r.map(function(c,i){return '<td'+k(i)+'>'+c+'</td>';}).join("")+'</tr>';}).join("")+'</tbody></table></div>';
+}
+function batas(key){return S.n[key]||10;}
+function lagi(key,total,satuan){
+  var n=batas(key);if(total<=n)return total>10?'<p class="note">'+nf(total)+' '+satuan+'.</p>':'';
+  return '<button type="button" class="gh more" data-more="'+esc(key)+'">Muat 10 lagi ('+nf(Math.min(n,total))+' dari '+nf(total)+' '+satuan+')</button>';
+}
+function potong(key,list){return list.slice(0,batas(key));}
+/** Bagian yang bisa dilipat; pilihan diingat di perangkat. Saat mencari, semua terbuka. */
+function blok(key,judul,ket,isi,bukaAwal){
+  var buka=S.q[S.tab]?true:(S.lipat[key]==null?bukaAwal!==false:S.lipat[key]===1);
+  return '<details class="blk"'+(buka?' open':'')+'><summary data-lipat="'+esc(key)+'">'+esc(judul)+(ket?' <small>'+esc(ket)+'</small>':'')+'</summary>'+isi+'</details>';
+}
+function cari(tab,list,teks){
+  var q=S.q[tab];if(!q||!window.CARI)return list;
+  var h=window.CARI.saring(list,q,teks,list.length||1).hasil;
+  return list.filter(function(x){return h.indexOf(x)>=0;});
+}
+
+/* ---------- Material buffer ---------- */
+function isiBuffer(){
+  var B=D.buffer,h=B.hitung,q=S.q.buffer;
+  var s=tiles([[h.Aman,"Aman","ok"],[h.Menipis,"Menipis","warn"],[h.Kurang,"Kurang","bad"],[h.Habis,"Habis","bad"]]);
+  var kr=q?cari("buffer",B.barang,function(b){return [b.kode,b.nama,b.status,(b.paket||[]).join(" ")].join(" ");}):B.barang.filter(function(b){return b.status==="Habis"||b.status==="Kurang";});
+  s+=blok("kritis",q?"Barang yang cocok":"Barang Kurang dan Habis",nf(kr.length)+" barang",
+    tbl("kritis",["Barang","Buffer","Stok bebas","Kurang","Status","Paket"],potong("kritis",kr).map(function(b){return [esc(b.nama||b.kode)+'<small>'+esc(b.kode)+'</small>',nf(b.buffer)+" "+esc(b.satuan),nf(b.bebas),nf(b.kurang),bd(b.status,kelasSt(b.status)),esc((b.paket||[]).join(", "))];}),["","n","n","n","",""])+lagi("kritis",kr.length,"barang"));
+  function rasio(p){return p.set>0?p.siap/p.set:1;}
+  var pk=cari("buffer",B.paket,function(p){return p.nama+" "+p.penghambat.map(function(x){return x.nama+" "+x.kode;}).join(" ");}).slice().sort(function(a,b){return rasio(a)-rasio(b);});
+  s+=blok("paket","Kesiapan paket buffer",nf(pk.length)+" paket",tbl("paket",["Paket","Siap","Barang penghambat"],potong("paket",pk).map(function(p){
     var pct=p.set>0?Math.min(100,Math.round(p.siap*100/p.set)):100,k=p.siap>=p.set?"":(p.siap<=0?"b":"w");
-    return [esc(p.nama),'<div>'+nf(p.siap)+' dari '+nf(p.set)+' set</div><div class="bar '+k+'"><i style="width:'+pct+'%"></i></div>',p.penghambat.length?esc(p.penghambat.map(function(x){return x.nama+" (kurang "+nf(x.perlu)+" "+x.satuan+")";}).join(", ")):'<span class="mut">-</span>'];}));
-  var ph=B.proyekHitung;
-  s+='<h3>Proyek (kebutuhan RAB dibanding stok bebas)</h3>'+tiles([[ph.Aman,"Aman","ok"],[ph["Stok terbatas"],"Stok terbatas","warn"],[ph.Kurang,"Kurang","bad"],[ph["Belum ada kebutuhan"],"Belum ada kebutuhan",""]]);
-  var pb=B.proyek.filter(function(p){return p.status==="Kurang"||p.status==="Stok terbatas";});
-  s+=pb.length?pb.map(function(p){return '<details class="dt"><summary>'+bd(p.status,kelasSt(p.status))+' <b>'+esc(p.ppbj)+'</b> '+esc(p.ket||"")+' <span class="mut">'+esc(p.dept||"")+'</span></summary><div>'+tbl(["Barang","Sisa kebutuhan","Stok bebas","Kurang","Status"],p.items.map(function(i){return [esc(i.nama||i.kode),nf(i.sisa)+" "+esc(i.satuan),nf(i.bebas),nf(i.kurang),bd(i.status,kelasSt(i.status))];}),["","n","n","n",""])+'</div></details>';}).join(""):'<p class="note">Tidak ada proyek yang Kurang atau Stok terbatas.</p>';
-  return s+'</section>';
-}
-/* ---------- 2. Progres BPB ---------- */
-function secBpb(){
-  var P=D.bpb;if(!P||P.galat)return galat("bpb","2. Progres BPB yang sedang diproses",P);
-  var s='<section class="sc" id="s-bpb">'+judul("bpb","2. Progres BPB yang sedang diproses","bpb");
-  s+=tiles(P.tahap.map(function(t){return [t.n,t.tahap+(t.lama?" ("+t.lama+" tertahan)":""),t.lama?"bad":(t.n?"warn":"ok")];}));
-  s+='<p class="note">Tertahan = menunggu '+nf(P.batasLama)+' hari atau lebih pada tahap itu. Daftar diurutkan dari yang paling lama.</p>';
-  s+=P.tahap.map(function(t){
-    var rows=t.list.map(function(x){return [esc(x.doc),esc(x.dept||""),esc(x.by||""),esc(x.nama||""),nf(x.hari)+(x.lama?" "+bd("lama","bad"):""),esc(x.barang||""),esc(x.ppbj||"")];});
-    return '<details class="dt"'+(t.lama?' open':'')+'><summary><b>'+esc(t.tahap)+'</b> - '+nf(t.n)+' BPB</summary><div>'+(t.n?tbl(["No BPB","Departemen","Pemohon","Menunggu","Hari","Barang","PPBJ"],rows,["","","","","n","",""])+(t.n>t.list.length?'<p class="note">Menampilkan '+t.list.length+' teratas; daftar lengkap ada di Excel.</p>':''):'<p class="note">Tidak ada.</p>')+'</div></details>';}).join("");
-  return s+'</section>';
-}
-/* ---------- 3. Status order ---------- */
-function ordFilter(){
-  var f=S.order,R=D.order.rows;
-  return R.filter(function(x){return f==="semua"?true:f==="buka"?x.status!=="Sudah datang":f==="telat"?x.terlambat:x.status===f;});
-}
-function secOrder(){
-  var O=D.order;if(!O||O.galat)return galat("order","3. Status order barang",O);
-  var h=O.hitung,s='<section class="sc" id="s-order">'+judul("order","3. Status order barang","order");
-  s+=tiles([[h["Belum dipesan"],"Belum ada PO","bad"],[h["Sudah dipesan"],"Sudah ber-PO","warn"],[h["Datang sebagian"],"Datang sebagian","warn"],[h["Sudah datang"],"Datang lengkap","ok"],[O.terlambat,"Lewat "+O.terlambatHari+" hari","bad"]]);
-  s+='<p class="note">Nilai PO barang yang belum datang lengkap: <b>'+rp(O.perkiraan.nilaiPoBuka)+'</b> ('+esc(O.perkiraan.dasar)+(O.perkiraan.tanpaHarga?'; '+O.perkiraan.tanpaHarga+' baris tanpa harga PO tidak dihitung':'')+').</p>';
-  var fs=[["buka","Belum lengkap"],["Belum dipesan","Belum ada PO"],["Sudah dipesan","Sudah ber-PO"],["Datang sebagian","Datang sebagian"],["Sudah datang","Datang lengkap"],["telat","Terlambat"],["semua","Semua"]];
-  s+='<div class="ch">'+fs.map(function(f){return '<button type="button" data-of="'+esc(f[0])+'" class="'+(S.order===f[0]?"on":"")+'">'+esc(f[1])+'</button>';}).join("")+'</div>';
-  var L=ordFilter(),T=L.slice(0,S.ordMaks);
-  s+=tbl(["PPBJ / Proyek","Barang","Pesan","Datang","Status","No PO","Vendor","Harga PO","Umur"],T.map(function(x){
-    return ['<b>'+esc(x.ppbj)+'</b><br><small class="mut">'+esc(x.ket||"")+(x.jenis==="Buffer"?" (buffer)":"")+'</small>',esc(x.nama||x.kode)+'<br><small class="mut">'+esc(x.kode)+'</small>',nf(x.dipesan)+" "+esc(x.satuan),nf(x.datang),bd(x.status,kelasSt(x.status))+(x.terlambat?" "+bd("terlambat","bad"):""),esc((x.po||[]).join(", ")),esc((x.vendor||[]).join(", ")),x.harga?rp(x.harga):"-",x.umur==null?"":hr(x.umur)];}),["","","n","n","","","","n","n"]);
-  if(L.length>T.length)s+='<button class="mb" type="button" data-toggle="ordmore">Tampilkan semua '+L.length+' baris</button>';
-  else s+='<p class="note">'+L.length+' baris.</p>';
-  return s+'</section>';
-}
-/* ---------- 4. Permintaan bulan ini ---------- */
-function bulanLabel(b){var N=["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"],m=/^(\d{4})-(\d{2})$/.exec(b||"");return m?N[Number(m[2])-1]+" "+m[1]:b;}
-function secMinta(){
-  var M=D.minta;if(!M||M.galat)return galat("minta","4. Permintaan barang",M);
-  var s='<section class="sc" id="s-minta">'+judul("minta","4. Permintaan barang (BPB) - "+bulanLabel(M.bulan),"minta",'<input class="bln" type="month" id="bln" value="'+esc(M.bulan)+'" aria-label="Pilih bulan"> ');
-  s+=tiles([[M.bpb,"Jumlah BPB"],[M.baris,"Jumlah baris barang"]]);
-  s+='<h3>Per status</h3>'+tbl(["Status","BPB"],M.status.map(function(x){return [esc(x.status),nf(x.n)];}),["","n"]);
-  s+='<h3>Per departemen</h3>'+tbl(["Departemen","BPB"],M.dept.map(function(x){return [esc(x.dept||"(kosong)"),nf(x.n)];}),["","n"]);
-  s+='<h3>5 barang paling banyak diminta</h3>'+tbl(["Barang","Jumlah diminta","Dalam BPB"],M.top.map(function(x){return [esc(x.nama||x.kode)+'<br><small class="mut">'+esc(x.kode)+'</small>',nf(x.jumlah)+" "+esc(x.satuan),nf(x.bpb)];}),["","n","n"]);
-  s+='<p class="note">Jumlah barang tidak menghitung BPB yang Ditolak. Pengembalian (BPK) dan peminjaman (PJ) tidak ikut.</p>';
-  return s+'</section>';
-}
-function kepala(){
-  var s='<nav class="nav"><a href="#s-buffer">1. Buffer dan proyek</a><a href="#s-bpb">2. Progres BPB</a><a href="#s-order">3. Status order</a><a href="#s-minta">4. Permintaan</a></nav>';
-  if(D.peran==="admin")s+='<p class="note">Pratinjau: Anda masuk dengan kode admin. Tampilan sama dengan yang dilihat Manager Gudang.</p>';
+    return [esc(p.nama),'<div>'+nf(p.siap)+' dari '+nf(p.set)+' set</div><div class="bar2 '+k+'"><i style="width:'+pct+'%"></i></div>',p.penghambat.length?esc(p.penghambat.map(function(x){return x.nama+" (kurang "+nf(x.perlu)+" "+x.satuan+")";}).join(", ")):'<span class="mut">-</span>'];}))+lagi("paket",pk.length,"paket"));
+  s+='<p class="note" id="nBeli">Nilai beli barang di bawah buffer, <b>perkiraan</b>: '+rp(B.perkiraan.nilaiBeli)+(B.perkiraan.tanpaHarga?' ('+B.perkiraan.tanpaHarga+' barang tanpa harga tidak dihitung)':'')+'. Dasar hitung: jumlah kurang x harga terakhir di sistem, belum dikurangi barang yang sudah dipesan.</p>';
   return s;
 }
-function render(){
-  $("sub").textContent="Diperbarui "+(D.dibuat||"")+(D.peran==="admin"?" - pratinjau admin":"");
-  app.innerHTML=kepala()+secBuffer()+secBpb()+secOrder()+secMinta()+'<p class="mf">Halaman ini hanya membaca; tidak ada tombol yang mengubah data. Nilai rupiah hanya dari harga PO, kecuali yang berlabel perkiraan.</p>';
+/* ---------- Proyek ---------- */
+function teksProyek(p){return [p.ppbj,p.ket,p.dept,p.status].concat((p.items||[]).map(function(i){return i.nama+" "+i.kode;})).join(" ");}
+function bermasalah(p){return p.status==="Kurang"||p.status==="Stok terbatas";}
+function isiProyek(){
+  var B=D.buffer,ph=B.proyekHitung,q=S.q.proyek;
+  var s=tiles([[ph.Aman,"Aman","ok"],[ph["Stok terbatas"],"Stok terbatas","warn"],[ph.Kurang,"Kurang","bad"],[ph["Belum ada kebutuhan"],"Belum ada kebutuhan",""]]);
+  var semua=cari("proyek",B.proyek,teksProyek),pb=semua.filter(bermasalah),lain=semua.filter(function(p){return !bermasalah(p);});
+  s+=blok("proyek",q?"Proyek bermasalah yang cocok":"Proyek bermasalah",nf(pb.length)+" proyek",(pb.length?potong("proyek",pb).map(function(p){
+    return '<details class="pj"'+(S.lipat["pj:"+p.ppbj]===1?' open':'')+'><summary data-lipat="'+esc("pj:"+p.ppbj)+'">'+bd(p.status,kelasSt(p.status))+' <b>'+esc(p.ppbj)+'</b> '+esc(p.ket||"")+' <span class="mut">'+esc(p.dept||"")+'</span></summary>'+
+      tbl("pj:"+p.ppbj,["Barang","Sisa kebutuhan","Stok bebas","Kurang","Status"],p.items.map(function(i){return [esc(i.nama||i.kode),nf(i.sisa)+" "+esc(i.satuan),nf(i.bebas),nf(i.kurang),bd(i.status,kelasSt(i.status))];}),["","n","n","n",""])+'</details>';}).join(""):'<p class="note">Tidak ada proyek yang Kurang atau Stok terbatas.</p>')+lagi("proyek",pb.length,"proyek"));
+  if(lain.length)s+=blok("proyekLain",q?"Proyek lain yang cocok":"Proyek tanpa masalah",nf(lain.length)+" proyek",
+    tbl("proyekLain",["Proyek","Departemen","Status"],potong("proyekLain",lain).map(function(p){return [esc(p.ppbj)+'<small>'+esc(p.ket||"")+'</small>',esc(p.dept||""),bd(p.status,kelasSt(p.status))];}))+lagi("proyekLain",lain.length,"proyek"),!!q);
+  return s+'<p class="note">Kebutuhan RAB dibanding stok bebas.</p>';
 }
-function segar(id){
-  var f={buffer:secBuffer,bpb:secBpb,order:secOrder,minta:secMinta}[id],e=$("s-"+id);if(!f||!e)return;
-  var y=window.pageYOffset;e.outerHTML=f();window.scrollTo(0,y);
+/* ---------- Progres BPB ---------- */
+function isiBpb(){
+  var P=D.bpb,q=S.q.bpb;
+  var s=tiles(P.tahap.map(function(t){return [t.n,t.tahap+(t.lama?" ("+t.lama+" tertahan)":""),t.lama?"bad":(t.n?"warn":"ok")];}));
+  s+='<p class="note">Tertahan = menunggu '+nf(P.batasLama)+' hari atau lebih pada tahap itu. Urut dari yang paling lama.</p>';
+  P.tahap.forEach(function(t,i){
+    var L=cari("bpb",t.list,function(x){return [x.doc,x.dept,x.by,x.nama,x.barang,x.ppbj].join(" ");});
+    if(q&&!L.length)return;
+    var key="bpb"+i;
+    s+=blok(key,t.tahap,nf(t.n)+" BPB"+(t.lama?", "+nf(t.lama)+" tertahan":""),(L.length?tbl(key,["No BPB","Departemen","Pemohon","Menunggu","Hari","Barang","PPBJ"],potong(key,L).map(function(x){return [esc(x.doc),esc(x.dept||""),esc(x.by||""),esc(x.nama||""),nf(x.hari)+(x.lama?" "+bd("lama","bad"):""),esc(x.barang||""),esc(x.ppbj||"")];}),["","","","","n","",""]):'<p class="note">Tidak ada.</p>')+lagi(key,L.length,"BPB")+(t.n>t.list.length?'<p class="note">Hanya '+t.list.length+' terlama yang dikirim ke halaman ini.</p>':''),t.lama>0||(t.tahap==="Menunggu Manager Gudang"&&t.n>0));
+  });
+  if(q&&s.indexOf('class="blk"')<0)s+='<p class="note">Tidak ada BPB yang cocok.</p>';
+  return s;
 }
-/* ---------- muat data ---------- */
-function mode(m){$("login").hidden=m!=="login";$("btKeluar").hidden=m!=="data";$("btReload").hidden=m!=="data";if(m!=="data")app.innerHTML="";}
-function tampilLogin(pesan){mode("login");$("lerr").textContent=pesan||"";$("pin").value="";setTimeout(function(){try{$("pin").focus();}catch(e){}},30);}
-function simpanPin(r){if(r.peran==="manager"){st("sctk_mgr",PIN);st("sctk_mgr",null,true);}else{st("sctk_mgr",PIN,true);st("sctk_mgr",null);}}
-function hapusPin(){st("sctk_mgr",null);st("sctk_mgr",null,true);PIN="";}
-function muat(baru){
-  mode("data");app.innerHTML='<p class="skel">Memuat ringkasan gudang... (bisa beberapa detik)</p>';$("sub").textContent="Memuat...";
-  return api({action:"mgrRingkas",pin:PIN,bulan:(D&&D.minta&&D.minta.bulan)||""}).then(function(r){
-    if(!r||!r.ok){
-      var m=(r&&r.msg)||"";
-      if(/kode|percobaan/i.test(m)){hapusPin();D=null;tampilLogin(m);return;}
-      app.innerHTML='<section class="mc"><p class="mer">'+esc(m||"Gagal memuat data dari server.")+'</p><button class="mb" type="button" data-ulang="1">Coba lagi</button></section>';$("sub").textContent="Gagal memuat";return;
-    }
-    D=r;if(baru)simpanPin(r);render();
-  }).catch(function(){app.innerHTML='<section class="mc"><p class="mer">Gagal terhubung ke server. Periksa internet lalu coba lagi.</p><button class="mb" type="button" data-ulang="1">Coba lagi</button></section>';$("sub").textContent="Gagal terhubung";});
+/* ---------- Status order (dikelompokkan per proyek; yang terlambat selalu di atas) ---------- */
+var URUT_ST={"Datang sebagian":1,"Sudah dipesan":2,"Belum dipesan":3,"Sudah datang":4};
+function nilaiUrut(x){return x.terlambat?0:(URUT_ST[x.status]||5);}
+function grupOrder(L){
+  var g={},urut=[];
+  L.forEach(function(x){var k=x.ppbj||"-";if(!g[k]){g[k]={k:k,ket:x.ket,jenis:x.jenis,rows:[],telat:0,umur:0,buka:0};urut.push(g[k]);}var G=g[k];G.rows.push(x);if(x.terlambat){G.telat++;G.umur=Math.max(G.umur,x.umur||0);}if(x.status!=="Sudah datang")G.buka++;});
+  urut.forEach(function(G){G.rows.sort(function(a,b){return nilaiUrut(a)-nilaiUrut(b)||(b.umur||0)-(a.umur||0);});});
+  return urut.sort(function(a,b){return (b.telat>0)-(a.telat>0)||b.umur-a.umur||(b.buka>0)-(a.buka>0)||String(a.k).localeCompare(String(b.k),"id");});
 }
-function muatBagian(id,bulan){
-  var b={action:"mgrRingkas",pin:PIN,bagian:id};if(bulan)b.bulan=bulan;
-  $("s-"+id)&&($("s-"+id).style.opacity=".55");
+function isiOrder(){
+  var O=D.order,h=O.hitung,f=S.order;
+  var s=tiles([[h["Belum dipesan"],"Belum ada PO","bad"],[h["Sudah dipesan"],"Sudah ber-PO","warn"],[h["Datang sebagian"],"Datang sebagian","warn"],[h["Sudah datang"],"Datang lengkap","ok"],[O.terlambat,"Lewat "+O.terlambatHari+" hari","bad"]]);
+  var fs=[["buka","Belum lengkap"],["Belum dipesan","Belum ada PO"],["Sudah dipesan","Sudah ber-PO"],["Datang sebagian","Datang sebagian"],["Sudah datang","Datang lengkap"],["telat","Terlambat"],["semua","Semua"]];
+  s+='<div class="chips">'+fs.map(function(x){return '<button type="button" data-of="'+esc(x[0])+'" class="'+(f===x[0]?"on":"")+'">'+esc(x[1])+'</button>';}).join("")+'</div>';
+  var L=O.rows.filter(function(x){return f==="semua"?true:f==="buka"?x.status!=="Sudah datang":f==="telat"?x.terlambat:x.status===f;});
+  L=cari("order",L,function(x){return [x.ppbj,x.ket,x.kode,x.nama,x.status,(x.po||[]).join(" "),(x.vendor||[]).join(" ")].join(" ");});
+  var G=grupOrder(L),baris=[];
+  potong("order",G).forEach(function(g){
+    var tutup=!S.q.order&&S.tutupGrp[g.k];
+    baris.push('<tr class="grp" data-grp="'+esc(g.k)+'"><td colspan="8"><span>'+(tutup?"▸":"▾")+' <b>'+esc(g.k)+'</b> '+esc(g.ket||"")+(g.jenis==="Buffer"?" (buffer)":"")+' <span class="mut">'+g.rows.length+' baris</span>'+(g.telat?" "+bd(g.telat+" terlambat","bad"):"")+'</span></td></tr>');
+    if(!tutup)g.rows.forEach(function(x){baris.push([esc(x.nama||x.kode)+'<small>'+esc(x.kode)+'</small>',nf(x.dipesan)+" "+esc(x.satuan),nf(x.datang),bd(x.status,kelasSt(x.status))+(x.terlambat?" "+bd("terlambat","bad"):""),esc((x.po||[]).join(", ")),esc((x.vendor||[]).join(", ")),x.harga?rp(x.harga):"-",x.umur==null?"":hr(x.umur)]);});
+  });
+  s+=tbl("order",["Barang","Pesan","Datang","Status","No PO","Vendor","Harga PO","Umur"],baris,["","n","n","","","","n","n"])+lagi("order",G.length,"proyek");
+  s+='<p class="note" id="nPo">'+nf(L.length)+' baris barang. Nilai PO barang yang belum datang lengkap: <b>'+rp(O.perkiraan.nilaiPoBuka)+'</b> ('+esc(O.perkiraan.dasar)+(O.perkiraan.tanpaHarga?'; '+O.perkiraan.tanpaHarga+' baris tanpa harga PO tidak dihitung':'')+').</p>';
+  return s;
+}
+/* ---------- Permintaan barang ---------- */
+function isiMinta(){
+  var M=D.minta;
+  var s=tiles([[M.bpb,"Jumlah BPB"],[M.baris,"Jumlah baris barang"]]);
+  var daftar=cari("minta",M.daftar.slice().sort(function(a,b){return a.tgl<b.tgl?1:a.tgl>b.tgl?-1:0;}),function(x){return [x.doc,x.dept,x.by,x.status,x.ppbj,tgl(x.tgl)].join(" ");});
+  var sts=cari("minta",M.status,function(x){return x.status;}),dep=cari("minta",M.dept,function(x){return x.dept||"(kosong)";}),top=cari("minta",M.top,function(x){return x.nama+" "+x.kode;});
+  s+=blok("mSt","Per status","",tbl("mSt",["Status","BPB"],potong("mSt",sts).map(function(x){return [esc(x.status),nf(x.n)];}),["","n"])+lagi("mSt",sts.length,"status"));
+  s+=blok("mDp","Per departemen","",tbl("mDp",["Departemen","BPB"],potong("mDp",dep).map(function(x){return [esc(x.dept||"(kosong)"),nf(x.n)];}),["","n"])+lagi("mDp",dep.length,"departemen"));
+  s+=blok("mTop","5 barang paling banyak diminta","",tbl("mTop",["Barang","Jumlah diminta","Dalam BPB"],top.map(function(x){return [esc(x.nama||x.kode)+'<small>'+esc(x.kode)+'</small>',nf(x.jumlah)+" "+esc(x.satuan),nf(x.bpb)];}),["","n","n"]));
+  s+=blok("mBpb","Daftar BPB",nf(daftar.length)+" BPB",tbl("mBpb",["No BPB","Tanggal","Departemen","Pemohon","Status","PPBJ","Baris"],potong("mBpb",daftar).map(function(x){return [esc(x.doc),esc(tgl(x.tgl)),esc(x.dept||""),esc(x.by||""),esc(x.status),esc(x.ppbj||""),nf(x.n)];}),["","","","","","","n"])+lagi("mBpb",daftar.length,"BPB"),!!S.q.minta);
+  return s+'<p class="note">Jumlah barang tidak menghitung BPB yang Ditolak. Pengembalian (BPK) dan peminjaman (PJ) tidak ikut.</p>';
+}
+var ISI={buffer:isiBuffer,proyek:isiProyek,bpb:isiBpb,order:isiOrder,minta:isiMinta};
+var JUDUL={buffer:"Material buffer",proyek:"Proyek",bpb:"Progres BPB yang sedang diproses",order:"Status order barang",minta:"Permintaan barang (BPB)"};
+var PETUNJUK={buffer:"Cari barang / kode / paket",proyek:"Cari PPBJ / proyek / barang",bpb:"Cari No BPB / nama / barang",order:"Cari barang / PPBJ / PO / vendor",minta:"Cari No BPB / departemen / pemohon"};
+
+/* ---------- ruang tiap tab ---------- */
+function nama(t){var n=t;MENU.forEach(function(g){g[1].forEach(function(x){if(x[0]===t)n=x[1];});});return n;}
+function buatRuang(){
+  $("tabs").innerHTML=MENU.map(function(g){return '<div class="mgt">'+esc(g[0])+'</div>'+g[1].map(function(t){return '<button type="button" data-tab="'+t[0]+'">'+esc(t[1])+'</button>';}).join("");}).join("");
+  $("isi").innerHTML=Object.keys(ISI).map(function(t){
+    return '<section id="s-'+t+'" hidden><div class="sh"><h2>'+esc(JUDUL[t])+'</h2>'+(t==="minta"?'<input type="month" id="bln" aria-label="Pilih bulan">':'')+
+      '<input class="cari" type="search" data-cari="'+t+'" placeholder="'+esc(PETUNJUK[t])+'" aria-label="'+esc(PETUNJUK[t])+'" autocomplete="off"><button type="button" class="gh" data-unduh="'+SUMBER[t]+'">Unduh Excel</button></div><div class="bdn" id="b-'+t+'"></div></section>';
+  }).join("");
+}
+/** Menggambar isi satu tab; posisi gulir tabel dipertahankan. */
+function gambar(t){
+  var el=$("b-"+t);if(!el)return;var src=SUMBER[t],pos={};
+  el.querySelectorAll(".tw").forEach(function(w){pos[w.getAttribute("data-k")]=[w.scrollTop,w.scrollLeft];});
+  var h;
+  if(D[src]){h=(GL[src]?'<p class="note err">Gagal disegarkan: '+esc(GL[src])+' Data di bawah adalah data sebelumnya.</p>':'');
+    var simpanTab=S.tab;S.tab=t;try{h+=ISI[t]();}catch(e){h='<div class="card"><p class="err">Bagian ini tidak bisa ditampilkan: '+esc(e.message)+'</p></div>';}S.tab=simpanTab;}
+  else if(GL[src])h='<div class="card"><p class="err">'+esc(GL[src])+'</p><button type="button" data-muat="'+src+'">Coba muat lagi</button></div>';
+  else h='<p class="skel">Memuat... (bisa beberapa detik)</p>';
+  el.innerHTML=h;
+  el.querySelectorAll(".tw").forEach(function(w){var p=pos[w.getAttribute("data-k")];if(p){w.scrollTop=p[0];w.scrollLeft=p[1];}});
+}
+function gambarSumber(src){Object.keys(SUMBER).forEach(function(t){if(SUMBER[t]===src)gambar(t);});if(src==="minta"&&D.minta&&$("bln")&&document.activeElement!==$("bln"))$("bln").value=BULAN||D.minta.bulan;}
+function kepala(){
+  var src=SUMBER[S.tab];
+  var t=JALAN[src]?(D[src]?"Menyegarkan...":"Memuat..."):(DIB[src]?"Data per "+DIB[src]:"");
+  $("sub").textContent=t+(PERAN==="admin"?(t?" - ":"")+"pratinjau admin (tampilan sama dengan Manager Gudang)":"");
+}
+/* ---------- Perlu perhatian ---------- */
+function perhatian(){
+  var A=[],belum=[],gagal=[];
+  function tambah(n,teks,tab,kelas,filter){if(n>0)A.push({n:n,teks:teks,tab:tab,k:kelas,f:filter||""});}
+  BAGIAN.slice(0,3).forEach(function(s){if(!D[s])(GL[s]?gagal:belum).push(s==="buffer"?"buffer dan proyek":s==="bpb"?"BPB":"status order");});
+  if(D.bpb){var mg=D.bpb.tahap.filter(function(t){return t.tahap==="Menunggu Manager Gudang";})[0],lama=0;D.bpb.tahap.forEach(function(t){lama+=t.lama||0;});
+    if(mg)tambah(mg.n,"BPB menunggu persetujuan Manager Gudang","bpb","bad");
+    tambah(lama,"BPB tertahan "+D.bpb.batasLama+" hari atau lebih (semua tahap)","bpb","warn");}
+  if(D.order)tambah(D.order.terlambat,"baris order lewat "+D.order.terlambatHari+" hari","order","bad","telat");
+  if(D.buffer){tambah(D.buffer.hitung.Habis,"barang buffer habis","buffer","bad");tambah(D.buffer.hitung.Kurang,"barang buffer kurang","buffer","warn");tambah(D.buffer.proyekHitung.Kurang,"proyek kekurangan material","proyek","bad");}
+  var isi=A.length?'<div class="pl">'+A.map(function(x){return '<button type="button" class="'+x.k+'" data-buka="'+x.tab+'" data-f="'+x.f+'"><b>'+nf(x.n)+'</b>'+esc(x.teks)+'</button>';}).join("")+'</div>':(belum.length||gagal.length?'':'<p class="note">Tidak ada yang mendesak.</p>');
+  if(belum.length)isi+='<p class="note">Masih memeriksa: '+esc(belum.join(", "))+'...</p>';
+  if(gagal.length)isi+='<p class="note err">Belum bisa diperiksa (gagal dimuat): '+esc(gagal.join(", "))+'.</p>';
+  var buka=S.lipat.perlu==null||S.lipat.perlu===1;
+  $("perlu").innerHTML='<details class="blk"'+(buka?' open':'')+'><summary data-lipat="perlu">Perlu perhatian <small>'+(A.length?A.length+" hal":"")+'</small></summary>'+isi+'</details>';
+}
+function pilih(t,gulir){
+  if(!ISI[t])return;S.tab=t;st("sctk_mgr_tab",t);
+  Object.keys(ISI).forEach(function(x){$("s-"+x).hidden=x!==t;});
+  document.querySelectorAll("#tabs [data-tab]").forEach(function(b){b.className=b.getAttribute("data-tab")===t?"on":"";});
+  $("mnbtn").textContent="Menu: "+nama(t)+"  ▾";$("side").classList.remove("buka");
+  var src=SUMBER[t];if(!D[src]||Date.now()-AT[src]>SEGAR)antre(src,true);
+  kepala();
+  if(gulir){var y=$("s-"+t).getBoundingClientRect().top+window.pageYOffset-8;window.scrollTo(0,Math.max(0,y));}
+}
+/* ---------- muat data bertahap ---------- */
+function simpanCache(){
+  var o={peran:PERAN,bulan:BULAN,d:{}};BAGIAN.forEach(function(s){if(D[s])o.d[s]={v:D[s],at:AT[s],dibuat:DIB[s]};});
+  try{sessionStorage.setItem("sctk_mgr_data",JSON.stringify(o));}catch(e){try{sessionStorage.removeItem("sctk_mgr_data");}catch(e2){}}
+}
+function antre(src,dulu){
+  if(JALAN[src])return;var i=ANTRI.indexOf(src);if(i>=0){if(!dulu)return;ANTRI.splice(i,1);}
+  if(dulu)ANTRI.unshift(src);else ANTRI.push(src);jalankan();
+}
+function jalankan(){
+  while(ANTRI.length&&Object.keys(JALAN).length<SERENTAK)ambil(ANTRI.shift());
+}
+function ambil(src){
+  var gen=GEN,bulan=src==="minta"?BULAN:"",b={action:"mgrRingkas",pin:PIN,bagian:src};if(bulan)b.bulan=bulan;
+  JALAN[src]=1;kepala();
+  function selesai(){delete JALAN[src];kepala();jalankan();}
+  function rusak(m){var baru=GL[src]!==m;GL[src]=m;if(baru){gambarSumber(src);perhatian();}selesai();}
   return api(b).then(function(r){
-    if(!r||!r.ok){var m=(r&&r.msg)||"";if(/kode|percobaan/i.test(m)){hapusPin();D=null;tampilLogin(m);return;}toast(m||"Gagal memuat bagian ini.",true);segar(id);return;}
-    D[id]=r[id];segar(id);
-  }).catch(function(){toast("Gagal terhubung ke server.",true);segar(id);});
+    if(gen!==GEN)return;
+    if(!r||!r.ok){var m=(r&&r.msg)||"Gagal memuat data dari server.";if(/tidak dikenali/i.test(m)){keluar(m);return;}rusak(m);return;}
+    if(src==="minta"&&bulan!==BULAN){delete JALAN[src];antre(src,true);return;}
+    var x=r[src];if(!x||x.galat){rusak((x&&x.galat)||"Data belum tersedia.");return;}
+    PERAN=r.peran;var sama=D[src]&&!GL[src]&&JSON.stringify(D[src])===JSON.stringify(x);
+    D[src]=x;AT[src]=Date.now();DIB[src]=r.dibuat||"";delete GL[src];simpanCache();
+    if(!sama){gambarSumber(src);perhatian();}
+    selesai();
+  }).catch(function(){if(gen!==GEN)return;rusak("Gagal terhubung ke server. Periksa internet lalu coba lagi.");});
+}
+function segarkanBasi(){
+  if($("app").hidden||document.hidden||Date.now()-aktifTerakhir>DIAM)return;
+  [SUMBER[S.tab]].concat(BAGIAN).forEach(function(s){if(D[s]&&Date.now()-AT[s]>SEGAR)antre(s);});
+}
+/* ---------- masuk / keluar ---------- */
+function kosongkan(){GEN++;ANTRI=[];JALAN={};D={};AT={};DIB={};GL={};PERAN="";BULAN="";S.q={};S.n={};S.order="buka";S.tutupGrp={};st("sctk_mgr_data",null);$("isi").innerHTML="";$("perlu").innerHTML="";$("sub").textContent="";}
+function tampilLogin(pesan){$("app").hidden=true;$("login").hidden=false;document.body.classList.remove("smtutup");$("lerr").textContent=pesan||"";$("pin").value="";$("btMasuk").disabled=false;$("btMasuk").textContent="Masuk";setTimeout(function(){try{$("pin").focus();}catch(e){}},30);}
+function keluar(pesan){PIN="";st("sctk_mgr",null);st("sctk_mgr_keluar","1");kosongkan();tampilLogin(pesan||"");}
+function tampilApp(){
+  $("login").hidden=true;$("app").hidden=false;buatRuang();pasangMenu();
+  Object.keys(ISI).forEach(gambar);perhatian();
+  var t=st("sctk_mgr_tab");pilih(ISI[t]?t:"buffer");
+  if(D.minta)$("bln").value=BULAN||D.minta.bulan;
+}
+/** Masuk: SATU permintaan dulu (agar kode salah hanya dihitung sekali), baru bagian lain menyusul. */
+function masuk(pin){
+  kosongkan();PIN=pin;var gen=GEN,src=SUMBER[st("sctk_mgr_tab")]||"buffer";
+  $("lerr").textContent="";$("btMasuk").disabled=true;$("btMasuk").textContent="Memeriksa...";
+  api({action:"mgrRingkas",pin:PIN,bagian:src}).then(function(r){
+    if(gen!==GEN)return;
+    if(!r||!r.ok){PIN="";tampilLogin((r&&r.msg)||"Gagal memuat data dari server.");return;}
+    PERAN=r.peran;st("sctk_mgr",PIN);st("sctk_mgr_keluar",null);
+    var x=r[src];if(x&&!x.galat){D[src]=x;AT[src]=Date.now();DIB[src]=r.dibuat||"";simpanCache();}else GL[src]=(x&&x.galat)||"Data belum tersedia.";
+    $("btMasuk").disabled=false;$("btMasuk").textContent="Masuk";
+    tampilApp();BAGIAN.forEach(function(s){if(s!==src)antre(s);});
+  }).catch(function(){if(gen!==GEN)return;PIN="";tampilLogin("Gagal terhubung ke server. Periksa internet lalu coba lagi.");});
+}
+/** Muat ulang halaman dalam sesi yang sama: tampilkan simpanan seketika, segarkan yang sudah lama. */
+function lanjut(pin){
+  PIN=pin;var c=json(st("sctk_mgr_data"),null);
+  if(c&&c.d){PERAN=c.peran||"";BULAN=c.bulan||"";BAGIAN.forEach(function(s){var x=c.d[s];if(x){D[s]=x.v;AT[s]=x.at;DIB[s]=x.dibuat;}});}
+  tampilApp();
+  BAGIAN.forEach(function(s){if(!D[s]||Date.now()-AT[s]>SEGAR)antre(s);});
+}
+function pasangMenu(){
+  var K="sctk_menu_mgr";
+  function pasang(t){$("app").classList.toggle("tutup",t);document.body.classList.toggle("smtutup",t);}
+  pasang(st(K,undefined,true)==="min"&&window.innerWidth>860);
+  $("smmin").onclick=function(){st(K,"min",true);pasang(true);};
+  $("smbuka").onclick=function(){st(K,"buka",true);pasang(false);};
+  $("mnbtn").onclick=function(){$("side").classList.toggle("buka");};
 }
 /* ---------- Excel ---------- */
 function muatSkrip(src,cek){if(cek())return Promise.resolve();return new Promise(function(ok,no){var e=document.createElement("script");e.src=src;e.onload=ok;e.onerror=function(){no(new Error("Gagal memuat "+src));};document.head.appendChild(e);});}
@@ -162,23 +296,41 @@ function lembarMinta(){
     ket([["Jumlah barang","Tidak menghitung BPB berstatus Ditolak. Pengembalian (BPK) dan peminjaman (PJ) tidak ikut."],["Bulan","Menurut tanggal permintaan."]])];
 }
 function unduh(b){
-  if(!D||!D[b]||D[b].galat){toast("Data bagian ini belum tersedia.",true);return;}
+  if(!D[b]){toast("Data bagian ini belum tersedia.",true);return;}
+  D.dibuat=DIB[b];
   var f={buffer:lembarBuffer,bpb:lembarBpb,order:lembarOrder,minta:lembarMinta}[b],nm={buffer:["Buffer"],bpb:["Progres BPB"],order:["Status Order"],minta:["Permintaan",D.minta&&D.minta.bulan]}[b];
   toast("Menyusun Excel...");simpanXlsx(nb(nm[0],nm[1]),f());
 }
 /* ---------- kejadian ---------- */
+var app=$("app"),tCari=0;
 app.addEventListener("click",function(e){
-  var t=e.target.closest("[data-unduh],[data-toggle],[data-of],[data-muat],[data-ulang]");if(!t)return;
-  if(t.hasAttribute("data-unduh"))unduh(t.getAttribute("data-unduh"));
-  else if(t.hasAttribute("data-of")){S.order=t.getAttribute("data-of");S.ordMaks=150;segar("order");}
-  else if(t.hasAttribute("data-muat"))muatBagian(t.getAttribute("data-muat"),D&&D.minta&&D.minta.bulan);
-  else if(t.hasAttribute("data-ulang"))muat(false);
-  else{var k=t.getAttribute("data-toggle");if(k==="kritis"){S.kritis=!S.kritis;segar("buffer");}else if(k==="ordmore"){S.ordMaks=1e9;segar("order");}}
+  var sm=e.target.closest("summary[data-lipat]");
+  if(sm){var k=sm.getAttribute("data-lipat");if(!S.q[S.tab]){S.lipat[k]=sm.parentNode.open?0:1;if(k.indexOf("pj:")!==0)st("sctk_mgr_lipat",JSON.stringify(S.lipat,function(a,v){return a.indexOf("pj:")===0?undefined:v;}),true);}return;}
+  var g=e.target.closest("tr[data-grp]");if(g){var kg=g.getAttribute("data-grp");S.tutupGrp[kg]=!S.tutupGrp[kg];gambar("order");return;}
+  var t=e.target.closest("[data-tab],[data-unduh],[data-of],[data-more],[data-muat],[data-buka],#btReload,#btKeluar");if(!t)return;
+  if(t.id==="btKeluar")keluar("");
+  else if(t.id==="btReload"){BAGIAN.forEach(function(s){antre(s,s===SUMBER[S.tab]);});toast("Menyegarkan data...");}
+  else if(t.hasAttribute("data-tab"))pilih(t.getAttribute("data-tab"));
+  else if(t.hasAttribute("data-unduh"))unduh(t.getAttribute("data-unduh"));
+  else if(t.hasAttribute("data-of")){S.order=t.getAttribute("data-of");delete S.n.order;gambar("order");}
+  else if(t.hasAttribute("data-more")){var m=t.getAttribute("data-more");S.n[m]=batas(m)+10;gambar(S.tab);}
+  else if(t.hasAttribute("data-muat")){var src=t.getAttribute("data-muat");delete GL[src];gambarSumber(src);perhatian();antre(src,true);}
+  else if(t.hasAttribute("data-buka")){var tb=t.getAttribute("data-buka");if(t.getAttribute("data-f")){S.order=t.getAttribute("data-f");delete S.n.order;}S.q[tb]="";var c=document.querySelector('[data-cari="'+tb+'"]');if(c)c.value="";gambar(tb);pilih(tb,true);}
 });
-app.addEventListener("change",function(e){if(e.target&&e.target.id==="bln"&&/^\d{4}-\d{2}$/.test(e.target.value))muatBagian("minta",e.target.value);});
-$("fLogin").addEventListener("submit",function(e){e.preventDefault();var v=$("pin").value.trim();if(!v){$("pin").focus();return;}$("lerr").textContent="";PIN=v;D=null;muat(true);});
-$("btKeluar").addEventListener("click",function(){hapusPin();D=null;tampilLogin("");});
-$("btReload").addEventListener("click",function(){muat(false);});
-var p0=st("sctk_mgr")||st("sctk_mgr",undefined,true)||st("sctk_admin",undefined,true);
-if(p0){PIN=p0;muat(false);}else tampilLogin("");
+app.addEventListener("input",function(e){
+  var c=e.target.getAttribute&&e.target.getAttribute("data-cari");if(!c)return;
+  clearTimeout(tCari);var v=e.target.value.trim();tCari=setTimeout(function(){S.q[c]=v;S.n={};gambar(c);},200);
+});
+app.addEventListener("change",function(e){
+  if(!e.target||e.target.id!=="bln"||!/^\d{4}-\d{2}$/.test(e.target.value))return;
+  BULAN=e.target.value;delete D.minta;delete GL.minta;delete S.n.mBpb;gambarSumber("minta");antre("minta",true);
+});
+["click","keydown","scroll","touchstart"].forEach(function(n){window.addEventListener(n,function(){var diam=Date.now()-aktifTerakhir>DIAM;aktifTerakhir=Date.now();if(diam)segarkanBasi();},{passive:true,capture:true});});
+document.addEventListener("visibilitychange",segarkanBasi);
+setInterval(segarkanBasi,60000);
+$("fLogin").addEventListener("submit",function(e){e.preventDefault();var v=$("pin").value.trim();if(!v){$("pin").focus();return;}masuk(v);});
+S.lipat=json(st("sctk_mgr_lipat",undefined,true),{});
+st("sctk_mgr",null,true);   // T205: kode yang dulu diingat permanen di perangkat dibuang
+var p0=st("sctk_mgr")||(st("sctk_mgr_keluar")?"":st("sctk_admin"));
+if(p0)lanjut(p0);else tampilLogin("");
 })();

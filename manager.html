@@ -1,29 +1,44 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-wah="1">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Manager Gudang - Sistem Gudang SCTK</title>
 <script>try{document.documentElement.setAttribute("data-tema",localStorage.getItem("sctk_tema")==="terang"?"terang":"gelap");}catch(e){document.documentElement.setAttribute("data-tema","gelap");}</script>
-<script src="nama-berkas.js"></script>
-<link rel="stylesheet" href="tema.css">
-<link rel="stylesheet" href="manager.css?v=1">
+<link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="stylesheet" href="manager.css?v=2">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tema-halaman.css">
+<script src="cari-pintar.js"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
+<link rel="stylesheet" href="gaya-baru.css">
+<link rel="stylesheet" href="halaman-wah.css?v=2"><link rel="stylesheet" href="admin-wah.css?v=3"><script src="wah-init.js?v=1"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" href="favicon.ico" sizes="any">
 </head>
-<body class="mgr">
-<header class="mh"><div class="mw mrow"><div><h1>Manager Gudang</h1><small id="sub">Ringkasan khusus baca</small></div><div class="mrow g"><a class="mb" href="dashboard.html">Halaman utama</a><button class="mb" id="btReload" type="button" hidden>Muat ulang</button><button class="mb" id="btKeluar" type="button" hidden>Keluar</button></div></div></header>
-<main class="mw">
-<section id="login" class="mc" hidden>
-  <h2>Masuk</h2>
-  <p class="mut">Halaman ini hanya untuk membaca. Masukkan kode (PIN) Manager Gudang. Kode diingat di perangkat ini sampai Anda menekan Keluar.</p>
-  <form id="fLogin" autocomplete="off"><label for="pin">Kode / PIN</label><input id="pin" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="mb pri" type="submit" id="btMasuk">Masuk</button></form>
-  <p class="mer" id="lerr" role="alert"></p>
-</section>
-<div id="app"></div>
-</main>
-<div id="toast" class="mtoast" role="status"></div>
-<script src="manager.js?v=1"></script>
+<body class="wahp mgr">
+<div class="top"><a class="homebtn" href="dashboard.html">&larr; Halaman Utama</a><h1>MANAGER GUDANG</h1><div>PT SARANA CATUR TIRTA KELOLA</div></div>
+<div class="wrap">
+  <section id="login" class="card" style="max-width:420px;margin:0 auto" hidden>
+    <b>Masuk Manager Gudang</b>
+    <p class="note">Masukkan kode (PIN) Manager Gudang. Kode hanya diingat selama tab ini terbuka.</p>
+    <form id="fLogin" autocomplete="off"><input class="t" id="pin" type="password" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Kode / PIN"><button type="submit" id="btMasuk">Masuk</button></form>
+    <p class="err" id="lerr" role="alert"></p>
+  </section>
+  <div id="app" class="adm" hidden>
+    <nav class="side" id="side">
+      <button type="button" class="mnbtn" id="mnbtn"></button>
+      <div id="mnbox"><button type="button" class="smmin" id="smmin" title="Sembunyikan menu agar layar lebih lebar">&laquo; Minimalkan menu</button><div id="tabs"></div></div>
+    </nav>
+    <div id="pane" data-tanpa-geser="1">
+      <div class="alat"><span id="sub" role="status"></span><span><button type="button" class="gh" id="btReload">&#8635; Muat ulang</button> <button type="button" class="gh" id="btKeluar">Keluar</button></span></div>
+      <div id="perlu"></div>
+      <div id="isi"></div>
+    </div>
+  </div>
+</div>
+<button type="button" id="smbuka" aria-label="Buka menu">&#9776; Menu</button>
+<div id="toast" role="status"></div>
+<script src="manager.js?v=2"></script>
 </body>
 </html>

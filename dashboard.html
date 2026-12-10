@@ -154,9 +154,10 @@ async function pastikanAdmin(){
   if(v)st("sctk_admin",v,true);return v;
 }
 async function pastikanManager(){
-  if(st("sctk_mgr")||st("sctk_mgr",undefined,true)||st("sctk_admin",undefined,true))return true;
+  st("sctk_mgr",null);   /* T205: kode manager hanya selama sesi */
+  if(st("sctk_mgr",undefined,true)||st("sctk_admin",undefined,true)){st("sctk_mgr_keluar",null,true);return true;}
   var v=await mintaKode("Masukkan kode akses","Halaman ini khusus Manager Gudang (hanya membaca). Masukkan kode Manager Gudang.",function(x){return api({action:"mgrRingkas",pin:x,bagian:"cek"});});
-  if(v){try{var r=await api({action:"mgrRingkas",pin:v,bagian:"cek"});st("sctk_mgr",v,r&&r.peran==="admin"?true:false);}catch(e){st("sctk_mgr",v,true);}}
+  if(v){st("sctk_mgr",v,true);st("sctk_mgr_keluar",null,true);}
   return !!v;
 }
 async function buka(aksi,btn){
@@ -190,7 +191,7 @@ async function buka(aksi,btn){
     else if(aksi==="ekspor"){if(await pastikanAdmin())location.href="ekspor.html";}
   }finally{if(btn)btn.disabled=false;}
 }
-function keluar(){st("sctk_kode",null);st("sctk_pic",null);st("sctk_admin",null,true);st("sctk_mgr",null);st("sctk_mgr",null,true);tampilAwal();}
+function keluar(){st("sctk_kode",null);st("sctk_pic",null);st("sctk_admin",null,true);st("sctk_mgr",null);st("sctk_mgr",null,true);st("sctk_mgr_data",null,true);tampilAwal();}
 /* ---- tampilan ---- */
 function ADM(){return !!st("sctk_admin",undefined,true);}
 var BIG_N=0;
@@ -242,7 +243,7 @@ function pasangKartu(){
   Array.prototype.forEach.call(document.querySelectorAll(".big"),function(b){b.onclick=function(){buka(b.getAttribute("data-aksi"),b);};});
 }
 function bar(){
-  var ada=st("sctk_kode")||st("sctk_pic")||st("sctk_admin",undefined,true)||st("sctk_mgr")||st("sctk_mgr",undefined,true);
+  var ada=st("sctk_kode")||st("sctk_pic")||st("sctk_admin",undefined,true)||st("sctk_mgr",undefined,true);
   who.innerHTML=ada?'<button class="pill" id="lo" type="button">Keluar</button>':"";
   var lo=document.getElementById("lo");if(lo)lo.onclick=keluar;
 }

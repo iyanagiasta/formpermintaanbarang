@@ -633,7 +633,7 @@
       '<button id="bstXl">Unduh Excel terpilih</button><button id="bstPd">Unduh PDF terpilih</button><button id="bstPdL">Unduh PDF lengkap + lampiran</button></div>' +
       '<div class="bst-wrap"><table class="bst-tb"><thead><tr><th><input type="checkbox" id="bstAll" aria-label="Pilih semua"></th><th>No BAST</th><th>Tanggal</th><th>Pekerjaan / Proyek</th><th>PPBJ</th><th class="nm">Total</th><th class="nm" title="Realisasi IA dibanding estimasi barang PPBJ">% barang</th><th>Catatan</th><th>Diajukan</th><th></th></tr></thead><tbody id="bstTb"></tbody></table></div></div>';
     el.innerHTML = h; isiTabel();
-    if (root.BRI && el.querySelector('#bstRi')) { root.BRI.pasang(el.querySelector('#bstRi'), {api: api, toast: toast, pesan: S.riPesan, muat: function (m) { S.riPesan = m; muatDaftarTetap(); }}); S.riPesan = ''; }
+    if (root.BRI && el.querySelector('#bstRi')) { root.BRI.pasang(el.querySelector('#bstRi'), {api: api, toast: toast, pesan: S.riPesan, bast: function () { return S.rows; }, muat: function (m) { S.riPesan = m; muatDaftarTetap(); }}); S.riPesan = ''; }
     el.querySelector('#bstUp').onclick = function () { el.querySelector('#bstF').click(); };
     el.querySelector('#bstUpC').onclick = function () { el.querySelector('#bstFC').click(); };
     el.querySelector('#bstUpP').onclick = function () { el.querySelector('#bstFP').click(); };

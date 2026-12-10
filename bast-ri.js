@@ -64,7 +64,7 @@
   };
 
   /* ---------------- tampilan ---------------- */
-  var S = {}, box, api, toast, muatInduk;
+  var S = {pil: {}, saran: {}}, box, api, toast, muatInduk, ambilBast;
   function MCx() { return root.MACM || root.MC || null; }
   function bacaExcel(file) {
     var M = MCx(); if (!M || !M.bacaXlsx) return Promise.reject(new Error('Pembaca Excel belum termuat. Muat ulang halaman (Ctrl+F5).'));
@@ -74,13 +74,13 @@
     if (document.getElementById('briGaya')) return; var s = document.createElement('style'); s.id = 'briGaya';
     s.textContent = '.bri-sum{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.bri-sum div{background:var(--bg2,#f3f6fa);border-radius:8px;padding:6px 10px;min-width:84px}.bri-sum b{display:block;font-size:1.15em}.bri-sum span{font-size:.78em;opacity:.75}' +
       '.bri-tb{width:100%;border-collapse:collapse;font-size:.85em}.bri-tb th,.bri-tb td{border-bottom:1px solid rgba(128,128,128,.25);padding:4px 6px;text-align:left;vertical-align:top}.bri-tb .nm{text-align:right;white-space:nowrap}' +
-      '.bri-wrap{max-height:420px;overflow:auto;margin-top:6px}.bri-tb select,.bri-tb input{max-width:240px;width:100%}.bri-warn{background:#fff4d6;color:#5a4300;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:.88em}';
+      '.bri-wrap{max-height:420px;overflow:auto;margin-top:6px}.bri-tb select,.bri-tb input{max-width:240px;width:100%}.bri-cb{position:relative}.bri-cb input{box-sizing:border-box}.bri-dd{position:fixed;z-index:9999;background:var(--card,#fff);color:inherit;border:1px solid rgba(128,128,128,.5);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.25);max-height:300px;overflow:auto;font-size:.9em}.bri-dd div{padding:6px 10px;cursor:pointer;border-bottom:1px solid rgba(128,128,128,.2)}.bri-dd div.on,.bri-dd div:hover{background:rgba(30,110,200,.15)}.bri-dd small{opacity:.7;display:block}.bri-dd .kh{cursor:default;opacity:.65;font-size:.8em;background:rgba(128,128,128,.12)}.bri-pil[hidden]{display:none}.bri-dd>div>b+small,.bri-dd small{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.bri-dd .tt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.bri-pil{display:flex;gap:6px;align-items:center}.bri-pil span{flex:1;font-weight:600}.bri-pil button{padding:2px 8px}.bri-warn{background:#fff4d6;color:#5a4300;border-radius:8px;padding:6px 10px;margin:6px 0;font-size:.88em}';
     document.head.appendChild(s);
   }
-  BRI.pasang = function (kotak, o) { box = kotak; api = o.api; toast = o.toast; muatInduk = o.muat; gaya(); muat(o.pesan); };
+  BRI.pasang = function (kotak, o) { box = kotak; api = o.api; toast = o.toast; muatInduk = o.muat; ambilBast = o.bast; S.pil = {}; gaya(); muat(o.pesan); };
   function selesai(m) { if (muatInduk) muatInduk(m); else muat(m); }
   function muat(pesan) {
-    if (!box) return; box.innerHTML = '<div class="card"><b>RI jasa / barang non-persediaan</b><div class="note">Memuat...</div></div>';
+    if (!box) return; tutupDd(); box.innerHTML = '<div class="card"><b>RI jasa / barang non-persediaan</b><div class="note">Memuat...</div></div>';
     api({action: 'adminBastRiList'}).then(function (r) { if (!r.ok) { box.innerHTML = '<div class="card">' + esc(r.msg || 'Gagal memuat.') + '</div>'; return; } S.d = r; gambar(pesan); }).catch(function () { box.innerHTML = '<div class="card">Gagal memuat daftar RI.</div>'; });
   }
   function kotakAngka(n, t) { return '<div><b>' + n + '</b><span>' + t + '</span></div>'; }
@@ -102,16 +102,15 @@
     box.innerHTML = h; pasangAksi();
   }
   function kartuTanpa(d) {
-    var opsiBast = d.bast.map(function (b) { return '<option value="' + esc(b.id) + '">' + esc(b.nomor + ' - ' + b.nama) + (b.aju ? ' (sudah diajukan)' : '') + '</option>'; }).join('');
     var h = '<div class="card"><h3 style="margin:0">RI tanpa PPBJ (' + d.nTanpa + ')</h3><div class="note">Nomor PPBJ tidak ketemu di keterangan, laporan Receive Item, maupun rantai Accurate. Pilih satu per satu: gabung ke BAST yang sudah ada, buat BAST baru per No PO / SPK, tentukan PPBJ sendiri, atau lewati. Menambah ke BAST yang sudah <b>diajukan</b> menandai BAST itu "ajukan ulang"; tidak ada yang diubah diam-diam.</div>' +
       '<div class="fr" style="gap:6px;flex-wrap:wrap"><button id="briUsul">Pakai semua usulan sistem</button><button class="sv" id="briSimpan">Lihat keputusan</button></div><div class="note" id="briInfo2"></div>' +
       '<div class="bri-wrap"><table class="bri-tb"><thead><tr><th>No RI</th><th>Tanggal</th><th>Keterangan / acuan</th><th class="nm">Nilai</th><th>Tujuan</th></tr></thead><tbody>';
+    S.saran = {}; S.acuan = {};
     d.tanpa.forEach(function (x) {
+      S.saran[x.no] = x.saran || null; S.acuan[x.no] = x.acuan || '';
       h += '<tr><td>' + esc(x.no) + (x.jenis === 'PRT' ? '<br><small>retur</small>' : '') + '</td><td>' + esc(x.tgl) + '</td><td>' + esc(x.ket) + (x.acuan ? '<br><small>Acuan: ' + esc(x.acuan) + '</small>' : '') + (x.sebagian ? '<br><small>Sebagian barang masuk CIP</small>' : '') + '</td><td class="nm">' + rp(x.nilai) + '</td><td>' +
-        '<select data-no="' + esc(x.no) + '"' + (x.saran ? ' data-saran="' + esc(x.saran.id) + '"' : '') + '><option value="">- belum dipilih -</option>' +
-        (x.saran ? '<option value="' + esc(x.saran.id) + '">Usulan: ' + esc(x.saran.nomor + ' - ' + x.saran.nama) + (x.saran.aju ? ' (sudah diajukan)' : '') + '</option>' : '') +
-        '<option value="baru">BAST baru' + (x.acuan ? ' per ' + esc(x.acuan) : '') + '</option><option value="ppbj">Tentukan PPBJ...</option><option value="lewati">Lewati (tidak masuk BAST)</option>' +
-        '<optgroup label="Gabung ke BAST yang sudah ada">' + opsiBast + '</optgroup></select><input data-ppbj="' + esc(x.no) + '" placeholder="No PPBJ, mis. 013/PB/X/2025" style="display:none;margin-top:4px"></td></tr>';
+        '<div class="bri-cb" data-no="' + esc(x.no) + '"><input data-cb="' + esc(x.no) + '" placeholder="Ketik: nomor BAST, nama, proyek, PPBJ" autocomplete="off" aria-label="Tujuan ' + esc(x.no) + '"><div class="bri-pil" hidden><span></span><button type="button" data-ganti="' + esc(x.no) + '">Ganti</button></div></div>' +
+        '<input data-ppbj="' + esc(x.no) + '" placeholder="No PPBJ, mis. 013/PB/X/2025" style="display:none;margin-top:4px"></td></tr>';
     });
     return h + '</tbody></table></div></div>';
   }
@@ -121,10 +120,72 @@
     $('#briFB').onchange = function () { var f = this.files[0]; this.value = ''; if (f) unggahBb(f); };
     $('#briFR').onchange = function () { var f = this.files[0]; this.value = ''; if (f) unggahRi(f); };
     var dr = $('#briDraf'); if (dr) dr.onclick = function () { draf(dr); };
-    var us = $('#briUsul'); if (us) us.onclick = function () { [].forEach.call(box.querySelectorAll('select[data-no]'), function (s) { if (!s.value && s.getAttribute('data-saran')) s.value = s.getAttribute('data-saran'); }); };
+    var us = $('#briUsul'); if (us) us.onclick = function () { Object.keys(S.saran).forEach(function (no) { var sr = S.saran[no]; if (sr && !S.pil[no]) pilih(no, {v: sr.id, t: sr.nomor + ' - ' + sr.nama + (sr.aju ? ' (sudah diajukan)' : '')}); }); };
     var sm = $('#briSimpan'); if (sm) sm.onclick = function () { putus(sm); };
-    [].forEach.call(box.querySelectorAll('select[data-no]'), function (s) { s.onchange = function () { var i = box.querySelector('input[data-ppbj="' + s.getAttribute('data-no') + '"]'); if (i) i.style.display = s.value === 'ppbj' ? '' : 'none'; }; });
+    pasangCari();
     [].forEach.call(box.querySelectorAll('button[data-kembali]'), function (b) { b.onclick = function () { b.disabled = true; api({action: 'adminBastRiPutus', putus: [{no: b.getAttribute('data-kembali'), tujuan: 'kembali'}], jalan: true}).then(function (r) { toast(r.msg || (r.ok ? 'Selesai.' : 'Gagal.'), !r.ok); selesai(r.msg); }); }; });
+  }
+
+  /* ---- kotak cari tujuan (pencarian pintar: CARI.saring, toleran salah ketik dan urutan kata) ---- */
+  function daftarBast() { var L = ambilBast ? ambilBast() : null; if (!L || !L.length) L = (S.d && S.d.bast) || []; return L.map(function (b) { return {id: b.id, nomor: b.nomor || '', nama: b.nama || '', proyek: b.proyek || '', ppbj: b.ppbj || '', aju: !!b.aju}; }).sort(function (a, c) { return a.nomor < c.nomor ? 1 : a.nomor > c.nomor ? -1 : 0; }); }
+  function saringPintar(L, q, teks, maks) {
+    q = String(q || '').trim(); if (!q) return L.slice(0, maks);
+    if (root.CARI && root.CARI.saring) return root.CARI.saring(L, q, teks, maks).hasil;
+    var w = q.toLowerCase().split(/\s+/); return L.filter(function (x) { var t = teks(x).toLowerCase(); return w.every(function (k) { return t.indexOf(k) >= 0; }); }).slice(0, maks);
+  }
+  function pilihanUntuk(no, q) {
+    var out = [], sr = S.saran[no], ac = S.acuan[no];
+    if (sr && saringPintar([sr], q, function (x) { return x.nomor + ' ' + x.nama; }, 1).length) out.push({v: sr.id, t: sr.nomor + ' - ' + sr.nama + (sr.aju ? ' (sudah diajukan)' : ''), j: 'Usulan sistem', usul: 1});
+    var kh = [{v: 'baru', t: 'BAST baru' + (ac ? ' per ' + ac : ''), j: 'Dibuat otomatis, nomor menyusul', k: 'baru bast baru buat ' + ac}, {v: 'ppbj', t: 'Tentukan PPBJ sendiri...', j: 'Ketik nomor PPBJ-nya', k: 'tentukan ppbj sendiri manual'}, {v: 'lewati', t: 'Lewati (tidak masuk BAST)', j: 'Bisa dikembalikan nanti', k: 'lewati tidak masuk bast skip'}];
+    saringPintar(kh, q, function (x) { return x.k; }, 3).forEach(function (x) { out.push(x); });
+    saringPintar(daftarBast(), q, function (b) { return b.nomor + ' ' + b.nama + ' ' + b.proyek + ' ' + b.ppbj; }, 8).forEach(function (b) {
+      if (sr && b.id === sr.id) return;
+      out.push({v: b.id, t: b.nomor + ' - ' + b.nama + (b.aju ? ' (sudah diajukan)' : ''), j: [b.proyek, b.ppbj ? 'PPBJ ' + b.ppbj : ''].filter(String).join(' · ')});
+    });
+    return out;
+  }
+  function pilih(no, p) {
+    S.pil[no] = p; var kb = box.querySelector('.bri-cb[data-no="' + no + '"]'); if (!kb) return;
+    var inp = kb.querySelector('input[data-cb]'), pil = kb.querySelector('.bri-pil'), pp = box.querySelector('input[data-ppbj="' + no + '"]');
+    inp.hidden = true; inp.value = ''; pil.hidden = false; pil.querySelector('span').textContent = p.t;
+    if (pp) { pp.style.display = p.v === 'ppbj' ? '' : 'none'; if (p.v === 'ppbj') pp.focus(); }
+    tutupDd();
+  }
+  function ganti(no) {
+    delete S.pil[no]; var kb = box.querySelector('.bri-cb[data-no="' + no + '"]'); if (!kb) return;
+    var inp = kb.querySelector('input[data-cb]'); kb.querySelector('.bri-pil').hidden = true; inp.hidden = false; inp.focus();
+    var pp = box.querySelector('input[data-ppbj="' + no + '"]'); if (pp) pp.style.display = 'none';
+    bukaDd(no, inp);
+  }
+  var DD = null;
+  function tutupDd() { if (DD) { if (DD.el.parentNode) DD.el.parentNode.removeChild(DD.el); DD = null; } }
+  function bukaDd(no, inp) {
+    var L = pilihanUntuk(no, inp.value);
+    if (!DD || DD.no !== no) { tutupDd(); var el = document.createElement('div'); el.className = 'bri-dd'; el.setAttribute('role', 'listbox'); document.body.appendChild(el); DD = {el: el, no: no, i: 0, L: []}; }
+    DD.L = L; DD.i = Math.min(DD.i, Math.max(0, L.length - 1));
+    DD.el.innerHTML = (L.length ? '' : '<div class="kh">Tidak ada yang cocok. Coba kata lain.</div>') + L.map(function (x, k) { return '<div data-k="' + k + '" role="option"' + (k === DD.i ? ' class="on"' : '') + '><span class="tt">' + esc(x.t) + (x.usul ? ' <b>(usulan)</b>' : '') + '</span>' + (x.j ? '<small>' + esc(x.j) + '</small>' : '') + '</div>'; }).join('');
+    var r = inp.getBoundingClientRect(), w = Math.max(r.width, 300), tinggi = Math.min(300, DD.el.scrollHeight + 4), bawah = window.innerHeight - r.bottom;
+    DD.el.style.width = Math.min(w, window.innerWidth - 16) + 'px'; DD.el.style.left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8)) + 'px';
+    DD.el.style.top = (bawah < tinggi + 8 && r.top > bawah ? Math.max(8, r.top - tinggi - 4) : r.bottom + 2) + 'px';
+    [].forEach.call(DD.el.querySelectorAll('[data-k]'), function (d) { d.onmousedown = function (e) { e.preventDefault(); var x = DD.L[Number(d.getAttribute('data-k'))]; if (x) pilih(no, {v: x.v, t: x.t}); }; });
+  }
+  function susulDd() { if (!DD) return; var inp = box && box.querySelector('input[data-cb="' + DD.no + '"]'); if (inp && !inp.hidden) bukaDd(DD.no, inp); else tutupDd(); }
+  if (typeof window !== 'undefined') { window.addEventListener('scroll', susulDd, true); window.addEventListener('resize', susulDd); }
+  function pasangCari() {
+    [].forEach.call(box.querySelectorAll('input[data-cb]'), function (inp) {
+      var no = inp.getAttribute('data-cb');
+      inp.onfocus = function () { if (DD) DD.i = 0; bukaDd(no, inp); };
+      inp.oninput = function () { if (DD) DD.i = 0; bukaDd(no, inp); };
+      inp.onblur = function () { setTimeout(function () { if (DD && DD.no === no && document.activeElement !== inp) tutupDd(); }, 120); };
+      inp.onkeydown = function (e) {
+        if (!DD || DD.no !== no) { if (e.key === 'ArrowDown') bukaDd(no, inp); return; }
+        if (e.key === 'ArrowDown') { e.preventDefault(); DD.i = Math.min(DD.L.length - 1, DD.i + 1); bukaDd(no, inp); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); DD.i = Math.max(0, DD.i - 1); bukaDd(no, inp); }
+        else if (e.key === 'Enter') { e.preventDefault(); var x = DD.L[DD.i]; if (x) pilih(no, {v: x.v, t: x.t}); }
+        else if (e.key === 'Escape') tutupDd();
+      };
+    });
+    [].forEach.call(box.querySelectorAll('button[data-ganti]'), function (b) { b.onclick = function () { ganti(b.getAttribute('data-ganti')); }; });
   }
   function info(t) { var e = box.querySelector('#briInfo'); if (e) e.textContent = t; }
   function unggahBb(file) {
@@ -160,10 +221,10 @@
   }
   function putus(btn) {
     var P = [], kosong = 0;
-    [].forEach.call(box.querySelectorAll('select[data-no]'), function (s) {
-      var no = s.getAttribute('data-no'), v = s.value; if (!v) { kosong++; return; }
-      var o = {no: no, tujuan: v};
-      if (v === 'ppbj') { var i = box.querySelector('input[data-ppbj="' + no + '"]'); o.ppbj = i ? i.value.trim() : ''; if (!o.ppbj) { kosong++; return; } }
+    Object.keys(S.saran).forEach(function (no) {
+      var p = S.pil[no]; if (!p) { kosong++; return; }
+      var o = {no: no, tujuan: p.v};
+      if (p.v === 'ppbj') { var i = box.querySelector('input[data-ppbj="' + no + '"]'); o.ppbj = i ? i.value.trim() : ''; if (!o.ppbj) { kosong++; return; } }
       P.push(o);
     });
     if (!P.length) { toast('Belum ada RI yang dipilih tujuannya.', true); return; }

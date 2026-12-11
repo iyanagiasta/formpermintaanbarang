@@ -19,6 +19,16 @@
     ["pic", "atasan", "staff", "manager"].forEach(function (k) { var m = /^(\d{2})\/(\d{2})\/\d{2}(\d{2})/.exec((d[k] && d[k].waktu) || ""); if (m && m[3] + m[2] + m[1] > akhir) { akhir = m[3] + m[2] + m[1]; cetak = m[1] + m[2] + m[3]; } });
     return "pgt" + cetak;
   }
+  // T212: nama file unduhan BPB Pengganti = "BPBP <nomor PPBJ> <nama proyek>" (tanpa .pdf)
+  function bagianPgt(d) {
+    var pp = String(d.ppbj || "").replace(/^\s*PPBJ\s*/i, "").trim(); if (pp === "-") pp = "";
+    var s = ["BPBP", pp, String(d.proyek || d.kerja || "").trim()].filter(Boolean).join(" ");
+    return asc(s).replace(/[\\\/:*?"<>|]+/g, "-").replace(/[^\x20-\x7E]/g, "").replace(/\s+/g, " ").slice(0, 120).replace(/[. -]+$/, "");
+  }
+  function namaPgt(docs) {
+    var L = docs.map(function (x) { return bagianPgt(x.d || x); }), sama = L.every(function (v) { return v === L[0]; });
+    return docs.length === 1 ? L[0] : (sama ? L[0] : "BPBP") + " (" + docs.length + " dokumen)";
+  }
   function hex(h) { var n = parseInt(h.replace("#", ""), 16); return W.PDFLib.rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); }
 
   /* Menggambar satu dokumen mengikuti desain lembar form (index.html / pengembalian.html + lembar.css + form-baru.css).
@@ -281,5 +291,5 @@
     if (!hal) return { bytes: null, halaman: 0, dilewati: lewat };
     return { bytes: await out.save(), halaman: hal, dilewati: lewat };
   }
-  W.BuktiPdf = { buatGabungan: buatGabungan, buatSatu: buatSatu, buatZip: buatZip, asc: asc, buatSuratJalan: buatSuratJalan };
+  W.BuktiPdf = { buatGabungan: buatGabungan, buatSatu: buatSatu, buatZip: buatZip, asc: asc, buatSuratJalan: buatSuratJalan, namaPgt: namaPgt };
 })(window);

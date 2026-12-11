@@ -119,6 +119,8 @@ var ARB=(function(){
     for(var i=0;i<list.length;i++){var src=await L.PDFDocument.load(list[i]),pg=await out.copyPages(src,src.getPageIndices());pg.forEach(function(p){out.addPage(p);});}
     return await out.save();
   }
+  /* T212: BPB Pengganti diberi nama BPBP + PPBJ + proyek; dokumen lain tetap memakai nomor dokumen */
+  function namaDok(d){return d.jenis==="Pengganti"?BuktiPdf.namaPgt([d]):String(d.doc).replace(/[\\\/:*?"<>|\s]+/g,"-");}
   async function unduh(btn,ids,mode){
     if(S.f.mode==="foto"){if(!window.BuktiPdf){toast0("Pembuat ZIP belum termuat. Periksa internet lalu muat ulang halaman.",true);return;}return unduhFoto(btn,ids);}   /* T195: foto saja */
     if(!window.PDFLib||!window.BuktiPdf){toast0("Pembuat PDF belum termuat. Periksa internet lalu muat ulang halaman.",true);return;}
@@ -137,12 +139,12 @@ var ARB=(function(){
       var satuT=async function(d){var h=await BuktiPdf.buatSuratJalan([d]);(h.dilewati||[]).forEach(function(x){lewat.push(x);});var b=h.bytes||null,f=FTT[d.key];if(f&&f.length){var fb=await fotoPdf(d,f,meta);if(fb)b=b?await gabungBytes([b,fb]):fb;}return b;};
       if(mode==="zip"){
         var files=[];
-        for(var j=0;j<docs.length;j++){btn.textContent="Membuat PDF "+(j+1)+"/"+docs.length+"...";files.push({name:String(docs[j].doc).replace(/[\\\/:*?"<>|\s]+/g,"-")+".pdf",bytes:await satu(docs[j])});}
+        for(var j=0;j<docs.length;j++){btn.textContent="Membuat PDF "+(j+1)+"/"+docs.length+"...";var nz=namaDok(docs[j]);if(files.some(function(f){return f.name===nz+".pdf";}))nz+=" "+String(docs[j].doc).split("/").pop();files.push({name:nz+".pdf",bytes:await satu(docs[j])});}
         for(var k=0;k<docsT.length;k++){btn.textContent="Membuat PDF surat jalan "+(k+1)+"/"+docsT.length+"...";var hb=await satuT(docsT[k]);if(hb)files.push({name:namaSatu(docsT[k])+".pdf",bytes:hb});}
         if(!files.length){toast0("Tidak ada halaman yang bisa dibuat. "+(lewat[0]||""),true);return;}
         simpan(BuktiPdf.buatZip(files),NB.buat("zip","Arsip Bukti",n+" dokumen"),"application/zip");
       }else if(mode==="satu"){
-        if(docs.length)simpan(await satu(docs[0]),String(docs[0].doc).replace(/[\\\/:*?"<>|\s]+/g,"-")+".pdf","application/pdf");
+        if(docs.length)simpan(await satu(docs[0]),namaDok(docs[0])+".pdf","application/pdf");
         else{var h1=await satuT(docsT[0]);if(!h1){toast0("Tidak ada halaman yang bisa dibuat. "+(lewat[0]||""),true);return;}simpan(h1,namaSatu(docsT[0])+".pdf","application/pdf");}
       }else{
         var parts=[];
@@ -152,6 +154,7 @@ var ARB=(function(){
         else if(docsT.length){var h2=await BuktiPdf.buatSuratJalan(docsT,function(i,n2){btn.textContent="Membuat surat jalan "+i+"/"+n2+"...";});(h2.dilewati||[]).forEach(function(x){lewat.push(x);});if(h2.bytes)parts.push(h2.bytes);}
         if(!parts.length){toast0("Tidak ada halaman yang bisa dibuat. "+(lewat[0]||""),true);return;}
         var byt=parts.length>1?await gabungBytes(parts):parts[0],nm=NB.buat("","Arsip Bukti",n+" dokumen");
+        if(!docsT.length&&docs.every(function(d){return d.jenis==="Pengganti";}))nm=BuktiPdf.namaPgt(docs);   /* T212 */
         if(!docs.length&&window.paNamaGabungan){nm=paNamaGabungan(docsT,stamp);if(/^Bukti Accurate - /.test(nm))nm=NB.buat("","Surat Jalan Penerimaan",docsT.length+" penerimaan");}
         simpan(byt,nm+".pdf","application/pdf");
       }

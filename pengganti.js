@@ -163,9 +163,9 @@
   }
   function contohPdf(item, btn) {
     if (!root.PDFLib || !root.BuktiPdf) { toast('Pembuat PDF belum termuat. Muat ulang halaman.', true); return; }
-    btn.disabled = true; var t0 = btn.textContent; btn.textContent = 'Membuat PDF...';
-    api({action: 'adminPgtContoh', item: item}).then(function (r) { if (!r.ok) throw new Error(r.msg || 'Gagal'); return root.BuktiPdf.buatGabungan(r.docs, r.sig || {}); })
-      .then(function (u) { unduh(u, 'Contoh BPB Pengganti ' + item.no.replace(/[\\\/]/g, '-') + '.pdf'); })
+    btn.disabled = true; var t0 = btn.textContent, nama = ''; btn.textContent = 'Membuat PDF...';
+    api({action: 'adminPgtContoh', item: item}).then(function (r) { if (!r.ok) throw new Error(r.msg || 'Gagal'); nama = root.BuktiPdf.namaPgt(r.docs); return root.BuktiPdf.buatGabungan(r.docs, r.sig || {}); })
+      .then(function (u) { unduh(u, 'Contoh ' + nama + '.pdf'); })
       .catch(function (e) { toast('PDF gagal: ' + (e && e.message ? e.message : e), true); }).then(function () { btn.disabled = false; btn.textContent = t0; });
   }
 
@@ -215,7 +215,7 @@
     btn.disabled = true; var t0 = btn.textContent; btn.textContent = 'Membuat PDF...';
     var docs = [], sig = {}, p = Promise.resolve();
     for (var i = 0; i < ids.length; i += 25) (function (sl) { p = p.then(function () { return api({action: 'adminPgtPdf', ids: sl}).then(function (r) { if (!r.ok) throw new Error(r.msg || 'Gagal'); docs = docs.concat(r.docs); Object.keys(r.sig || {}).forEach(function (k) { sig[k] = r.sig[k]; }); }); }); })(ids.slice(i, i + 25));
-    p.then(function () { return root.BuktiPdf.buatGabungan(docs, sig); }).then(function (u) { unduh(u, (docs.length === 1 ? 'BPB Pengganti ' + docs[0].doc.replace(/\//g, '-') : 'BPB Pengganti (' + docs.length + ' dokumen)') + '.pdf'); })
+    p.then(function () { return root.BuktiPdf.buatGabungan(docs, sig); }).then(function (u) { unduh(u, root.BuktiPdf.namaPgt(docs) + '.pdf'); })
       .catch(function (e) { toast('PDF gagal: ' + (e && e.message ? e.message : e), true); }).then(function () { btn.disabled = false; btn.textContent = t0; });
   }
 

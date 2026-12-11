@@ -22,6 +22,7 @@ var PX=(function(){
     D=r;var R=r.ringkas;
     w.innerHTML=tiles([[R.aktif,"Proyek mengikat stok"],[R.tinggi,"Prioritas Tinggi"],[R.terancam,"Proyek tidak kebagian stok penuh",R.terancam?"var(--red,#a82424)":""],[R.jalanDuluan,"Proyek sudah mengambil lebih dulu",R.jalanDuluan?"var(--warn-t,#6b4300)":""],[R.dokTertahan,"Dokumen tertahan di Accurate",R.dokTertahan?"var(--red,#a82424)":""],[R.tanpaRab,"Belum ada RAB"]])+
       (r.tanpaPpbj.length?'<div class="card"><b>Barang keluar tanpa No PPBJ</b> <span class="note" style="margin:0">belum diinput ke Accurate; lengkapi lewat Kotak Pengingat PPBJ</span>'+tab(["Departemen","Dokumen","Nilai","Menunggu paling lama"],r.tanpaPpbj.map(function(x){return '<tr><td><b>'+esc(x.dept)+'</b></td><td class="nm">'+x.dok+'</td><td class="nm">'+rp(x.nilai)+'</td><td class="nm">'+x.tertua+' hari</td></tr>';}),[1,2,3])+'<div class="bar noprint"><button class="gh" id="pxkp">Buka Daftar Kerja (Kotak Pengingat)</button></div></div>':"")+
+      (r.sinkronT?'<div class="note">Sinkron dokumen Accurate terakhir pukul '+new Date(r.sinkronT).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit"})+'.</div>':"")+
       '<div class="bar noprint" id="pxf"></div>';
     if($("pxkp"))$("pxkp").onclick=function(){(window.bukaTab||goTab)("kerja");};
     saring();isi();

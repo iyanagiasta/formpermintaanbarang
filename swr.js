@@ -62,7 +62,7 @@
   }
   W.api = function (b) {
     try {
-      var a = b && b.action;
+      var a = b && b.action, mulai = performance.now();
       if (!a || typeof a !== "string") return asli(b);
       if (!DAFTAR[a]) {
         if (!BACA.test(a) && !BACA_EKSTRA[a] && a !== "decide") { bersih(); var p = asli(b); try { p.then(bersih, bersih); } catch (e) { } return p; }
@@ -74,7 +74,10 @@
       if (c) {
         var umur = Date.now() - c.t, j; try { j = JSON.parse(c.d); } catch (e) { j = null; }
         if (j) {
-          if (umur >= SEGAR && Date.now() > tahanSampai) segarkanLatar(b, k, c.d);
+          if (umur >= SEGAR && Date.now() > tahanSampai) {   // T207: tandai untuk pengukur bahwa pengguna sudah melihat data
+            var lama0 = W.__latar; W.__latar = lama0 === -1 ? -1 : Math.round(performance.now() - mulai);
+            try { segarkanLatar(b, k, c.d); } finally { W.__latar = lama0; }
+          }
           if (W.SWR) W.SWR.terakhir = {aksi: a, umur: umur};
           return Promise.resolve(j);
         }

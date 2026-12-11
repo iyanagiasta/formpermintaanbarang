@@ -176,7 +176,8 @@
       var b = LATAR[i++], c = {}; for (var x in b) c[x] = b[x];
       if (W.SWR.ada && W.SWR.ada(c)) { setTimeout(lanjut, 200); return; }
       var t0 = Date.now();
-      Promise.resolve(W.api(c)).then(function (j) {
+      var p0; W.__latar = -1; try { p0 = W.api(c); } finally { W.__latar = null; }   // T207: ambil di belakang, tidak ditunggu pengguna
+      Promise.resolve(p0).then(function (j) {
         if (j && j.ok === false && /kode|PIN|akses/i.test(String(j.msg || ""))) return;
         setTimeout(lanjut, Math.min(8000, 1500 + (Date.now() - t0) / 2));
       }, function () { setTimeout(lanjut, 10000); });

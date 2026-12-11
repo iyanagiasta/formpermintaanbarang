@@ -13,6 +13,15 @@
     });
     if (cur) lines.push(cur); return lines.length ? lines : [""];
   }
+  // T209: "Dokumen pengganti, ditandatangani <tanggal pertama> - <tanggal terakhir>"
+  function catPengganti(d) {
+    var L = [];
+    ["pic", "atasan", "staff", "manager"].forEach(function (k) { var m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec((d[k] && d[k].waktu) || ""); if (m) L.push([m[3] + m[2] + m[1], m[0]]); });
+    L.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
+    if (!L.length) return "Dokumen pengganti";
+    var a = L[0][1], b = L[L.length - 1][1];
+    return "Dokumen pengganti, ditandatangani " + a + (b !== a ? " - " + b : "");
+  }
   function hex(h) { var n = parseInt(h.replace("#", ""), 16); return W.PDFLib.rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); }
 
   /* Menggambar satu dokumen mengikuti desain lembar form (index.html / pengembalian.html + lembar.css + form-baru.css).
@@ -25,14 +34,12 @@
     var page = null, K = 1, PH = 0, draw = false;
     // ---- data
     var ppbj = d.ppbj || "-", pic = (d.pic && d.pic.nama) || "";
-    var meta = ganti
-      ? [["Nama Pemohon (PIC)", d.by], ["Nama Departemen", d.dept], ["Nomor IA Accurate", d.noIa], ["Tanggal IA", tglId(d.tgl)], ["Nomor Dokumen", d.doc], ["Nomor PPBJ", ppbj]]
-      : pinj
+    var meta = pinj
       ? [["Nama Peminjam", d.by], ["Nama Departemen", d.dept], ["PIC (Penanggung Jawab)", pic], ["Tanggal", tglId(d.tgl)], ["Nomor Dokumen", d.doc], ["Rencana Kembali", tglId(d.tglKembali)]]
       : kembali
       ? [["Nama Pengembali", d.by], ["Nama Departemen", d.dept], ["PIC (Penanggung Jawab)", pic], ["Tanggal", tglId(d.tgl)], ["Nomor Dokumen", d.doc], ["Sisa dari Proyek (No PPBJ / nama proyek)", ppbj]]
       : [["Nama Pemohon", d.by], ["Nama Departemen", d.dept], ["PIC (User Peminta)", pic], ["Tanggal", tglId(d.tgl)], ["Nomor Dokumen", d.doc], ["Nomor PPBJ", ppbj]];
-    var judul = ganti ? "BPB PENGGANTI (REKONSTRUKSI DARI IA ACCURATE)" : pinj ? "BUKTI PEMINJAMAN BARANG" : kembali ? "BUKTI PENGEMBALIAN BARANG SISA PROYEK" : "BUKTI PENGAMBILAN BARANG";
+    var judul = pinj ? "BUKTI PEMINJAMAN BARANG" : kembali ? "BUKTI PENGEMBALIAN BARANG SISA PROYEK" : "BUKTI PENGAMBILAN BARANG";
     var cols = pinj ? [8, 22, 0, 14, 16, 13, 13, 13] : kembali ? [9, 26, 0, 16, 15, 17] : [9, 30, 0, 20, 17];
     var hd = pinj ? ["No", "Kode Barang", "Nama Barang", "Satuan", "Dipinjam", "Baik", "Rusak", "Hilang"] : kembali ? ["No", "Kode Barang", "Nama Barang", "Satuan", "Jumlah", "Diterima"] : ["No", "Kode Barang", "Nama Barang", "Satuan", "Jumlah"];
     cols[2] = CW - cols.reduce(function (a, b) { return a + b; }, 0);
@@ -133,7 +140,7 @@
         ls.forEach(function (z, j) { T(z, X0 + .6, y + .8 + 1.95 + j * 3.9 + .36 * 8.5 / MM, 8.5, F, INK); });
         G(X0, y + h - .15, X0 + CW, y + h - .15, .3, RULE); y += h;
       }
-      kotakTeks(ganti ? "Keterangan" : pinj ? "Keperluan Peminjaman" : kembali ? "Keterangan (sisa proyek apa, kondisi barang)" : "Alasan Permintaan", [(d.alasan || "") + (pinj && d.ppbj ? " (No PPBJ: " + d.ppbj + ")" : "")]);
+      kotakTeks(pinj ? "Keperluan Peminjaman" : kembali ? "Keterangan (sisa proyek apa, kondisi barang)" : "Alasan Permintaan", [(d.alasan || "") + (pinj && d.ppbj ? " (No PPBJ: " + d.ppbj + ")" : "")]);
       if (pinj && (d.kembali || []).length) {   // T188: riwayat pengembalian
         var rl = (d.kembali || []).map(function (ev) {
           if (ev.tolak) return (ev.w || "") + ": ajuan pengembalian" + (ev.pic ? " oleh PIC " + ev.pic : "") + " ditolak Gudang (" + (ev.oleh || "-") + "): " + (ev.ket || "-") + ".";
@@ -154,8 +161,9 @@
         R(x, sy, bw, 4.9 + 11 + 8.5 + .5, null, RULE, .25);
         R(x, sy, bw, 4.9, BLUE, RULE, .25);
         T(r[0].toUpperCase(), x, mid(sy, 4.9, 6.6), 6.6, FB, rgb(1, 1, 1), { sp: .45, al: "c", w: bw });
-        var cap = ada ? ((tolak ? (ganti ? "Ditolak digital " : "Ditolak via email ") : (ganti ? "Disetujui digital " : a.otomatis ? "Disetujui " : "Disetujui via email ")) + a.waktu) : (i === 0 && d.kirim && !ganti ? "Diajukan via form " + d.kirim : "");
         var im = imgs[r[1]];
+        // T209: BPB pengganti tanpa tanggal per kolom; tanggal tanda tangan ditulis sekali di baris kecil bawah
+        var cap = ada ? (ganti ? (tolak ? "Ditolak " + a.waktu : (im ? "" : "Disetujui")) : (tolak ? "Ditolak via email " : a.otomatis ? "Disetujui " : "Disetujui via email ") + a.waktu) : (i === 0 && d.kirim && !ganti ? "Diajukan via form " + d.kirim : "");
         if (draw && im) { var sc = Math.min((bw * .88) / (im.width / MM * 1), 8 / (im.height / MM * 1)); sc = Math.min(bw * .88 * MM / im.width, 8 * MM / im.height);
           page.drawImage(im, { x: (x + (bw - im.width * sc / MM) / 2) * MM * K, y: Y(sy + 4.9 + .6 + im.height * sc / MM), width: im.width * sc * K, height: im.height * sc * K }); }
         if (cap) T(cap, x, sy + 4.9 + 11 - .5 - .2, 5, F, ST, { al: "c", w: bw });
@@ -190,7 +198,7 @@
     page = doc.addPage([pw * MM, ph * MM]); PH = ph * MM; draw = true;
     layout(); tanda(sy); if (kev.length) tandaK(sy);
     var by = sy + m1.signH + 1.2;
-    if (ganti) T("Dokumen pengganti (dibuat ulang " + (d.dibuat || "") + "). Tanggal tanda tangan = tanggal persetujuan digital, bukan tanggal IA.", X0, by + 2, 6.5, F, hex("#17588f"));
+    if (ganti) T(catPengganti(d), X0, by + 2, 5, F, hex("#9aa5ae"));
     if (pinj && d.serah && d.serah.nama) T("Barang diserahkan gudang oleh " + d.serah.nama + (d.serah.waktu ? " pada " + d.serah.waktu : "") + ". Stok gudang tidak berkurang karena barang hanya dipinjam sementara.", X0, by + 2, 7, F, hex("#17588f"));
     if (kembali && d.terima && d.terima.nama) T("Barang diterima gudang oleh " + d.terima.nama + (d.terima.waktu ? " pada " + d.terima.waktu : "") + ".", X0, by + 2, 7, F, hex("#17588f"));
     if (d.status === "Ditolak") {

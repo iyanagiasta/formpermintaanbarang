@@ -28,7 +28,7 @@
   PG.mount = function (box, api0, toast0) { el = box; api = api0; toast = toast0; gaya(); gambar(); };
   function gambar() {
     el.innerHTML = '<div class="card"><h3 style="margin:0">BPB Pengganti untuk IA lama</h3>' +
-      '<div class="note">Untuk IA Accurate <b>sebelum sistem digital dipakai</b> yang berkas BPB manualnya tidak lengkap. Dokumen dibuat ulang dari barang di IA (baris jasa, galian, boringan, instalasi, ongkos kirim, perbaikan, dan sejenisnya tidak dicantumkan), diberi label <b>BPB Pengganti</b>, lalu ditandatangani digital <b>sekarang</b> lewat tautan (PIC &rarr; Atasan &rarr; Staff Gudang &rarr; Manager Gudang). Tanggal tanda tangan = hari persetujuan, bukan tanggal IA. Yang selesai masuk Arsip Bukti.</div>' +
+      '<div class="note">Untuk IA Accurate <b>sebelum sistem digital dipakai</b> yang berkas BPB manualnya tidak lengkap. Dokumen dibuat ulang dari barang di IA (baris jasa, galian, boringan, instalasi, ongkos kirim, perbaikan, dan sejenisnya tidak dicantumkan), dicetak seperti bon biasa dengan tulisan kecil <b>Dokumen pengganti</b>, lalu ditandatangani digital <b>sekarang</b> lewat tautan (PIC &rarr; Atasan &rarr; Staff Gudang &rarr; Manager Gudang). Kolom Tanggal = tanggal IA; tanggal tanda tangan yang sebenarnya tertulis di baris kecil bawah. Yang selesai masuk Arsip Bukti.</div>' +
       '<div class="pgt-tabs" role="group" aria-label="Bagian">' + [['calon', 'Calon IA lama'], ['daftar', 'Daftar BPB Pengganti'], ['tautan', 'Tautan tanda tangan'], ['ba', 'Berita acara']].map(function (t) { return '<button data-pt="' + t[0] + '" aria-pressed="' + (S.tab === t[0]) + '">' + t[1] + '</button>'; }).join('') + '</div><div id="pgtIsi"></div></div>';
     el.querySelectorAll('[data-pt]').forEach(function (b) { b.onclick = function () { S.tab = b.getAttribute('data-pt'); gambar(); }; });
     var box = el.querySelector('#pgtIsi');
@@ -115,7 +115,12 @@
     box.querySelector('#pgNone').onclick = function () { S.pil = {}; gambarCalon(box); };
     var byNo = {}; r.rows.forEach(function (x) { byNo[x.no] = x; });
     box.querySelectorAll('[data-pp]').forEach(function (c) { c.onchange = function () { var n = c.getAttribute('data-pp'); if (c.checked) S.pil[n] = 1; else delete S.pil[n]; var b = box.querySelector('#pgBuat'); b.textContent = 'Tinjau dan buat (' + Object.keys(S.pil).length + ')'; b.disabled = !Object.keys(S.pil).length; }; });
-    box.querySelectorAll('[data-pd]').forEach(function (s) { s.onchange = function () { var x = byNo[s.getAttribute('data-pd')]; x._dept = s.value; var p = r.pic[x._dept] || []; x._pic = p.length === 1 ? p[0] : ''; gambarCalon(box); }; });
+    box.querySelectorAll('[data-pd]').forEach(function (s) { s.onchange = function () { var x = byNo[s.getAttribute('data-pd')]; x._dept = s.value; var p = r.pic[x._dept] || []; x._pic = p.length === 1 ? p[0] : '';
+      // T209: hanya baris ini yang diperbarui supaya layar tidak berpindah
+      var pc = s.closest('tr').querySelector('select[data-pc]');
+      pc.innerHTML = '<option value="">- pilih -</option>' + p.map(function (n) { return '<option' + (x._pic === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
+      box.querySelector('#pgAll').textContent = 'Pilih yang lengkap (' + L.filter(function (y) { return y._dept && y._pic; }).length + ')';
+    }; });
     box.querySelectorAll('[data-pc]').forEach(function (s) { s.onchange = function () { byNo[s.getAttribute('data-pc')]._pic = s.value; }; });
     box.querySelector('#pgBuat').onclick = function () {
       var items = Object.keys(S.pil).map(function (n) { var x = byNo[n]; return {no: n, dept: x._dept, pic: x._pic}; });

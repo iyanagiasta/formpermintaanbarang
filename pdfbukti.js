@@ -13,14 +13,11 @@
     });
     if (cur) lines.push(cur); return lines.length ? lines : [""];
   }
-  // T209: "Dokumen pengganti, ditandatangani <tanggal pertama> - <tanggal terakhir>"
+  // T211: "pgt" + tanggal tanda tangan terakhir (hhbbtt), mis. pgt141226
   function catPengganti(d) {
-    var L = [];
-    ["pic", "atasan", "staff", "manager"].forEach(function (k) { var m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec((d[k] && d[k].waktu) || ""); if (m) L.push([m[3] + m[2] + m[1], m[0]]); });
-    L.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0; });
-    if (!L.length) return "Dokumen pengganti";
-    var a = L[0][1], b = L[L.length - 1][1];
-    return "Dokumen pengganti, ditandatangani " + a + (b !== a ? " - " + b : "");
+    var akhir = "", cetak = "";
+    ["pic", "atasan", "staff", "manager"].forEach(function (k) { var m = /^(\d{2})\/(\d{2})\/\d{2}(\d{2})/.exec((d[k] && d[k].waktu) || ""); if (m && m[3] + m[2] + m[1] > akhir) { akhir = m[3] + m[2] + m[1]; cetak = m[1] + m[2] + m[3]; } });
+    return "pgt" + cetak;
   }
   function hex(h) { var n = parseInt(h.replace("#", ""), 16); return W.PDFLib.rgb(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255); }
 

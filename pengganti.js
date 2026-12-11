@@ -121,7 +121,7 @@
       pc.innerHTML = '<option value="">- pilih -</option>' + p.map(function (n) { return '<option' + (x._pic === n ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('');
       box.querySelector('#pgAll').textContent = 'Pilih yang lengkap (' + L.filter(function (y) { return y._dept && y._pic; }).length + ')';
     }; });
-    box.querySelectorAll('[data-pc]').forEach(function (s) { s.onchange = function () { byNo[s.getAttribute('data-pc')]._pic = s.value; }; });
+    box.querySelectorAll('[data-pc]').forEach(function (s) { s.onchange = function () { byNo[s.getAttribute('data-pc')]._pic = s.value; box.querySelector('#pgAll').textContent = 'Pilih yang lengkap (' + L.filter(function (y) { return y._dept && y._pic; }).length + ')'; }; });
     box.querySelector('#pgBuat').onclick = function () {
       var items = Object.keys(S.pil).map(function (n) { var x = byNo[n]; return {no: n, dept: x._dept, pic: x._pic}; });
       var kurang = items.filter(function (x) { return !x.dept || !x.pic; }); if (kurang.length) { toast(kurang.length + ' IA terpilih belum lengkap departemen/PIC-nya.', true); return; }

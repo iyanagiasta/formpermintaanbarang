@@ -32,7 +32,7 @@
   Lembar.prototype.kolom = function (c, w) { this.lebar[c] = w; return this; };
   Lembar.prototype.baris = function (r, h) { this.tinggi[r] = h; return this; };
   Lembar.prototype.pilihan = function (sqref, rumus) { this.dv.push([sqref, rumus]); return this; };
-  Lembar.prototype.gambar = function (bytes, r, c, w, h) { this.gbr.push({b: bytes, r: r, c: c, w: w, h: h}); return this; };
+  Lembar.prototype.gambar = function (bytes, r, c, w, h, dx) { this.gbr.push({b: bytes, r: r, c: c, w: w, h: h, dx: dx || 0}); return this; };
   Lembar.prototype.tautan = function (r, c, lokasi) { this.link.push([ref(r, c), lokasi]); return this; };
   Lembar.prototype.atur = function (o) { this.cetak = o; return this; };
   Lembar.prototype.pindah = function (r) { this.pecah.push(r); return this; };
@@ -88,9 +88,10 @@
       if (drw) {
         nDrw++; var anc = '', dr = [];
         s.gbr.forEach(function (g, j) {
-          nImg++; z.file('xl/media/image' + nImg + '.jpeg', g.b);
-          dr.push('<Relationship Id="rId' + (j + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image' + nImg + '.jpeg"/>');
-          anc += '<xdr:oneCellAnchor><xdr:from><xdr:col>' + (g.c - 1) + '</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>' + (g.r - 1) + '</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="' + emu(g.w) + '" cy="' + emu(g.h) + '"/>' +
+          var ext = g.b && g.b[0] === 0x89 && g.b[1] === 0x50 ? 'png' : 'jpeg';
+          nImg++; z.file('xl/media/image' + nImg + '.' + ext, g.b);
+          dr.push('<Relationship Id="rId' + (j + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image' + nImg + '.' + ext + '"/>');
+          anc += '<xdr:oneCellAnchor><xdr:from><xdr:col>' + (g.c - 1) + '</xdr:col><xdr:colOff>' + emu(g.dx) + '</xdr:colOff><xdr:row>' + (g.r - 1) + '</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="' + emu(g.w) + '" cy="' + emu(g.h) + '"/>' +
             '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="' + (j + 2) + '" name="Gambar ' + (j + 1) + '"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId' + (j + 1) + '"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>' +
             '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + emu(g.w) + '" cy="' + emu(g.h) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>';
         });
@@ -102,7 +103,7 @@
     });
     var nS = b.sh.length;
     rels.push('<Relationship Id="rId' + (nS + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>');
-    z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/>' +
+    z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/>' +
       '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + ct.join('') +
       '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>');
     z.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>');

@@ -122,8 +122,23 @@
   function F(o) { return Object.assign({name: 'Arial', sz: 10}, o || {}); }
   function bd(l, r, t, b) { return {l: !!l, r: !!r, t: !!t, b: !!b}; }
   /** list = data BAST dari adminBastRinci; ia = peta IA. Hasil: Buku XT. */
-  BA.excel = function (list, ia, logo, komp) {
-    var wb = root.XT.buku(), lg = logo ? b64ke(logo) : null;
+  /* T208: tanda tangan Gudang. Hanya dibubuhkan bila nama di kolom Gudang = Rosyihani. */
+  function namaTtd(tt) { return /rosyihani/i.test(String((tt || {}).gudang || '')); }
+  function ttdUrai(d) { var m = /^data:image\/(png|jpe?g);base64,(.+)$/i.exec(String(d || '')); return m ? {png: m[1].toLowerCase() === 'png', b: b64ke(m[2])} : null; }
+  function ukuranGambar(u) {
+    if (u[0] === 0x89) return {w: u[16] * 16777216 + u[17] * 65536 + u[18] * 256 + u[19], h: u[20] * 16777216 + u[21] * 65536 + u[22] * 256 + u[23]};
+    var i = 2;
+    while (i + 9 < u.length) {
+      if (u[i] !== 0xFF) { i++; continue; }
+      var m = u[i + 1];
+      if (m >= 0xC0 && m <= 0xCF && m !== 0xC4 && m !== 0xC8 && m !== 0xCC) return {h: u[i + 5] * 256 + u[i + 6], w: u[i + 7] * 256 + u[i + 8]};
+      if (m === 0xFF) i += 1; else if (m === 0x01 || (m >= 0xD0 && m <= 0xD8)) i += 2; else i += 2 + u[i + 2] * 256 + u[i + 3];
+    }
+    return {w: 3, h: 2};
+  }
+  function muatPas(w, h, mw, mh) { var k = Math.min(mw / (w || 1), mh / (h || 1)); return {w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k))}; }
+  BA.excel = function (list, ia, logo, komp, ttdData) {
+    var wb = root.XT.buku(), lg = logo ? b64ke(logo) : null, tdt = ttdUrai(ttdData);
     var D = wb.sheet('Daftar BAST', {}), B = wb.sheet('Bantu', {sembunyi: true});
     LOKASI.forEach(function (x, i) { B.set(i + 1, 1, x); }); AKUN.forEach(function (x, i) { B.set(i + 1, 2, x); });
     KATEGORI.forEach(function (k, i) { B.set(i + 1, 3, k[0]); B.set(i + 1, 4, k[1]); });
@@ -203,6 +218,7 @@
         var lb = TTD.filter(function (t) { return t[0] === x[2]; })[0][1];
         s.set(r, x[0], lb, {font: F({b: true}), al: {h: 'center'}}); s.set(r + 1, x[0], tt[x[2]] || '', {font: F(), al: {h: 'center'}});
       });
+      if (tdt && namaTtd(tt)) { var um = ukuranGambar(tdt.b), uk = muatPas(um.w, um.h, 100, 58); s.gambar(tdt.b, r - Math.max(1, Math.ceil(uk.h / 20)), 6, uk.w, uk.h, Math.max(0, Math.round(146 - uk.w / 2))); }   // T208: di ruang tanda tangan, di atas kolom Gudang
       var akhir = r + 2; s.pindah(akhir);
       // lampiran: daftar penyesuaian persediaan
       r = akhir + 2;
@@ -253,8 +269,8 @@
 
   /* ================= 3. PDF (pdf-lib) ================= */
   function aman(t) { return String(t == null ? '' : t).replace(/[–—]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/…/g, '...').replace(/[^\x20-\x7E\xA0-\xFF]/g, '?'); }
-  BA.pdf = function (list, ia, PDFLib, logo) {
-    var L = PDFLib, doc, f, fb, fi, img, W = 595.28, H = 841.89, M = 36, CW = W - 2 * M, page, y;
+  BA.pdf = function (list, ia, PDFLib, logo, ttdData) {
+    var L = PDFLib, doc, f, fb, fi, img, imgTtd, tdt = ttdUrai(ttdData), W = 595.28, H = 841.89, M = 36, CW = W - 2 * M, page, y;
     function baru() { page = doc.addPage([W, H]); y = H - M; }
     function tw(t, font, sz) { return font.widthOfTextAtSize(aman(t), sz); }
     function teks(t, x, yy, font, sz, opt) { t = aman(t); opt = opt || {}; var w = font.widthOfTextAtSize(t, sz), xx = opt.h === 'center' ? x + ((opt.w || 0) - w) / 2 : opt.h === 'right' ? x + (opt.w || 0) - w : x; page.drawText(t, {x: xx, y: yy, size: sz, font: font}); }
@@ -264,9 +280,10 @@
     function cek(x, yy) { page.drawLine({start: {x: x + 2, y: yy + 4}, end: {x: x + 4.5, y: yy + 1.5}, thickness: 1.1, color: L.rgb(0, 0, 0)}); page.drawLine({start: {x: x + 4.5, y: yy + 1.5}, end: {x: x + 9, y: yy + 8}, thickness: 1.1, color: L.rgb(0, 0, 0)}); }
     function rp(n) { return rpTeks(n); }
     return L.PDFDocument.create().then(function (d) {
-      doc = d; return Promise.all([doc.embedFont(L.StandardFonts.Helvetica), doc.embedFont(L.StandardFonts.HelveticaBold), doc.embedFont(L.StandardFonts.HelveticaOblique), logo ? doc.embedJpg(b64ke(logo)) : null]);
+      doc = d; return Promise.all([doc.embedFont(L.StandardFonts.Helvetica), doc.embedFont(L.StandardFonts.HelveticaBold), doc.embedFont(L.StandardFonts.HelveticaOblique), logo ? doc.embedJpg(b64ke(logo)) : null,
+        tdt ? (tdt.png ? doc.embedPng(tdt.b) : doc.embedJpg(tdt.b)).catch(function () { return null; }) : null]);
     }).then(function (a) {
-      f = a[0]; fb = a[1]; fi = a[2]; img = a[3];
+      f = a[0]; fb = a[1]; fi = a[2]; img = a[3]; imgTtd = a[4];
       // kolom tabel (proporsi dari template)
       var cw = [4.5, 50.6, 15.5, 30.9, 18.2], tot0 = cw.reduce(function (p, c) { return p + c; }, 0), X = [M], k;
       for (k = 0; k < cw.length; k++) X.push(X[k] + cw[k] / tot0 * CW);
@@ -317,6 +334,7 @@
         bungkus('Demikian Berita Acara Serah Terima Pekerjaan ini dibuat dan ditanda tangani di Serang pada tanggal tersebut diatas oleh kedua belah pihak, diperiksa dan diketahui oleh atasan langsung, untuk dapat dipergunakan sebagai mana mestinya.', f, 9, CW).forEach(function (l) { teks(l, M, y, f, 9); y -= 11; });
         y -= 4; teks('Dibuat oleh,', M, y, f, 9, {h: 'center', w: CW * 0.68}); teks('Diterima Oleh,', M + CW * 0.68, y, f, 9, {h: 'center', w: CW * 0.32}); y -= 62;
         var pos = [[0, 0.17], [0.17, 0.17], [0.34, 0.17], [0.51, 0.17], [0.68, 0.32]];
+        if (imgTtd && namaTtd(tt)) { var uk = muatPas(imgTtd.width, imgTtd.height, 80, 46); page.drawImage(imgTtd, {x: M + CW * (pos[3][0] + pos[3][1] / 2) - uk.w / 2, y: y + 11, width: uk.w, height: uk.h}); }   // T208
         TTD.forEach(function (t, i) { teks(t[1], M + CW * pos[i][0], y, fb, 9, {h: 'center', w: CW * pos[i][1]}); teks(tt[t[0]] || '', M + CW * pos[i][0], y - 12, f, 9, {h: 'center', w: CW * pos[i][1]}); });
         // lampiran
         var iaB = iaPlus(ia, baris), iaL = baris.filter(function (x) { return (x.jenis === 'IA' || x.jenis === 'PK') && iaB[x.no]; });
@@ -531,7 +549,7 @@
   BA.pdfLengkap = function (b, ia, info) {
     var L = root.PDFLib, parts = [], lamp = info.lamp || [], urutIa = {}, catatan = [];
     (b.data.baris || []).forEach(function (x, i) { if (x.jenis === 'IA') urutIa[x.no] = i; });
-    return BA.pdf([b], ia, L, root.BAST_LOGO).then(function (u) {
+    return BA.pdf([b], ia, L, root.BAST_LOGO, info.ttd).then(function (u) {
       parts.push({bytes: u, mime: 'application/pdf', nama: 'BAST'});
       return info.komp && b.data.kompPdf !== false ? BA.pdfKomparasi(b, info.komp, L).then(function (u2) { parts.push({bytes: u2, mime: 'application/pdf', nama: 'Komparasi'}); }) : null;
     }).then(function () {
@@ -577,14 +595,24 @@
   function namaFile(b, ext) { return ('BAST ' + String(b.nomor || '').replace(/[\\\/:*?"<>|]/g, '-') + ' - ' + String(b.nama || '').replace(/[\\\/:*?"<>|]/g, '-')).slice(0, 110) + '.' + ext; }
   function muatJSZip() { if (root.JSZip) return Promise.resolve(root.JSZip); return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'; s.onload = function () { ok(root.JSZip); }; s.onerror = function () { no(new Error('JSZip gagal dimuat. Periksa internet.')); }; document.head.appendChild(s); }); }
   function muatPdfLib() { if (root.PDFLib) return Promise.resolve(root.PDFLib); return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js'; s.onload = function () { ok(root.PDFLib); }; s.onerror = function () { no(new Error('pdf-lib gagal dimuat. Periksa internet.')); }; document.head.appendChild(s); }); }
+  /** Gambar tanda tangan Gudang dari server (khusus admin). {d: dataURL | '', c: catatan bila tidak bisa dibubuhkan}. */
+  function ambilTtd() {
+    if (S.tanpaTtd) return Promise.resolve({d: '', c: ''});
+    if (S.ttd) return Promise.resolve({d: S.ttd, c: ''});
+    var gagal = function (a) { return {d: '', c: ' Tanda tangan Gudang tidak dibubuhkan: ' + a}; };
+    return api({action: 'adminBastTtd'}).then(function (r) { if (r.ok && r.ttd) { S.ttd = r.ttd; return {d: r.ttd, c: ''}; } return gagal(r.why || r.msg || 'tidak tersedia'); }).catch(function () { return gagal('gagal dimuat.'); });
+  }
+  function centangTtd() { return '<label class="bst-ttdp"><input type="checkbox" data-ttdpakai' + (S.tanpaTtd ? '' : ' checked') + '> Bubuhkan TTD Gudang</label>'; }
+  function pasangTtd() { var c = el.querySelector('[data-ttdpakai]'); if (c) c.onchange = function () { S.tanpaTtd = !this.checked; }; }
   BA.unduhExcel = function (ids, satu) {
     return api({action: 'adminBastRinci', ids: ids}).then(function (r) {
       if (!r.ok) { toast(r.msg || 'Gagal.', true); return; }
       var list = r.bast.sort(function (a, b) { return a.noUrut - b.noUrut; });
       if (satu && S.ed && list.length === 1 && list[0].id === S.ed.id) list = [S.ed];
-      return api({action: 'adminBastKomparasi', ids: ids}).catch(function () { return {}; }).then(function (kr) { return muatJSZip().then(function (Z) { return BA.excel(list, r.ia, root.BAST_LOGO, kr && kr.ok && kr.adaData ? kr.k : null).simpan(Z); }); }).then(function (u) {
+      var tdt = {d: '', c: ''};
+      return ambilTtd().then(function (t) { tdt = t; return api({action: 'adminBastKomparasi', ids: ids}).catch(function () { return {}; }); }).then(function (kr) { return muatJSZip().then(function (Z) { return BA.excel(list, r.ia, root.BAST_LOGO, kr && kr.ok && kr.adaData ? kr.k : null, tdt.d).simpan(Z); }); }).then(function (u) {
         unduh(u, list.length === 1 ? namaFile(list[0], 'xlsx') : 'BAST ' + list[0].nomor.slice(0, 3) + '-' + list[list.length - 1].nomor.slice(0, 3) + ' (' + list.length + ' BAST).xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-        toast('Excel ' + list.length + ' BAST diunduh.');
+        toast('Excel ' + list.length + ' BAST diunduh.' + tdt.c, !!tdt.c);
       });
     }).catch(function (e) { toast('Excel gagal dibuat: ' + (e && e.message ? e.message : e), true); });
   };
@@ -593,9 +621,10 @@
       if (!r.ok) { toast(r.msg || 'Gagal.', true); return; }
       var list = r.bast.sort(function (a, b) { return a.noUrut - b.noUrut; });
       if (satu && S.ed && list.length === 1 && list[0].id === S.ed.id) list = [S.ed];
-      return muatPdfLib().then(function (L) { return BA.pdf(list, r.ia, L, root.BAST_LOGO); }).then(function (u) {
+      var tdt = {d: '', c: ''};
+      return ambilTtd().then(function (t) { tdt = t; return muatPdfLib(); }).then(function (L) { return BA.pdf(list, r.ia, L, root.BAST_LOGO, tdt.d); }).then(function (u) {
         unduh(u, list.length === 1 ? namaFile(list[0], 'pdf') : 'BAST ' + list[0].nomor.slice(0, 3) + '-' + list[list.length - 1].nomor.slice(0, 3) + ' (' + list.length + ' BAST).pdf', 'application/pdf');
-        toast('PDF ' + list.length + ' BAST diunduh.');
+        toast('PDF ' + list.length + ' BAST diunduh.' + tdt.c, !!tdt.c);
       });
     }).catch(function (e) { toast('PDF gagal dibuat: ' + (e && e.message ? e.message : e), true); });
   };
@@ -606,11 +635,12 @@
       '.bst-ed{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}.bst-ed label{display:flex;flex-direction:column;font-size:12px;gap:2px}.bst-ed label.lebar{grid-column:1/-1}.bst-ed input,.bst-ed select,.bst-ed textarea{width:100%;box-sizing:border-box}' +
       '.bst-tb{width:100%;border-collapse:collapse;font-size:13px}.bst-tb td,.bst-tb th{border-bottom:1px solid var(--line,#dde);padding:4px;vertical-align:top}.bst-tb input,.bst-tb select{width:100%;box-sizing:border-box;min-width:70px}' +
       '.bst-aju{display:inline-block;font-size:11px;padding:2px 7px;border-radius:9px;background:rgba(30,140,70,.16);color:#14632f;font-weight:600;white-space:nowrap}.bst-ajub{white-space:nowrap}.bst-warn{background:rgba(214,137,16,.15);border-left:4px solid #d68910;padding:8px 10px;border-radius:6px;margin:6px 0}' +
+      '.bst-ttdp{display:inline-flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap}.bst-ttdp input,.bst-alih input{width:auto!important;margin:0;flex:none}.bst-alih{display:flex;gap:8px;align-items:flex-start;border-bottom:1px solid var(--line,#dde);padding:6px 0;font-size:13px}' +
       '.bst-ub{background:rgba(214,137,16,.15);border-left:3px solid #d68910}.bst-tag{display:inline-block;font-size:11px;padding:1px 6px;border-radius:9px;background:rgba(214,137,16,.18);margin:1px}.bst-wrap{overflow-x:auto}.bst-ia{border:1px solid var(--line,#ccd);border-radius:8px;padding:6px;margin-top:6px;max-height:260px;overflow:auto}' +
       '@media (max-width:700px){.bst-tb{min-width:0!important;width:100%!important;max-width:100%}.bst-tb,.bst-tb tbody,.bst-tb tfoot,.bst-tb tr,.bst-tb td{display:block;width:100%;box-sizing:border-box}.bst-tb thead{display:none}.bst-tb tr{border:1px solid var(--line,#ccd);border-radius:8px;margin:6px 0;padding:4px}.bst-tb td{border:0}.bst-tb tfoot td{text-align:left!important}}';
     document.head.appendChild(st);
   }
-  BA.mount = function (box, api0, toast0) { el = box; api = api0; toast = toast0; gaya(); S.ed = null; muatDaftar(); };
+  BA.mount = function (box, api0, toast0) { el = box; api = api0; toast = toast0; gaya(); S.ed = null; S.ttd = ''; muatDaftar(); };
   function muatDaftar() {
     el.innerHTML = '<div class="card"><b>BAST</b><div class="note">Memuat...</div></div>';
     api({action: 'adminBastList'}).then(function (r) { if (!r.ok) { el.innerHTML = '<div class="card">' + esc(r.msg || 'Gagal memuat.') + '</div>'; return; } S.rows = r.rows || []; S.st = r; gambarDaftar(); });
@@ -624,13 +654,14 @@
       '<input type="file" id="bstFP" accept=".pdf,application/pdf" hidden><button id="bstUpP">Unggah laporan PPBJ (Item Requisition)</button>' +
       (st.belum - (st.nTanpaPpbj || 0) > 0 ? '<button class="sv" id="bstDraf">Buat / lengkapi BAST otomatis (' + (st.belum - (st.nTanpaPpbj || 0)) + ' IA)</button>' : '') +
       '<button id="bstGabung">Gabungkan BAST ganda (1 PPBJ 1 BAST)</button>' +
+      '<button id="bstAlih">Cek IA salah tempat</button>' +
       (st.awal ? '<button id="bstAwal">Masukkan data awal BAST 031-' + (30 + (st.nAwal || 0)) + '</button>' : '') +
       '<button id="bstBaru">BAST baru (manual)</button></div><div class="note" id="bstInfo"></div>' +
       (st.nTanpaPpbj ? '<details style="margin-top:8px"><summary><b>Perlu ditentukan PPBJ-nya (' + st.nTanpaPpbj + ' IA)</b></summary><div class="note">IA keluar ini tidak memuat nomor PPBJ, jadi tidak dibuatkan BAST otomatis. Tambahkan ke BAST yang benar lewat tombol "+ Tambah IA" di dalam BAST, atau isi PPBJ-nya di tab Accurate lalu klik Buat / lengkapi BAST.</div><div class="bst-wrap"><table class="bst-tb"><thead><tr><th>No IA</th><th>Tanggal</th><th>Keterangan</th><th class="nm">Nilai</th></tr></thead><tbody>' + (st.tanpaPpbj || []).map(function (x) { return '<tr><td data-l="No IA"><b>' + esc(x.no) + '</b></td><td data-l="Tanggal">' + esc(dmy(x.tgl)) + '</td><td data-l="Keterangan">' + esc(x.ket) + '</td><td class="nm" data-l="Nilai">' + esc(rpTeks(x.nilai)) + '</td></tr>'; }).join('') + '</tbody></table></div></details>' : '') + '</div>';
     h += '<div id="bstRi"></div>';
     h += '<div class="card"><div class="fr" style="gap:6px;flex-wrap:wrap"><input id="bstQ" placeholder="Saring nomor, PPBJ, pekerjaan, proyek" value="' + esc(S.q) + '" style="min-width:220px;flex:1">' +
       '<select id="bstFl"><option value="">Semua</option><option value="belum"' + (S.f === 'belum' ? ' selected' : '') + '>Belum diajukan</option><option value="aju"' + (S.f === 'aju' ? ' selected' : '') + '>Sudah diajukan</option><option value="tambah"' + (S.f === 'tambah' ? ' selected' : '') + '>Ada tambahan setelah diajukan</option><option value="cek"' + (S.f === 'cek' ? ' selected' : '') + '>Perlu dicek</option><option value="ubah"' + (S.f === 'ubah' ? ' selected' : '') + '>Nilai IA berubah</option></select>' +
-      '<button id="bstXl">Unduh Excel terpilih</button><button id="bstPd">Unduh PDF terpilih</button><button id="bstPdL">Unduh PDF lengkap + lampiran</button></div>' +
+      '<button id="bstXl">Unduh Excel terpilih</button><button id="bstPd">Unduh PDF terpilih</button><button id="bstPdL">Unduh PDF lengkap + lampiran</button>' + centangTtd() + '</div>' +
       '<div class="bst-wrap"><table class="bst-tb"><thead><tr><th><input type="checkbox" id="bstAll" aria-label="Pilih semua"></th><th>No BAST</th><th>Tanggal</th><th>Pekerjaan / Proyek</th><th>PPBJ</th><th class="nm">Total</th><th class="nm" title="Realisasi IA dibanding estimasi barang PPBJ">% barang</th><th>Catatan</th><th>Diajukan</th><th></th></tr></thead><tbody id="bstTb"></tbody></table></div></div>';
     el.innerHTML = h; isiTabel();
     if (root.BRI && el.querySelector('#bstRi')) { root.BRI.pasang(el.querySelector('#bstRi'), {api: api, toast: toast, pesan: S.riPesan, bast: function () { return S.rows; }, muat: function (m) { S.riPesan = m; muatDaftarTetap(); }}); S.riPesan = ''; }
@@ -642,9 +673,11 @@
     el.querySelector('#bstPdL').onclick = function () { var ids = Object.keys(S.pil); if (!ids.length) { toast('Centang BAST yang mau diunduh.', true); return; } var b = this; b.disabled = true; unduhLengkap(ids, b).then(function () { b.disabled = false; }); };
     el.querySelector('#bstF').onchange = function () { var f = this.files[0]; this.value = ''; if (f) unggah(f); };
     var gb = el.querySelector('#bstGabung'); if (gb) gb.onclick = function () { gabungGanda(gb); };
+    el.querySelector('#bstAlih').onclick = function () { cekAlih(this); };
+    pasangTtd();
     var dr = el.querySelector('#bstDraf'); if (dr) dr.onclick = function () { if (!confirm('Proses ' + (st.belum - (st.nTanpaPpbj || 0)) + ' IA keluar yang belum ber-BAST? IA milik PPBJ yang sudah punya BAST akan ditambahkan ke BAST itu; PPBJ yang belum punya dibuatkan BAST baru.')) return; dr.disabled = true; api({action: 'adminBastDraf'}).then(function (r) { toast(r.msg || (r.ok ? 'Selesai.' : 'Gagal.'), !r.ok); muatDaftar(); }); };
     var aw = el.querySelector('#bstAwal'); if (aw) aw.onclick = function () { if (!confirm('Masukkan ' + st.nAwal + ' BAST data awal (031-' + (30 + st.nAwal) + ')? IA-nya harus sudah diunggah.')) return; aw.disabled = true; api({action: 'adminBastDataAwal'}).then(function (r) { toast(r.msg || (r.ok ? 'Selesai.' : 'Gagal.'), !r.ok); muatDaftar(); }); };
-    el.querySelector('#bstBaru').onclick = function () { var mx = S.rows.reduce(function (a, x) { return Math.max(a, x.noUrut || 0); }, 30), t = new Date(), iso = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); bukaEditor({id: '', noUrut: mx + 1, nomor: nomorAuto(mx + 1, iso), tgl: iso, nama: '', proyek: '', kat: 'Perbaikan', data: {divisi: 'TEKNIK', ttd: {teknik: 'AS', pengadaan: 'MI', legal: 'OR', gudang: 'MR', keuangan: 'NES + BR'}, baris: []}}, {}); };
+    el.querySelector('#bstBaru').onclick = function () { var mx = S.rows.reduce(function (a, x) { return Math.max(a, x.noUrut || 0); }, 30), t = new Date(), iso = t.getFullYear() + '-' + ('0' + (t.getMonth() + 1)).slice(-2) + '-' + ('0' + t.getDate()).slice(-2); bukaEditor({id: '', noUrut: mx + 1, nomor: nomorAuto(mx + 1, iso), tgl: iso, nama: '', proyek: '', kat: 'Perbaikan', data: {divisi: 'TEKNIK', ttd: {teknik: 'AS', pengadaan: 'MI', legal: 'OR', gudang: 'Rosyihani', keuangan: 'NES + BR'}, baris: []}}, {}); };
     el.querySelector('#bstQ').oninput = function () { S.q = this.value; isiTabel(); };
     el.querySelector('#bstFl').onchange = function () { S.f = this.value; isiTabel(); };
     el.querySelector('#bstAll').onchange = function () { var on = this.checked; terlihat().forEach(function (x) { if (on) S.pil[x.id] = 1; else delete S.pil[x.id]; }); isiTabel(); };
@@ -697,6 +730,26 @@
       api({action: 'adminBastGabung', jalan: 1}).then(function (r2) { toast(r2.msg || (r2.ok ? 'Selesai.' : 'Gagal.'), !r2.ok); muatDaftarTetap(esc(r2.msg || '')); });
     });
   }
+  /** T208: IA yang tercatat di BAST dengan PPBJ berbeda dari keterangan IA terbaru. Daftar dulu, pindah setelah disetujui. */
+  function cekAlih(btn) {
+    var box = el.querySelector('#bstInfo'); btn.disabled = true; box.textContent = 'Memeriksa...';
+    api({action: 'adminBastAlih'}).then(function (r) {
+      btn.disabled = false; if (!r.ok) { box.textContent = ''; toast(r.msg || 'Gagal.', true); return; }
+      if (!r.rows.length) { box.innerHTML = esc(r.msg); return; }
+      box.innerHTML = '<div class="bst-warn"><b>' + esc(r.msg) + '</b><br>Centang yang mau dipindah. BAST yang sudah diajukan tidak dicentang otomatis. BAST yang jadi kosong tetap disimpan.</div>' +
+        r.rows.map(function (x) {
+          return '<label class="bst-alih"><input type="checkbox" data-al="' + esc(x.no) + '"' + (x.aju ? '' : ' checked') + '><span><b>' + esc(x.no) + '</b> ' + rpTeks(x.nilai) + (x.aju ? ' <span class="bst-tag">menyangkut BAST yang sudah diajukan</span>' : '') +
+            '<br>dari BAST ' + esc(x.dari) + ' (PPBJ ' + esc(x.ppbjLama) + ')<br>ke ' + (x.ke ? 'BAST ' + esc(x.ke) : '<b>BAST baru</b>') + ' (PPBJ ' + esc(x.ppbjBaru) + ')<br><small>' + esc(x.ket) + '</small></span></label>';
+        }).join('') + '<button class="sv" id="bstAlihJ">Pindahkan yang dicentang</button>';
+      var j = el.querySelector('#bstAlihJ');
+      j.onclick = function () {
+        var pilih = [].slice.call(box.querySelectorAll('[data-al]:checked')).map(function (c) { return c.getAttribute('data-al'); });
+        if (!pilih.length) { toast('Centang IA yang mau dipindah.', true); return; }
+        j.disabled = true;
+        api({action: 'adminBastAlih', jalan: 1, pilih: pilih}).then(function (r2) { toast(r2.msg || (r2.ok ? 'Selesai.' : 'Gagal.'), !r2.ok); if (r2.ok) muatDaftarTetap(esc(r2.msg || '')); else j.disabled = false; });
+      };
+    });
+  }
   function isiTabel() {
     var tb = el.querySelector('#bstTb'); if (!tb) return; var L = terlihat();
     tb.innerHTML = L.length ? L.map(function (x) {
@@ -717,7 +770,11 @@
       info.textContent = o.ia.length + ' IA terbaca (' + kel + ' keluar). Menyimpan...' + (o.warn.length ? ' Catatan: ' + o.warn.join(' ') : '');
       return api({action: 'adminIaImpor', ia: o.ia}).then(function (r) {
         toast(r.msg || (r.ok ? 'Tersimpan.' : 'Gagal.'), !r.ok);
-        if (r.ok && r.berubah && r.berubah.length) info.innerHTML = '<b>Nilai IA berubah:</b> ' + r.berubah.slice(0, 20).map(function (x) { return esc(x.no + ' ' + rpTeks(-x.lama) + ' -> ' + rpTeks(-x.baru)); }).join('; ') + (r.berubah.length > 20 ? ' ...' : '');
+        var pesan = [];
+        if (r.ok && r.berubah && r.berubah.length) pesan.push('<b>Nilai IA berubah:</b> ' + r.berubah.slice(0, 20).map(function (x) { return esc(x.no + ' ' + rpTeks(-x.lama) + ' -> ' + rpTeks(-x.baru)); }).join('; ') + (r.berubah.length > 20 ? ' ...' : ''));
+        if (r.ok && r.pindah && r.pindah.length) pesan.push('<b>PPBJ berubah, IA dipindah:</b><br>' + r.pindah.map(function (h) { return esc(h.no + ' dari BAST ' + h.dari + ' ke ' + h.ke + (h.kosong ? ' (BAST asal kosong)' : '')); }).join('<br>'));
+        if (r.ok && r.tahan && r.tahan.length) pesan.push('<div class="bst-warn"><b>Tidak dipindah karena BAST sudah diajukan</b> (pakai "Cek IA salah tempat"):<br>' + r.tahan.map(function (h) { return esc(h.no + ' di BAST ' + h.dari + ', PPBJ sekarang ' + h.ppbj); }).join('<br>') + '</div>');
+        if (pesan.length) info.innerHTML = pesan.join('<br>');
         muatDaftarTetap(info.innerHTML);
       });
     }).catch(function (e) { info.textContent = ''; toast('PDF gagal dibaca: ' + (e && e.message ? e.message : e), true); });
@@ -759,15 +816,15 @@
   }
   var KOMP = {};
   function unduhLengkap(ids, btn) {
-    var L0 = btn ? btn.textContent : '', semua = [], catatan = [], p;
-    p = muatPdfLib().then(function () { return api({action: 'adminBastRinci', ids: ids}); }).then(function (r) {
+    var L0 = btn ? btn.textContent : '', semua = [], catatan = [], tdt = {d: '', c: ''}, p;
+    p = ambilTtd().then(function (t) { tdt = t; return muatPdfLib(); }).then(function () { return api({action: 'adminBastRinci', ids: ids}); }).then(function (r) {
       if (!r.ok) throw new Error(r.msg || 'Gagal.');
       var list = r.bast.sort(function (a, b) { return a.noUrut - b.noUrut; }); if (S.ed && list.length === 1 && list[0].id === S.ed.id) list = [S.ed];
       var q = api({action: 'adminBastKomparasi', ids: ids}).catch(function () { return {}; }).then(function (kr) { KOMP = kr && kr.ok && kr.adaData ? kr.k : {}; });
       list.forEach(function (b, i) {
         q = q.then(function () { if (btn) btn.textContent = 'Menyusun ' + (i + 1) + '/' + list.length + '...'; return api({action: 'adminBastLampList', id: b.id}); }).then(function (info) {
           if (!info.ok) throw new Error(info.msg || 'Gagal.');
-          info.komp = KOMP[b.id] || null;
+          info.komp = KOMP[b.id] || null; info.ttd = tdt.d;
           return BA.pdfLengkap(b, r.ia, info).then(function (h) { semua.push({bytes: h.bytes, mime: 'application/pdf', nama: b.nomor}); h.catatan.forEach(function (c) { catatan.push(b.nomor + ': ' + c); }); });
         });
       });
@@ -775,7 +832,7 @@
     }).then(function (list) {
       return (semua.length === 1 ? Promise.resolve({bytes: semua[0].bytes}) : BA.gabung(root.PDFLib, semua)).then(function (h) {
         unduh(h.bytes, list.length === 1 ? namaFile(list[0], 'pdf').replace(/\.pdf$/, ' (lengkap).pdf') : 'BAST ' + list[0].nomor.slice(0, 3) + '-' + list[list.length - 1].nomor.slice(0, 3) + ' lengkap (' + list.length + ' BAST).pdf', 'application/pdf');
-        toast('PDF lengkap ' + list.length + ' BAST diunduh.' + (catatan.length ? ' Catatan: ' + catatan.slice(0, 3).join('; ') + (catatan.length > 3 ? ' ...' : '') : ''), false);
+        toast('PDF lengkap ' + list.length + ' BAST diunduh.' + (catatan.length ? ' Catatan: ' + catatan.slice(0, 3).join('; ') + (catatan.length > 3 ? ' ...' : '') : '') + tdt.c, !!tdt.c);
       });
     }).catch(function (e) { toast('PDF lengkap gagal: ' + (e && e.message ? e.message : e), true); });
     return p.then(function () { if (btn) btn.textContent = L0; });
@@ -787,7 +844,7 @@
   function bukaEditor(b, ia) {
     S.ed = JSON.parse(JSON.stringify(b)); S.ia = ia || {}; S.kotor = false; var d = S.ed.data; d.baris = d.baris || []; d.ttd = d.ttd || {};
     var dl = '<datalist id="bstLok">' + LOKASI.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist><datalist id="bstAkun">' + AKUN.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>';
-    var h = '<div class="card">' + dl + '<div class="fr" style="gap:6px;flex-wrap:wrap;justify-content:space-between"><button id="bstKembali">&larr; Daftar BAST</button><span><button class="sv" id="bstSimpan">Simpan</button> <button id="bstEx">Unduh Excel</button> <button id="bstPdf">Unduh PDF</button> <button id="bstPdfL">PDF lengkap</button></span></div>' +
+    var h = '<div class="card">' + dl + '<div class="fr" style="gap:6px;flex-wrap:wrap;justify-content:space-between"><button id="bstKembali">&larr; Daftar BAST</button><span><button class="sv" id="bstSimpan">Simpan</button> <button id="bstEx">Unduh Excel</button> <button id="bstPdf">Unduh PDF</button> <button id="bstPdfL">PDF lengkap</button> ' + centangTtd() + '</span></div>' +
       '<h3 style="margin:8px 0">' + (S.ed.id ? 'BAST ' + esc(S.ed.nomor) : 'BAST baru') + '</h3>' +
       '<div class="bst-ed"><label>No urut<input type="number" min="1" id="beNo" value="' + esc(S.ed.noUrut) + '"></label><label>Tanggal BAST<input type="date" id="beTgl" value="' + esc(S.ed.tgl) + '"></label>' +
       '<label>Nomor BAST<input id="beNomor" value="' + esc(S.ed.nomor) + '"></label><label>Kategori<select id="beKat"><option>Asset Konsesi</option><option>Perbaikan</option></select></label>' +
@@ -817,7 +874,7 @@
     el.querySelector('#beProyek').oninput = function () { S.ed.proyek = this.value; ubah(); };
     el.querySelectorAll('[data-ttd]').forEach(function (i) { i.oninput = function () { d.ttd[i.getAttribute('data-ttd')] = i.value; ubah(); }; });
     el.querySelector('#bstKembali').onclick = function () { if (S.kotor && !confirm('Ada perubahan yang belum disimpan. Tinggalkan?')) return; S.ed = null; muatDaftar(); };
-    el.querySelector('#bstSimpan').onclick = simpan;
+    el.querySelector('#bstSimpan').onclick = function () { simpan(); }; pasangTtd();
     el.querySelector('#bstEx').onclick = function () { if (!S.ed.id) { toast('Simpan dulu BAST ini.', true); return; } var b2 = this; b2.disabled = true; (S.kotor ? simpan() : Promise.resolve(true)).then(function (ok) { if (ok) return BA.unduhExcel([S.ed.id], true); }).then(function () { b2.disabled = false; }); };
     el.querySelector('#bstPdf').onclick = function () { if (!S.ed.id) { toast('Simpan dulu BAST ini.', true); return; } var b2 = this; b2.disabled = true; (S.kotor ? simpan() : Promise.resolve(true)).then(function (ok) { if (ok) return BA.unduhPdf([S.ed.id], true); }).then(function () { b2.disabled = false; }); };
     el.querySelector('#beRI').onclick = function () { var x0 = d.baris[0] || {}; d.baris.push({jenis: 'RI', no: '', tgl: '', ppbj: x0.ppbj || '', akun: x0.akun || '', lokasi: x0.lokasi || '', kode: x0.kode || '', knama: x0.knama || '', nilai: 0}); ubah(); gambarBaris(); };
@@ -946,13 +1003,23 @@
       };
     });
   }
-  function simpan() {
+  function simpan(tukar) {
     var b = S.ed; b.nomor = el.querySelector('#beNomor').value.trim();
     if (!b.nama.trim()) { toast('Nama pekerjaan wajib diisi.', true); return Promise.resolve(false); }
     var bt = el.querySelector('#bstSimpan'); bt.disabled = true;
-    return api({action: 'adminBastSimpan', bast: b}).then(function (r) {
-      bt.disabled = false; toast(r.msg || (r.ok ? 'Tersimpan.' : 'Gagal.'), !r.ok);
-      if (r.ok) { var baru = !b.id; b.id = r.id; b.nomor = r.nomor; S.kotor = false; if (baru) buka(r.id); }
+    return api({action: 'adminBastSimpan', bast: b, tukar: tukar || ''}).then(function (r) {
+      bt.disabled = false;
+      var k = r.bentrok;
+      if (!r.ok && k && !tukar) {   // T208: nomor sudah dipakai: tawarkan tukar
+        if (!confirm('Nomor ' + b.nomor + ' sudah dipakai BAST ' + k.nomor + ' (' + k.nama + ').\n\nTukar nomor? BAST itu menjadi ' + k.jadi + '.' + (k.aju ? '\n\nPERHATIAN: BAST itu SUDAH DIAJUKAN. Berkas yang sudah diserahkan masih memakai nomor lama.' : ''))) return false;
+        return simpan(k.id);
+      }
+      toast(r.msg || (r.ok ? 'Tersimpan.' : 'Gagal.'), !r.ok);
+      if (r.ok) {
+        var baru = !b.id; b.id = r.id; b.nomor = r.nomor; if (r.noUrut) b.noUrut = r.noUrut; S.kotor = false;
+        if (baru) buka(r.id);
+        else { var n1 = el.querySelector('#beNo'), n2 = el.querySelector('#beNomor'), n3 = el.querySelector('h3'); if (n1) n1.value = b.noUrut; if (n2) n2.value = b.nomor; if (n3) n3.textContent = 'BAST ' + b.nomor; }
+      }
       return !!r.ok;
     });
   }

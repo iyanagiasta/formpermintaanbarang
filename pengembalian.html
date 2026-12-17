@@ -96,7 +96,7 @@ table th:nth-child(6),table td:nth-child(6),colgroup col:nth-child(6){display:no
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tema-halaman.css">
 <link rel="stylesheet" href="lembar.css">
-<script src="cari-pintar.js"></script><script src="seri-meter.js?v=125"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
+<script src="cari-pintar.js"></script><script src="kembali-usul.js?v=1"></script><script src="seri-meter.js?v=125"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
 <link rel="stylesheet" href="gaya-baru.css"><link rel="stylesheet" href="form-baru.css"><link rel="stylesheet" href="form-hp.css"><link rel="stylesheet" href="form-wah.css?v=1"><script src="wah-init.js?v=1"></script><link rel="stylesheet" href="form-wah.css?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -143,6 +143,7 @@ table th:nth-child(6),table td:nth-child(6),colgroup col:nth-child(6){display:no
     <thead><tr><th>No</th><th>Kode Barang</th><th>Nama Barang</th><th>Satuan</th><th>Jumlah</th><th class="nop">Stok</th><th class="nop"></th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
+  <div id="usul" class="usul nop" style="display:none" aria-live="polite"></div>
   <div class="reason"><label>Keterangan (sisa proyek apa, kondisi barang) <span class="nop" id="proyhint" style="font-weight:400;color:#5b6b75;display:none;visibility:hidden">(pilih proyek dari daftar, atau ketik manual)</span></label><textarea id="alasan" maxlength="1000"></textarea><div class="cnt nop" id="cnt_alasan"></div></div>
   <div class="reason" id="catbox"><label id="catlabel">Catatan untuk PIC, Atasan dan Gudang (opsional)</label><textarea id="cat" maxlength="1000"></textarea><div class="cnt nop" id="cnt_cat"></div></div>
   <div class="sign">
@@ -188,7 +189,8 @@ function addRow(){
   tb.appendChild(tr);
   tr.querySelector(".nama").addEventListener("input",function(){lookup(tr);});
   tr.querySelector(".nama").addEventListener("change",function(){lookup(tr);});
-  combo(tr.querySelector(".nama"),itemOpts,function(){lookup(tr);renderStok(tr);});
+  combo(tr.querySelector(".nama"),itemOpts,function(){lookup(tr);renderStok(tr);if(window.KUSUL)KUSUL.muat(tr);});
+  tr.querySelector(".nama").addEventListener("change",function(){if(window.KUSUL)setTimeout(function(){KUSUL.muat(tr);},0);});
   tr.querySelector(".nama").addEventListener("input",function(){renderStok(tr);});
   tr.querySelector(".nama").addEventListener("change",function(){renderStok(tr);});
   tr.querySelector(".jml").addEventListener("input",function(){renderStok(tr);seriBaris(tr);});
@@ -206,7 +208,7 @@ function seriBaris(tr){
   if(!w.querySelector(".seribox"))w.innerHTML=SERI.kotakRingkas("seri","","boleh menyusul, wajib sebelum diterima gudang");
   SERI.hitung(w.querySelector(".seribox"),tr.querySelector(".jml").value);
 }
-function delRow(b){b.closest("tr").remove();number();}
+function delRow(b){var tr=b.closest("tr");tr.remove();number();if(window.KUSUL)KUSUL.hapus(tr);}
 function number(){
   var r=document.querySelectorAll("#rows tr");
   r.forEach(function(tr,i){tr.cells[0].textContent=i+1;});
@@ -379,7 +381,7 @@ function pegUI(ok,msg){
   document.getElementById("proyhint").style.display=(ok&&PROYEK.length)?"":"none";
   var lo=document.getElementById("peglo");if(lo)lo.onclick=function(e){e.preventDefault();pegKeluar();};
 }
-function pegKeluar(){KODEPEG="";STOK={};PROYEK=[];try{localStorage.removeItem("sctk_kode");}catch(e){}pegUI(false,"");renderAllStok();}
+function pegKeluar(){if(window.KUSUL)KUSUL.reset();KODEPEG="";STOK={};PROYEK=[];try{localStorage.removeItem("sctk_kode");}catch(e){}pegUI(false,"");renderAllStok();}
 var _ppbjStok="";
 async function muatStokProyek(){
   // stok bebas dihitung ulang untuk Nomor PPBJ yang dipilih: proyek boleh memakai alokasinya sendiri
@@ -396,7 +398,7 @@ async function pegMasuk(kode,silent){
     try{localStorage.setItem("sctk_kode",kode);}catch(e){}
     var p=null;try{p=await api({action:"proyek",kode:kode});}catch(e){}
     PROYEK=(p&&p.ok&&p.data)?p.data:[];
-    pegUI(true,PROYEK.length?"":"");renderAllStok();return true;
+    pegUI(true,PROYEK.length?"":"");renderAllStok();if(window.KUSUL){var _br=document.querySelectorAll("#rows tr"),_tr=null;_br.forEach(function(x){if((x.querySelector(".kode").value||"").trim())_tr=x;});if(_tr)KUSUL.muat(_tr,true);}return true;
   }catch(e){if(!silent)pegUI(false,"Gagal terhubung ke server.");return false;}
 }
 function loadGudang(){
@@ -741,6 +743,7 @@ function resetForm(){window.__sentNo="";setTimeout(loadNomor,50);
   elAts.dataset.auto="0";
   elAts.dataset.auto="0";setDefaults();checkPic();
   document.getElementById("rows").innerHTML="";
+  if(window.KUSUL)KUSUL.reset();
   for(var i=0;i<ROWS;i++)addRow();
 }
 (function init(){

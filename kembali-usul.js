@@ -30,6 +30,8 @@
       ".usul .bd{font-size:11.5px;line-height:1;padding:4px 7px;border-radius:6px;white-space:nowrap;background:#eef2f5;color:#44525c}" +
       ".usul .bd.ok{background:#e3f4e8;color:#14602f}.usul .bd.wr{background:#fff0c9;color:#6b4300}" +
       ".usul .uw{margin:0;padding:8px 12px;font-size:12.5px;background:#fff0c9;color:#6b4300;border-top:1px solid #f0d58a}" +
+      ".usul .uq{margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#4a5b66}" +
+      ".usul .ubr{flex:1;min-width:110px;max-width:200px;height:6px;border-radius:3px;background:#dbe6ee;overflow:hidden}.usul .ubr i{display:block;height:100%;background:#1a6cab}.usul .ubr i.lb{background:#c98a00}" +
       ".usul .uk{padding:12px;color:#4a5b66;font-size:12.5px}";
     document.head.appendChild(s);
   }
@@ -75,6 +77,16 @@
     try { p.dispatchEvent(new Event("change", {bubbles: true})); } catch (e) { /* abaikan */ }
     peringatan();
   }
+  function kebutuhan(d, sat) {   // kebutuhan barang ini menurut PPBJ (RAB); hanya informasi
+    if (d.rab == null) return d.ppbj ? el("div", "uq", "RAB PPBJ ini belum diisi") : null;
+    var w = el("div", "uq");
+    if (!(d.rab > 0)) { w.appendChild(el("span", "bd", "Tidak ada di rencana PPBJ")); return w; }
+    var lebih = d.keluar > d.rab + 1e-9;
+    w.appendChild(el("span", "bd" + (lebih ? " wr" : ""), "Kebutuhan PPBJ " + fq(d.rab) + sat));
+    var bar = el("span", "ubr"), i = el("i", lebih ? "lb" : ""); i.style.width = Math.min(100, Math.round(d.keluar / d.rab * 100)) + "%"; bar.appendChild(i); w.appendChild(bar);
+    w.appendChild(document.createTextNode(lebih ? "sudah keluar " + fq(d.keluar) + ", lebih " + fq(d.keluar - d.rab) + " dari rencana" : "sudah keluar " + fq(d.keluar) + " dari " + fq(d.rab)));
+    return w;
+  }
   function baris(d) {
     var r = el("button", "ur" + (d.rank === 2 ? " redup" : "")); r.type = "button";
     var t = el("div", "ut"), kiri = el("div"), kanan = el("div", "ub");
@@ -96,6 +108,8 @@
       dt.appendChild(document.createTextNode("Diminta " + fq(d.belum) + sat + " (" + ((d.bpb[0] || {}).doc || "BPB") + "), belum diserahkan, belum bisa dikembalikan."));
     }
     r.appendChild(dt);
+    var q = kebutuhan(d, sat);
+    if (q) r.appendChild(q);
     r.addEventListener("click", function () { ketuk(d); });
     return r;
   }

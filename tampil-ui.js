@@ -232,19 +232,31 @@
       kartuB(rpS(b.moka.nilai), "Stok Moka dipakai " + SUMBER.oto, fmt(b.moka.qty) + " qty · " + b.moka.dokumen + " dokumen" + (b.moka.tanpaHarga ? " · " + b.moka.tanpaHarga + " baris tanpa harga" : "")) +
       kartuB(rpS(b.accurate.nilai), "Stok Accurate dipakai", fmt(b.accurate.qty) + " qty · " + b.accurate.dokumen + " dokumen") +
       kartuB(fmt(b.proyekMemakai, 0), "Proyek memakai stok gudang", b.proyekRab + " proyek punya RAB") +
-      kartuB(rpS(b.dihindari), "Pembelian dihindari", "kebutuhan RAB dipenuhi dari stok") + "</div>";
+      kartuB(rpS(b.dihindari), "Kebutuhan RAB dari stok", "kebutuhan proyek yang keluar dari stok") + "</div>";
     if (b.perBulan.length >= 2) h += '<div style="margin-top:14px">' + PG.garis([{nama: "Moka", warna: "#3d97dc", titik: b.perBulan.map(function (q) { return {x: q.bulan.slice(5) + "/" + q.bulan.slice(2, 4), y: Math.round(q.moka / 1e3)}; })}, {nama: "Accurate", warna: "#a8741a", titik: b.perBulan.map(function (q) { return {x: q.bulan.slice(5) + "/" + q.bulan.slice(2, 4), y: Math.round(q.accurate / 1e3)}; })}], {lebar: 1180, tinggi: 200, min: 0, satuan: "rb", label: "Nilai stok dipakai per bulan (ribu rupiah)"}) + "</div>";
     h += '<div class="cat" style="font-size:15px">Harga = harga satuan saat penyerahan' + (b.hargaTerkini ? " (" + b.hargaTerkini + " baris memakai harga terkini)" : "") + ". Barang tanpa harga tidak dihitung dan tidak ditebak. Sumber: sistem gudang (sheet Serah) sejak " + esc(tgl(b.dari)) + ".</div>";
     out.push({bagian: "Biaya", judul: "Nilai stok dipakai", html: h});
     if (b.proyek.length || (t && t.n)) {
-      var tb = b.proyek.length ? '<table><tr><th>Proyek</th><th class="n">Moka</th><th class="n">Accurate</th><th class="n">Nilai RAB</th><th class="n">Dihindari</th><th class="n">% dari stok</th></tr>' + b.proyek.slice(0, 6).map(function (p) {
+      var tb = b.proyek.length ? '<table><tr><th>Proyek</th><th class="n">Moka</th><th class="n">Accurate</th><th class="n">Nilai RAB</th><th class="n">Dari stok</th><th class="n">% dari stok</th></tr>' + b.proyek.slice(0, 6).map(function (p) {
         return '<tr><td style="font-size:16px"><b>' + esc(p.ppbj) + '</b><br><span style="color:var(--abu);font-size:14px">' + esc(pot(p.nama, 46)) + '</span></td>' + (!p.stok && p.tanpaHarga ? '<td class="n" colspan="2" style="font-size:15px;color:var(--abu)">belum ada harga</td>' : '<td class="n" style="font-size:17px">' + Math.round(p.moka).toLocaleString("id-ID") + '</td><td class="n" style="font-size:17px">' + Math.round(p.accurate).toLocaleString("id-ID") + "</td>") + '<td class="n" style="font-size:17px">' + (p.nilaiRab == null ? "-" : Math.round(p.nilaiRab).toLocaleString("id-ID")) + '</td><td class="n" style="font-size:17px">' + (p.dihindari == null ? "-" : Math.round(p.dihindari).toLocaleString("id-ID")) + '</td><td class="n" style="font-size:17px">' + (p.persen == null ? "-" : fmt(p.persen) + "%") + "</td></tr>";
       }).join("") + "</table>" : "";
       var tm = t && t.n ? '<div class="kartu" style="margin-top:14px;display:flex;gap:22px;align-items:center"><div class="angka" style="font-size:38px">' + (t.berharga ? rpS(t.nilai) : "—") + '</div><div class="lbl" style="font-size:17px;margin:0">Nilai ' + t.n + " barang temuan opname " + SUMBER.kir + "<br>" + t.berharga + " dari " + t.n + " barang sudah diberi harga manual (dasar harga tercatat)" + (t.menunggu ? "; " + t.menunggu + " barang menunggu keputusan manajemen, belum dihitung sebagai penghematan" : "") + ".</div></div>" : "";
-      out.push({bagian: "Biaya", judul: "Efisiensi proyek", html: '<div class="eyebrow">Efisiensi proyek</div><div class="jd">' + (b.dihindari ? "Rp " + Math.round(b.dihindari).toLocaleString("id-ID") + " kebutuhan proyek dipenuhi dari stok" : "Proyek yang memakai stok gudang") + "</div>" + tb + tm +
-        '<div class="cat" style="font-size:14px">Dihindari = kebutuhan RAB yang dipenuhi dari stok gudang (bersih dari pengembalian) × harga, sehingga tidak perlu dibeli baru. Rupiah dalam tabel tanpa desimal.</div>'});
+      out.push({bagian: "Biaya", judul: "Efisiensi proyek", html: '<div class="eyebrow">Efisiensi proyek</div><div class="jd">' + (b.dihindari ? "Rp " + Math.round(b.dihindari).toLocaleString("id-ID") + " kebutuhan proyek keluar dari stok" : "Proyek yang memakai stok gudang") + "</div>" + tb + tm +
+        '<div class="cat" style="font-size:14px">Dari stok = kebutuhan RAB yang keluar lewat stok gudang (bersih dari pengembalian) × harga, termasuk barang yang dibeli untuk proyek itu. Penghematan bersih ada di slide Efisiensi gudang. Rupiah dalam tabel tanpa desimal.</div>'});
     }
     return out;
+  }
+  function slEfisiensi() {   // T221: angka yang sama dengan tab Efisiensi Gudang (tanpa saringan)
+    var e = D.efisiensi; if (!e || !e.ringkas || !(e.ringkas.total > 0)) return [];
+    var R = e.ringkas, pr = function (n) { return n == null ? "-" : String(n).replace(".", ",") + "%"; }, rpn = function (v) { return Math.round(v || 0).toLocaleString("id-ID"); };
+    var kartuE = function (lbl, v, kecil) { return '<div class="kartu"><div class="angka" style="font-size:30px"><small style="font-size:17px;margin:0 4px 0 0">Rp</small>' + rpn(v) + '</div><div class="lbl" style="font-size:17px">' + lbl + '<br><span style="font-size:13px">' + kecil + "</span></div></div>"; };
+    var h = '<div class="eyebrow">Efisiensi gudang</div><div class="jd">Rp ' + rpn(R.total) + " penghematan dari gudang" + (R.persen != null ? " · efisiensi " + pr(R.persen) + " pada proyek ber-RAB" : "") + "</div>" +
+      '<div class="grid" style="grid-template-columns:repeat(4,1fr);gap:14px">' + kartuE("Pembelian dihindari", R.d, "stok lama dipakai") + kartuE("Hemat RAB", R.h, "proyek selesai") + kartuE("Sisa dikembalikan", R.k, "diterima gudang") + kartuE("Bekas dimanfaatkan", R.b, "perkiraan, harga terlama") + "</div>";
+    if (e.proyek && e.proyek.length) h += '<table style="margin-top:14px"><tr><th>Proyek</th><th class="n">Nilai RAB</th><th class="n">Penghematan</th><th class="n">Efisiensi</th></tr>' + e.proyek.slice(0, 5).map(function (p) {
+      return '<tr><td style="font-size:15px"><b>' + esc(p.ppbj) + '</b> <span style="color:var(--abu)">' + esc(pot(p.nama, 48)) + " · " + esc(p.status) + '</span></td><td class="n" style="font-size:16px">' + (p.nilaiRab ? rpn(p.nilaiRab) : "-") + '</td><td class="n" style="font-size:16px">' + rpn(p.hemat) + '</td><td class="n" style="font-size:16px">' + pr(p.persen) + "</td></tr>";
+    }).join("") + "</table>";
+    h += '<div class="cat" style="font-size:14px">' + R.nHarga + " dari " + R.nBarang + " barang sudah berharga; yang belum tidak dihitung. Data barang keluar rapi sejak " + esc(tgl(e.rapi)) + "." + (R.potensi > 0 ? " Potensi hemat berikutnya dari stok: Rp " + rpn(R.potensi) + "." : "") + "</div>";
+    return [{bagian: "Biaya", judul: "Efisiensi gudang", html: h}];
   }
   function slPenutup() {
     var r = D.items.filter(function (x) { return x.tipe === "rencana"; }).slice(0, 3);
@@ -256,7 +268,7 @@
   T.susun = function (data) {
     D = data;
     var s = [slSampul(), slPembuka()];
-    [slDampak, slKartu, slJanji, slAdopsi, slPerjalanan, slSebelum, slOpname, slBiaya, slUkuran, slSistem].forEach(function (f) { f().forEach(function (x) { s.push(x); }); });
+    [slDampak, slKartu, slJanji, slAdopsi, slPerjalanan, slSebelum, slOpname, slBiaya, slEfisiensi, slUkuran, slSistem].forEach(function (f) { f().forEach(function (x) { s.push(x); }); });
     slDaftar("minta", "Menunggu keputusan", "Yang menunggu keputusan", {kiri: "isi2"}).forEach(function (x) { s.push(x); });
     slDaftar("rencana", "Rencana berikutnya", "Rencana berikutnya", {kiri: "isi2"}).forEach(function (x) { s.push(x); });
     slBukti().forEach(function (x) { s.push(x); });

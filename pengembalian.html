@@ -51,7 +51,11 @@ td.c{text-align:center}td.c input{text-align:center}
 .stinfo{font-size:6.6pt;line-height:1.25;padding:.5mm 1.2mm;color:#1f3a4d}
 .stinfo .z{opacity:.55}.stinfo .stw{color:#7a4f00;font-weight:600}.stinfo .stbad{display:block;color:#a01f1f;font-weight:700}.stinfo .stok{display:block;color:#14602f;font-weight:600}
 td.stk{background:#f7fbfd!important}
-#rows tr.meter td{height:auto;vertical-align:middle}#rows tr.meter td:nth-child(3){vertical-align:top}#rows tr.meter .nama{display:block;height:5.4mm}#rows tr.meter .seriwrap{display:block;background:#fffaf0;border-top:.2mm dashed #e0c070}
+#rows tr.meter td{height:auto;vertical-align:middle}#rows tr.meter td:nth-child(2){vertical-align:top}
+/* T219: kode barang di bawah nama; kolom "Sisa dari Proyek" per baris */
+#rows td.nmk{vertical-align:top;height:auto}#rows td.nmk .nama{display:block;height:5mm}#rows td.nmk .kode{display:block;height:3.4mm;font-size:6.2pt;color:#4a5f6e;padding:0 1.5mm;pointer-events:none}
+#rows td.pj{vertical-align:top;height:auto}#rows td.pj .proy{display:block;height:5.4mm;font-size:7.4pt}
+.samakan{display:flex;justify-content:flex-end;margin:0 0 1.2mm}.samakan button{font:inherit;font-size:12px;padding:3px 10px;border:1px solid #9fb8c6;border-radius:7px;background:#eef6fa;color:#17588f;cursor:pointer}#rows tr.meter .nama{display:block;height:5.4mm}#rows tr.meter .seriwrap{display:block;background:#fffaf0;border-top:.2mm dashed #e0c070}
 #pegbar{background:var(--bar);border-bottom:1px solid var(--line);padding:8px 16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px;color:var(--muted)}
 #pegbar input{font:inherit;font-size:13px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--bar-ink);width:150px}
 #pegbar .ok{color:var(--grn,#14602f);font-weight:600}#pegbar .bad{color:var(--red,#a82424);font-weight:600}
@@ -87,6 +91,7 @@ body.cap .nop,body.cap .del{display:none!important}
 :root{padding:0}
 html,body{background:#fff}
 .bar,.tools,.status,.nop,.del{display:none!important}
+#rows .proy::placeholder{color:transparent}
 .wrap{padding:0;overflow:visible}
 .sheet{box-shadow:none;margin:0}
 }
@@ -96,7 +101,7 @@ table th:nth-child(6),table td:nth-child(6),colgroup col:nth-child(6){display:no
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tema-halaman.css">
 <link rel="stylesheet" href="lembar.css">
-<script src="cari-pintar.js"></script><script src="kembali-usul.js?v=2"></script><script src="seri-meter.js?v=125"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
+<script src="cari-pintar.js"></script><script src="kembali-usul.js?v=3"></script><script src="seri-meter.js?v=125"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
 <link rel="stylesheet" href="gaya-baru.css"><link rel="stylesheet" href="form-baru.css"><link rel="stylesheet" href="form-hp.css"><link rel="stylesheet" href="form-wah.css?v=1"><script src="wah-init.js?v=1"></script><link rel="stylesheet" href="form-wah.css?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -135,14 +140,16 @@ table th:nth-child(6),table td:nth-child(6),colgroup col:nth-child(6){display:no
     <div class="f"><label>PIC (Penanggung Jawab)</label><input id="pic" autocomplete="off" placeholder="Pilih departemen dulu"></div>
     <div class="f"><label>Tanggal</label><input id="tgl" type="date"></div>
     <div class="f"><label>Nomor Dokumen</label><input id="doc" readonly tabindex="-1" placeholder="Nomor dibuat otomatis"></div>
-    <div class="f"><label>Sisa dari Proyek (No PPBJ / nama proyek)</label><input id="ppbj" autocomplete="off" placeholder="Pilih dari daftar atau ketik"></div>
+    <input id="ppbj" type="hidden">
     <div class="f nop"><label>Email Pengembali (opsional, untuk notifikasi)</label><input id="email" type="email" autocomplete="off"></div>
   </div>
+  <div class="samakan nop"><button type="button" id="samakan" onclick="samakanProyek()">Pakai proyek baris 1 untuk semua</button></div>
   <table>
-    <colgroup><col style="width:9mm"><col style="width:30mm"><col><col style="width:20mm"><col style="width:17mm"><col class="nop" style="width:50mm"><col class="nop" style="width:8mm"></colgroup>
-    <thead><tr><th>No</th><th>Kode Barang</th><th>Nama Barang</th><th>Satuan</th><th>Jumlah</th><th class="nop">Stok</th><th class="nop"></th></tr></thead>
+    <colgroup><col style="width:8mm"><col><col style="width:16mm"><col style="width:15mm"><col style="width:52mm"><col class="nop" style="width:44mm"><col class="nop" style="width:8mm"></colgroup>
+    <thead><tr><th>No</th><th>Nama Barang</th><th>Satuan</th><th>Jumlah</th><th>Sisa dari Proyek</th><th class="nop">Stok</th><th class="nop"></th></tr></thead>
     <tbody id="rows"></tbody>
   </table>
+  <div id="ringkas" class="nop" style="display:none" aria-live="polite"></div>
   <div id="usul" class="usul nop" style="display:none" aria-live="polite"></div>
   <div class="reason"><label>Keterangan (sisa proyek apa, kondisi barang) <span class="nop" id="proyhint" style="font-weight:400;color:#5b6b75;display:none;visibility:hidden">(pilih proyek dari daftar, atau ketik manual)</span></label><textarea id="alasan" maxlength="1000"></textarea><div class="cnt nop" id="cnt_alasan"></div></div>
   <div class="reason" id="catbox"><label id="catlabel">Catatan untuk PIC, Atasan dan Gudang (opsional)</label><textarea id="cat" maxlength="1000"></textarea><div class="cnt nop" id="cnt_cat"></div></div>
@@ -180,10 +187,11 @@ function norm(s){return String(s==null?"":s).trim().toLowerCase().replace(/[^a-z
 function addRow(){
   var tb=document.getElementById("rows");
   var tr=document.createElement("tr");
-  tr.innerHTML='<td class="c"></td><td><input class="kode" readonly tabindex="-1"></td>'+
-  '<td><input class="nama" autocomplete="off"><div class="seriwrap"></div></td>'+
+  tr.innerHTML='<td class="c"></td>'+
+  '<td class="nmk"><input class="nama" autocomplete="off" aria-label="Nama barang"><input class="kode" readonly tabindex="-1" aria-label="Kode barang"><div class="seriwrap"></div></td>'+
   '<td class="c"><input class="sat" readonly tabindex="-1"></td>'+
   '<td class="c"><input class="jml" inputmode="decimal"></td>'+
+  '<td class="pj"><input class="proy" autocomplete="off" placeholder="PPBJ / proyek" aria-label="Sisa dari proyek"><div class="proinfo nop"></div></td>'+
   '<td class="nop stk"><div class="stinfo"></div></td>'+
   '<td class="nop"><button class="del" title="Hapus baris" onclick="delRow(this)">×</button></td>';
   tb.appendChild(tr);
@@ -195,8 +203,20 @@ function addRow(){
   tr.querySelector(".nama").addEventListener("change",function(){renderStok(tr);});
   tr.querySelector(".jml").addEventListener("input",function(){renderStok(tr);seriBaris(tr);});
   tr.querySelector(".seriwrap").addEventListener("input",function(){seriBaris(tr);});
+  var pj=tr.querySelector(".proy");   /* T219: proyek per baris */
+  combo(pj,proyOpts,function(){proyUbah(tr);});
+  pj.addEventListener("input",function(){proyUbah(tr);});pj.addEventListener("change",function(){proyUbah(tr);});
   renderStok(tr);
   number();
+}
+function proyOpts(q){var out=[];CARI.proyek(PROYEK,q,30).hasil.forEach(function(p){out.push({label:p.ppbj+" — "+p.ket,sub:(p.dept?p.dept+" · ":"")+p.status,value:p.ppbj,p:p});});return out;}
+/* T219: kolom proyek dokumen (tersembunyi) = proyek baris pertama; kompatibel dengan server lama */
+function sinkronPpbj(){var v="";document.querySelectorAll("#rows tr .proy").forEach(function(i){if(!v&&i.value.trim())v=i.value.trim();});document.getElementById("ppbj").value=v;}
+function proyUbah(tr){sinkronPpbj();if(window.KUSUL){KUSUL.baris(tr);KUSUL.ringkas();KUSUL.peringatan();}}
+function samakanProyek(){
+  var R=document.querySelectorAll("#rows tr"),v=R.length?R[0].querySelector(".proy").value.trim():"";
+  if(!v){toast("Isi dulu proyek di baris 1.",false);return;}
+  R.forEach(function(tr){if(tr.querySelector(".nama").value.trim())tr.querySelector(".proy").value=v;proyUbah(tr);});
 }
 /* T124: kotak nomor seri untuk meter air yang dikembalikan */
 function seriBaris(tr){
@@ -208,7 +228,7 @@ function seriBaris(tr){
   if(!w.querySelector(".seribox"))w.innerHTML=SERI.kotakRingkas("seri","","boleh menyusul, wajib sebelum diterima gudang");
   SERI.hitung(w.querySelector(".seribox"),tr.querySelector(".jml").value);
 }
-function delRow(b){var tr=b.closest("tr");tr.remove();number();if(window.KUSUL)KUSUL.hapus(tr);}
+function delRow(b){var tr=b.closest("tr");tr.remove();number();sinkronPpbj();if(window.KUSUL){KUSUL.hapus(tr);KUSUL.ringkas();}}
 function number(){
   var r=document.querySelectorAll("#rows tr");
   r.forEach(function(tr,i){tr.cells[0].textContent=i+1;});
@@ -556,7 +576,7 @@ async function saveXlsx(){
     document.querySelectorAll("#rows tr").forEach(function(tr){
       var nama=tr.querySelector(".nama").value.trim();if(!nama)return;
       var j=tr.querySelector(".jml").value.trim(),jn=Number(j.replace(",","."));
-      aoa.push([tr.querySelector(".kode").value,nama,tr.querySelector(".sat").value,(j!==""&&!isNaN(jn))?jn:j,pem,pc,tg,nd,g("ppbj").trim(),al,ct]);
+      aoa.push([tr.querySelector(".kode").value,nama,tr.querySelector(".sat").value,(j!==""&&!isNaN(jn))?jn:j,pem,pc,tg,nd,tr.querySelector(".proy").value.trim(),al,ct]);
     });
     if(aoa.length<2){st.textContent="Isi minimal satu nama barang sebelum download Excel.";return;}
     var ws=XLSX.utils.aoa_to_sheet(aoa);
@@ -570,15 +590,7 @@ async function saveXlsx(){
     await saveFile("Bukti-Pengembalian-Barang"+(no?"-"+no:"")+".xlsx",buf,"Excel disimpan: ");
   }catch(e){st.textContent=(e&&e.code==="declined")?"Penyimpanan dibatalkan.":"Excel gagal dibuat. Coba lagi.";}
 }
-var elBy=document.getElementById("by"),elPem=document.getElementById("peminta"),elPpbj=document.getElementById("ppbj");
-combo(elPpbj,function(q){
-  var out=[];CARI.proyek(PROYEK,q,30).hasil.forEach(function(p){out.push({label:p.ppbj+" — "+p.ket,sub:(p.dept?p.dept+" · ":"")+p.status,value:p.ppbj,p:p});});
-  return out;
-},function(it){
-  // keterangan kosong -> otomatis "Sisa proyek <nama proyek>" (bisa ditambah kondisi barang)
-  var a=document.getElementById("alasan");if(!it||!it.p||!a||a.value.trim())return;
-  a.value="Sisa proyek "+it.p.ket+" (PPBJ "+it.p.ppbj+")";if(a._upd)a._upd();try{autoGrow(a)}catch(e){}
-});
+var elBy=document.getElementById("by"),elPem=document.getElementById("peminta"),elPpbj=document.getElementById("ppbj");   /* T219: proyek dipilih per baris barang */
 function setDefaults(){document.getElementById("staff").value="Iyan";document.getElementById("mgrg").value="Bambang";}
 
 /* ===== Database bersama (dipakai semua pengguna link) ===== */
@@ -648,14 +660,16 @@ async function kirim(){
   document.querySelectorAll("#rows tr").forEach(function(tr){
     var n=tr.querySelector(".nama").value.trim();if(!n)return;
     var sr=tr.querySelector("textarea.seri");
-    items.push({kode:tr.querySelector(".kode").value.trim(),nama:n,satuan:tr.querySelector(".sat").value.trim(),jumlah:tr.querySelector(".jml").value.trim(),seri:sr&&window.SERI?SERI.parse(sr.value):undefined});
+    items.push({kode:tr.querySelector(".kode").value.trim(),nama:n,satuan:tr.querySelector(".sat").value.trim(),jumlah:tr.querySelector(".jml").value.trim(),proyek:tr.querySelector(".proy").value.trim(),seri:sr&&window.SERI?SERI.parse(sr.value):undefined});
   });
   var srSalah=items.filter(function(i){if(!i.seri||!i.seri.length)return false;var x=SERI.info(i.seri.join("\n"),i.jumlah);return x.lebih||x.dobel;})[0];
   if(srSalah){toast("Periksa nomor seri "+srSalah.nama+": "+SERI.info(srSalah.seri.join("\n"),srSalah.jumlah).teks+".",false);return;}
   if(!KODEPEG){toast("Masukkan kode akses di bagian atas dulu, lalu klik Buka.",false);return;}
   if(!DB.size){toast("Daftar barang belum termuat. Tunggu sebentar atau muat ulang halaman.",false);return;}
   if(!g("by")||!g("dept")||!items.length){toast("Isi Nama Pengembali, Nama Departemen, dan minimal satu barang dulu.",false);return;}
-  if(!g("ppbj")){toast("Isi dari proyek mana sisa barang ini (pilih dari daftar atau ketik).",false);return;}
+  var tanpaP=items.map(function(i,ix){return i.proyek?0:ix+1;}).filter(Boolean);
+  if(tanpaP.length){toast("Isi Sisa dari Proyek untuk barang baris "+tanpaP.join(", ")+" (pilih dari daftar atau ketik). Tombol \"Pakai proyek baris 1 untuk semua\" mengisi sekaligus.",false);return;}
+  sinkronPpbj();
   if(items.some(function(i){return !i.kode;})){toast("Setiap barang harus dipilih dari daftar database (punya kode). Barang tanpa kode tidak bisa dikembalikan ke stok.",false);return;}
   var pv=g("pic").toLowerCase(),picOk=picList().filter(function(n){return n.toLowerCase()===pv;})[0];
   if(!picOk){toast("Pilih PIC dari daftar untuk departemen "+g("dept")+" (PIC menyetujui lebih dulu).",false);return;}
@@ -680,7 +694,7 @@ async function kirim(){
   var SHOW_STAMP=true; // ubah ke false untuk menyembunyikan teks "Disetujui via email"
   document.body.classList.add("cetak");
   var st=document.createElement("style");
-  st.textContent=".cetak .tools,.cetak .status,.cetak .cnt,.cetak .f.nop,.cetak #pegbar,.cetak table .nop{display:none!important}";
+  st.textContent=".cetak .tools,.cetak .status,.cetak .cnt,.cetak .f.nop,.cetak #pegbar,.cetak table .nop,.cetak .samakan,.cetak #ringkas,.cetak #usul{display:none!important}";
   document.head.appendChild(st);
   document.querySelectorAll(".bar .btn").forEach(function(b){if(/Tempel Data|Kirim Pengembalian|Download Excel|Unggah Excel/.test(b.textContent))b.style.display="none";});
   info("Memuat data bukti...");
@@ -696,7 +710,7 @@ async function kirim(){
     document.getElementById("rows").innerHTML="";
     d.items.forEach(function(it){
       addRow();var tr=document.querySelector("#rows tr:last-child");
-      tr.querySelector(".nama").value=it.nama;tr.querySelector(".kode").value=(it.kode==="BARU"?"":it.kode);tr.querySelector(".sat").value=it.satuan;tr.querySelector(".jml").value=it.jumlah;
+      tr.querySelector(".nama").value=it.nama;tr.querySelector(".kode").value=(it.kode==="BARU"?"":it.kode);tr.querySelector(".sat").value=it.satuan;tr.querySelector(".jml").value=it.jumlah;tr.querySelector(".proy").value=it.proyek||d.ppbj||"";
       if(it.meter&&window.SERI){var w=tr.querySelector(".seriwrap");if(w)w.innerHTML=SERI.baris(it);}
     });
     for(var k=d.items.length;k<5;k++)addRow();

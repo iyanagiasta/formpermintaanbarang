@@ -541,7 +541,13 @@
   /** Rincian lampiran: IA + pengembalian sisa proyek (qty dan nilai minus). */
   function iaPlus(ia, baris) {
     var o = {}; Object.keys(ia || {}).forEach(function (k) { o[k] = ia[k]; });
-    (baris || []).forEach(function (x) { if (x.jenis !== 'PK' || !x.no) return; o[x.no] = {no: x.no, tgl: x.tgl, ppbj: String(x.ppbj || '').replace(/^\s*PPBJ\s*/i, '').split(/\s*,\s*/).filter(String), ket: 'Pengembalian sisa proyek (mengurangi pemakaian)' + (x.oleh ? ', dikembalikan oleh ' + x.oleh : ''), nilai: Number(x.nilai) || 0, items: (x.items || []).map(function (i) { return {kode: i.kode, nama: i.nama, satuan: i.satuan, qty: -(Number(i.qty) || 0), harga: Number(i.harga) || 0, total: -(Number(i.total) || 0)}; })}; });
+    (baris || []).forEach(function (x) { if (x.jenis !== 'PK' || !x.no) return;
+      if (o[x.no] && o[x.no].pk) {   // T219: dokumen yang sama untuk proyek lain di BAST ini: barangnya digabung
+        var a = o[x.no]; a.nilai += Number(x.nilai) || 0; String(x.ppbj || '').replace(/^\s*PPBJ\s*/i, '').split(/\s*,\s*/).filter(String).forEach(function (p) { if (a.ppbj.indexOf(p) < 0) a.ppbj.push(p); });
+        (x.items || []).forEach(function (i) { a.items.push({kode: i.kode, nama: i.nama, satuan: i.satuan, qty: -(Number(i.qty) || 0), harga: Number(i.harga) || 0, total: -(Number(i.total) || 0)}); });
+        return;
+      }
+      o[x.no] = {pk: true, no: x.no, tgl: x.tgl, ppbj: String(x.ppbj || '').replace(/^\s*PPBJ\s*/i, '').split(/\s*,\s*/).filter(String), ket: 'Pengembalian sisa proyek (mengurangi pemakaian)' + (x.oleh ? ', dikembalikan oleh ' + x.oleh : ''), nilai: Number(x.nilai) || 0, items: (x.items || []).map(function (i) { return {kode: i.kode, nama: i.nama, satuan: i.satuan, qty: -(Number(i.qty) || 0), harga: Number(i.harga) || 0, total: -(Number(i.total) || 0)}; })}; });
     return o;
   }
   BA.iaPlus = iaPlus;
@@ -961,7 +967,7 @@
     var d = S.ed.data, tb = el.querySelector('#beTb'), opsiKode = '<option value=""></option>' + KATEGORI.map(function (k) { return '<option value="' + k[0] + '">' + k[0] + ' ' + esc(k[1]) + '</option>'; }).join('');
     tb.innerHTML = d.baris.length ? d.baris.map(function (x, i) {
       return '<tr' + (x.ubah ? ' class="bst-ub"' : '') + ' data-i="' + i + '"><td>' + (i + 1) + '</td>' +
-        '<td data-l="Dokumen">' + (x.jenis === 'PK' ? '<b>' + esc(x.no) + '</b><br><small>' + esc(dmy(x.tgl)) + ' &middot; pengembalian sisa proyek (mengurangi)</small>' : x.jenis === 'IA' ? '<b>' + esc(x.no) + '</b><br><small>' + esc(dmy(x.tgl)) + '</small>' : x.bb ? '<b>' + esc(x.no) + '</b><br><small>' + esc(dmy(x.tgl)) + ' &middot; RI dari buku besar CIP' + (x.sumber ? ' &middot; PPBJ dari ' + esc(x.sumber) : '') + '</small>' : '<input data-k="no" value="' + esc(x.no) + '" placeholder="RI.2026.xx.xxxxx" aria-label="Nomor dokumen"><input type="date" data-k="tgl" value="' + esc(x.tgl) + '" aria-label="Tanggal dokumen">') +
+        '<td data-l="Dokumen">' + (x.jenis === 'PK' ? '<b>' + esc(x.no) + '</b><br><small>' + esc(dmy(x.tgl)) + ' &middot; pengembalian sisa proyek (mengurangi)' + (x.nProyek > 1 ? ' &middot; dokumen memuat ' + x.nProyek + ' proyek, di sini hanya barang PPBJ ini' : '') + '</small>' : x.jenis === 'IA' ? '<b>' + esc(x.no) + '</b><br><small>' + esc(dmy(x.tgl)) + '</small>' : x.bb ? '<b>' + esc(x.no) + '</b><br><small>' + esc(dmy(x.tgl)) + ' &middot; RI dari buku besar CIP' + (x.sumber ? ' &middot; PPBJ dari ' + esc(x.sumber) : '') + '</small>' : '<input data-k="no" value="' + esc(x.no) + '" placeholder="RI.2026.xx.xxxxx" aria-label="Nomor dokumen"><input type="date" data-k="tgl" value="' + esc(x.tgl) + '" aria-label="Tanggal dokumen">') +
         (x.ubah ? '<br><span class="bst-tag">' + (x.ubah.kembali ? 'pengembalian baru: ' + esc(rpTeks(x.ubah.baru)) : 'nilai berubah ' + esc(rpTeks(x.ubah.lama)) + ' &rarr; ' + esc(rpTeks(x.ubah.baru))) + '</span> <button data-ok="' + i + '">Oke</button>' : '') + '</td>' +
         '<td data-l="PPBJ"><input data-k="ppbj" value="' + esc(x.ppbj) + '" aria-label="PPBJ atau SPK"></td>' +
         '<td data-l="Akun"><input data-k="akun" list="bstAkun" value="' + esc(x.akun) + '" aria-label="Akun"></td>' +

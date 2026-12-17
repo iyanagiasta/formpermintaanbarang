@@ -50,6 +50,7 @@ var PAU2=(function(){
     if(r.status==="Sudah")h+='<div class="note" style="border-left:3px solid #b45309;padding-left:8px">Dokumen ini sudah ditandai diinput ke Accurate. Setelah disimpan statusnya kembali ke <b>Belum</b> dengan penanda “diubah setelah diinput”; sesuaikan ulang transaksinya di Accurate.</div>';
     h+='<div class="note"><b>Keterangan</b></div><div class="bar">';
     if(j==="TERIMA")h+='<label class="fl">No PPBJ <input id="pu2p" list="pu2dl" value="'+esc(k.ppbj)+'" placeholder="kosongkan bila tanpa PPBJ"></label><label class="fl">Proyek (bila PPBJ tidak ada) <input id="pu2n" value="'+esc(k.proyek)+'"></label><label class="fl">No PO <input id="pu2po" value="'+esc(k.po)+'"></label><label class="fl">Tanggal <input type="date" id="pu2t" value="'+esc(k.tgl)+'"></label><label class="fl">Vendor / Supplier <input id="pu2v" list="pu2vd" value="'+esc(k.vendor||"")+'" maxlength="120" placeholder="isi bila belum tertulis"></label><datalist id="pu2vd">'+(r.vendorDaftar||[]).map(function(n){return '<option value="'+esc(n)+'">';}).join("")+'</datalist><label class="fl">Catatan <input id="pu2c" value="'+esc(k.cat)+'" maxlength="200"></label>';
+    else if(j==="KEMBALI"&&r.multi)h+='<span class="note">Dokumen ini memuat beberapa proyek. Ubah proyek per baris barang di bawah.</span>';
     else h+='<label class="fl">'+(j==="KEMBALI"?"No PPBJ / nama proyek":"No PPBJ")+' <input id="pu2p" list="pu2dl" value="'+esc(k.ppbj)+'" style="min-width:260px"></label>';
     h+='</div>'+dlProyek()+'<div class="note" id="pu2inf"></div>';
     if(j==="TERIMA")h+=barangTerima();else if(j==="KEMBALI")h+=barangKembali();
@@ -64,8 +65,9 @@ var PAU2=(function(){
     return '<div class="note" style="margin-top:8px"><b>Barang yang diterima</b> (stok Accurate ikut disesuaikan)</div><table><thead><tr><th>Barang</th><th>Jumlah</th><th>Harga</th><th></th></tr></thead><tbody>'+rows+'</tbody></table><div class="bar"><input id="pu2q" placeholder="Tambah / ganti barang: cari kode atau nama..." style="flex:1;min-width:220px"><button class="gh" id="pu2bebas">+ Barang belum terdaftar</button></div><div id="pu2h" class="note"></div>';
   }
   function barangKembali(){
-    var rows=ST.items.map(function(x,i){return '<tr><td><b>'+esc(x.nama)+'</b> <small>'+esc(x.kode)+' · '+esc(x.satuan||"")+'</small></td><td>'+x.jumlah+'</td><td><input type="number" min="0" max="'+x.jumlah+'" step="any" data-i="'+i+'" data-f="jt" value="'+esc(x.jt)+'" style="width:90px"></td></tr>';}).join("");
-    return '<div class="note" style="margin-top:8px"><b>Jumlah diterima gudang</b> (stok Accurate ikut disesuaikan; tidak boleh melebihi yang diajukan)</div><table><thead><tr><th>Barang</th><th>Diajukan</th><th>Diterima</th></tr></thead><tbody>'+rows+'</tbody></table>';
+    var M=!!ST.r.multi;   /* T219: proyek per baris bila dokumen memuat beberapa proyek */
+    var rows=ST.items.map(function(x,i){return '<tr><td><b>'+esc(x.nama)+'</b> <small>'+esc(x.kode)+' · '+esc(x.satuan||"")+'</small></td><td>'+x.jumlah+'</td><td><input type="number" min="0" max="'+x.jumlah+'" step="any" data-i="'+i+'" data-f="jt" value="'+esc(x.jt)+'" style="width:90px"></td>'+(M?'<td><input data-i="'+i+'" data-f="ppbj" data-t="1" list="pu2dl" value="'+esc(x.ppbj)+'" style="min-width:170px" aria-label="Proyek baris ini"></td>':'')+'</tr>';}).join("");
+    return '<div class="note" style="margin-top:8px"><b>Jumlah diterima gudang</b> (stok Accurate ikut disesuaikan; tidak boleh melebihi yang diajukan)</div><table><thead><tr><th>Barang</th><th>Diajukan</th><th>Diterima</th>'+(M?'<th>Proyek</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table>';
   }
   function riwayat(){
     var L=ST.r.riwayat||[];if(!L.length)return "";
@@ -76,7 +78,7 @@ var PAU2=(function(){
     var tt=function(){ST.pratinjau=false;var pv=$("pu2pv");if(pv)pv.innerHTML="";$("pu2ok").textContent="Periksa dampak";};
     $("pu2x").onclick=tutup;$("pu2b1").onclick=tutup;
     ["pu2p","pu2n","pu2po","pu2t","pu2c","pu2v","pu2a"].forEach(function(id){var e=$(id);if(e)e.oninput=function(){ if(id==="pu2p")info();if(id==="pu2a")ST.alasan=e.value;tt();};});
-    o.querySelectorAll("input[data-f]").forEach(function(e){e.oninput=function(){var x=ST.items[Number(e.getAttribute("data-i"))],f=e.getAttribute("data-f");x[f]=e.value===""?"":Number(e.value);tt();};});
+    o.querySelectorAll("input[data-f]").forEach(function(e){e.oninput=function(){var x=ST.items[Number(e.getAttribute("data-i"))],f=e.getAttribute("data-f");x[f]=e.getAttribute("data-t")?e.value:(e.value===""?"":Number(e.value));tt();};});
     o.querySelectorAll("[data-hapus]").forEach(function(b){b.onclick=function(){var i=Number(b.getAttribute("data-hapus")),x=ST.items[i];if(x.baru)ST.items.splice(i,1);else x.hapus=!x.hapus;keep();gambar();};});
     o.querySelectorAll("[data-ganti]").forEach(function(b){b.onclick=function(){ST.ganti=Number(b.getAttribute("data-ganti"));toast("Cari barang pengganti di kotak cari, lalu klik hasilnya.");var q=$("pu2q");if(q)q.focus();};});
     o.querySelectorAll("[data-urung]").forEach(function(b){b.onclick=function(){urungkan(b.getAttribute("data-urung"));};});
@@ -109,8 +111,8 @@ var PAU2=(function(){
       if(ubah){if(!its.length)return {err:"Minimal satu barang harus tetap ada. Untuk membatalkan seluruh penerimaan, pakai Batalkan di halaman Penerimaan."};
         if(its.some(function(x){return !(Number(x.qty)>0);}))return {err:"Jumlah semua barang harus lebih dari 0 (hapus barisnya bila tidak jadi)."};
         p.items=its.map(function(x){return {kode:x.kode,nama:x.nama,satuan:x.satuan,qty:Number(x.qty),harga:x.harga===""||x.harga==null?"":Number(x.harga)};});}}
-    else if(j==="KEMBALI"){var ch=ST.items.filter(function(x){return Number(x.jt)!==Number(x.asal.jt);});
-      if(ch.length)p.items=ST.items.map(function(x,i){return {no:i+1,jt:Number(x.jt)};});}
+    else if(j==="KEMBALI"){var ch=ST.items.filter(function(x){return Number(x.jt)!==Number(x.asal.jt);}),chP=ST.r.multi&&ST.items.some(function(x){return String(x.ppbj||"").trim()!==String(x.asal.ppbj||"").trim();});
+      if(ch.length||chP)p.items=ST.items.map(function(x,i){var o={no:i+1,jt:Number(x.jt)};if(chP)o.ppbj=String(x.ppbj||"").trim();return o;});}
     if(Object.keys(ket).length)p.ket=ket;
     if(!p.ket&&!p.items)return {err:"Belum ada perubahan."};
     if(p.items&&!p.alasan&&!dry)return {err:"Isi alasan perubahan barang."};

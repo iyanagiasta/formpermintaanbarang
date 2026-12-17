@@ -1,6 +1,8 @@
 /* T218: usulan proyek di form Pengembalian Barang.
    Setelah barang dipilih dari database, tampilkan SEMUA proyek yang pernah dikeluarkan barang itu (jumlah keluar, sudah kembali, sisa).
-   Mengetuk satu proyek mengisi kolom proyek dan keterangan; proyek lain tetap boleh dipilih atau diketik. Hanya tampil di layar (tidak ikut cetak/PDF). */
+   Mengetuk satu proyek mengisi kolom proyek dan keterangan; proyek lain tetap boleh dipilih atau diketik. Hanya tampil di layar (tidak ikut cetak/PDF).
+   T219: proyek dipilih PER BARIS barang (kolom .proy). Di bawah kolom proyek tiap baris tampil keluar, sudah kembali, sisa, dan kebutuhan PPBJ
+   proyek itu; di bawah tabel ada ringkasan per proyek. Satu dokumen boleh memuat banyak proyek. */
 (function () {
   var S = {tr: null, data: [], dari: 1, total: 0, tok: 0, cache: {}, nama: "", sat: "", pilih: "", last: ""};
   var BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
@@ -32,7 +34,11 @@
       ".usul .uw{margin:0;padding:8px 12px;font-size:12.5px;background:#fff0c9;color:#6b4300;border-top:1px solid #f0d58a}" +
       ".usul .uq{margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:#4a5b66}" +
       ".usul .ubr{flex:1;min-width:110px;max-width:200px;height:6px;border-radius:3px;background:#dbe6ee;overflow:hidden}.usul .ubr i{display:block;height:100%;background:#1a6cab}.usul .ubr i.lb{background:#c98a00}" +
-      ".usul .uk{padding:12px;color:#4a5b66;font-size:12.5px}";
+      ".usul .uk{padding:12px;color:#4a5b66;font-size:12.5px}" +
+      ".proinfo{font-size:10.5px;line-height:1.35;padding:1px 4px 3px;color:#1f3a4d}.proinfo:empty{display:none}.proinfo .bd{font-size:10px;line-height:1;padding:2px 5px;border-radius:5px;white-space:nowrap;background:#e4eef6;color:#17588f;display:inline-block;margin-top:2px}" +
+      ".proinfo .bd.wr{background:#fff0c9;color:#6b4300}.proinfo .uw{display:block;margin-top:2px;padding:2px 5px;border-radius:5px;background:#fff0c9;color:#6b4300}.proinfo .uq{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px}" +
+      ".proinfo .ubr{flex:1;min-width:50px;max-width:90px;height:4px;border-radius:2px;background:#dbe6ee;overflow:hidden}.proinfo .ubr i{display:block;height:100%;background:#1a6cab}.proinfo .ubr i.lb{background:#c98a00}" +
+      "#ringkas{margin:2mm 0 0;font-size:12.5px;color:#0d1f2d}#ringkas .rh{color:#4a5b66;margin-bottom:4px}#ringkas .rc{display:inline-block;border:1px solid #b6cad6;border-radius:7px;padding:3px 9px;margin:0 6px 5px 0;background:#f5fafc}";
     document.head.appendChild(s);
   }
   function sembunyi() { var b = box(); if (b) { b.style.display = "none"; b.innerHTML = ""; } S.data = []; S.pilih = ""; }
@@ -51,15 +57,16 @@
     var a = nm(t), b = nm(e.proyek);
     return a.length >= 4 && b.length >= 4 && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0);
   }
+  function fld(tr) { tr = tr || S.tr; return tr && tr.isConnected ? tr.querySelector(".proy") : null; }   // T219: kolom proyek baris itu
   function terpilih() {
-    var f = document.getElementById("ppbj"); if (!f) return null;
+    var f = fld(); if (!f) return null;
     for (var i = 0; i < S.data.length; i++) if (cocokField(f.value, S.data[i])) return S.data[i];
     return null;
   }
   function peringatan() {
     var b = box(); if (!b || !S.data.length) return;
     var old = b.querySelector(".uw"); if (old) old.remove();
-    var f = document.getElementById("ppbj"), v = f ? f.value.trim() : "", e = terpilih(), q = aktifQty(), t = "";
+    var f = fld(), v = f ? f.value.trim() : "", e = terpilih(), q = aktifQty(), t = "";
     if (v && !e) t = "Proyek ini belum tercatat menerima barang ini dari gudang. Tetap bisa dikirim bila memang dari proyek tersebut.";
     else if (e && e.keluar > 0 && q > e.sisa + 1e-9) t = "Jumlah " + fq(q) + " lebih banyak dari sisa " + fq(e.sisa) + " untuk proyek ini (keluar " + fq(e.keluar) + ", sudah kembali " + fq(e.kembali) + "). Tetap bisa dikirim.";
     var rows = b.querySelectorAll(".ur");
@@ -67,7 +74,7 @@
     if (t) b.appendChild(el("p", "uw", t));
   }
   function ketuk(d) {
-    var p = document.getElementById("ppbj"); if (!p) return;
+    var p = fld(); if (!p) return;
     p.value = d.ppbj || d.proyek;
     var a = document.getElementById("alasan");
     if (a && !a.value.trim()) {
@@ -75,7 +82,34 @@
       if (a._upd) a._upd(); try { autoGrow(a); } catch (e) { /* tanpa autoGrow */ }
     }
     try { p.dispatchEvent(new Event("change", {bubbles: true})); } catch (e) { /* abaikan */ }
-    peringatan();
+    peringatan(); infoBaris(S.tr); ringkas();
+  }
+  /* T219: keterangan singkat di bawah kolom proyek tiap baris (hanya di layar) */
+  function infoBaris(tr) {
+    if (!tr || !tr.isConnected) return; css();
+    var box2 = tr.querySelector(".proinfo"); if (!box2) return; box2.innerHTML = "";
+    var f = tr.querySelector(".proy"), v = f ? f.value.trim() : "", L = tr._usul; if (!v || !L) return;
+    var e = null; for (var i = 0; i < L.length; i++) if (cocokField(v, L[i])) { e = L[i]; break; }
+    var j = tr.querySelector(".jml"), q = Number(String(j ? j.value : "").replace(",", ".")) || 0, sat = tr._usulSat ? " " + tr._usulSat : "";
+    if (!e) { box2.appendChild(el("span", "uw", "Belum tercatat menerima barang ini dari gudang.")); return; }
+    if (e.keluar > 0) box2.appendChild(el("div", "", "Keluar " + fq(e.keluar) + " · kembali " + fq(e.kembali) + " · sisa " + fq(e.sisa)));
+    else box2.appendChild(el("div", "", "Belum diserahkan (" + fq(e.belum) + sat + ")"));
+    var k = kebutuhan(e, sat); if (k) box2.appendChild(k);
+    if (e.keluar > 0 && q > e.sisa + 1e-9) box2.appendChild(el("span", "uw", "Jumlah " + fq(q) + " melebihi sisa " + fq(e.sisa) + ", tetap boleh dikirim"));
+  }
+  /* T219: ringkasan per proyek di bawah tabel */
+  function ringkas() {
+    var b = document.getElementById("ringkas"); if (!b) return; css();
+    var g = {}, ord = [], n = 0;
+    document.querySelectorAll("#rows tr").forEach(function (tr) {
+      var nmB = (tr.querySelector(".nama") || {}).value || "", p = ((tr.querySelector(".proy") || {}).value || "").trim(); if (!nmB.trim() || !p) return;
+      var k = p.toUpperCase().replace(/\s+/g, " "); if (!g[k]) { g[k] = {p: p, n: 0}; ord.push(k); } g[k].n++; n++;
+    });
+    b.innerHTML = "";
+    if (!n) { b.style.display = "none"; return; }
+    b.style.display = "";
+    b.appendChild(el("div", "rh", "Ringkasan: " + n + " barang untuk " + ord.length + " proyek" + (ord.length > 1 ? ". Satu dokumen, satu persetujuan; isi tiap baris tetap milik proyeknya." : "")));
+    ord.forEach(function (k) { b.appendChild(el("span", "rc", g[k].p + " · " + g[k].n + " barang")); });
   }
   function kebutuhan(d, sat) {   // kebutuhan barang ini menurut PPBJ (RAB); hanya informasi
     if (d.rab == null) return d.ppbj ? el("div", "uq", "RAB PPBJ ini belum diisi") : null;
@@ -143,16 +177,25 @@
       if (tok !== S.tok) return;
       if (!r || !r.ok) { pesan((r && r.msg) || "Daftar proyek belum bisa dimuat. Isi proyek secara manual."); S.data = []; return; }
       S.data = r.data || []; S.dari = r.dari || 1; S.total = r.total || S.data.length; gambar();
+      tr._usul = S.data; tr._usulSat = S.sat; infoBaris(tr);
     }).catch(function () { if (tok === S.tok) { pesan("Daftar proyek belum bisa dimuat. Isi proyek secara manual."); S.data = []; } });
   }
   function reset() { S.tok++; S.cache = {}; S.tr = null; S.last = ""; sembunyi(); }
   function pasang() {
-    var f = document.getElementById("ppbj");
-    if (f) { f.addEventListener("input", peringatan); f.addEventListener("change", peringatan); }
     var rows = document.getElementById("rows");
-    if (rows) rows.addEventListener("input", function (e) { if (e.target && e.target.classList.contains("jml") && S.tr && e.target.closest("tr") === S.tr) peringatan(); });
+    if (rows) {
+      rows.addEventListener("input", function (e) {
+        var t = e.target, tr = t && t.closest ? t.closest("tr") : null; if (!tr) return;
+        if (t.classList.contains("jml")) { if (tr === S.tr) peringatan(); infoBaris(tr); }
+        if (t.classList.contains("nama")) ringkas();
+      });
+      rows.addEventListener("focusin", function (e) {   // pindah baris: panel usulan mengikuti baris yang sedang diisi
+        var t = e.target, tr = t && t.closest ? t.closest("tr") : null;
+        if (tr && tr !== S.tr && t.classList && t.classList.contains("proy") && (tr.querySelector(".kode").value || "").trim()) muat(tr);
+      });
+    }
   }
-  function hapus(tr) { if (S.tr === tr) reset(); }
-  window.KUSUL = {muat: muat, reset: reset, hapus: hapus, peringatan: peringatan};
+  function hapus(tr) { if (S.tr === tr) reset(); ringkas(); }
+  window.KUSUL = {muat: muat, reset: reset, hapus: hapus, peringatan: peringatan, baris: infoBaris, ringkas: ringkas};
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pasang); else pasang();
 })();

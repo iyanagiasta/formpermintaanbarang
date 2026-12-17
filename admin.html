@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-<script src="pdfbukti.js?v=212"></script><script src="seri-meter.js?v=125"></script>
+<script src="pdfbukti.js?v=219"></script><script src="seri-meter.js?v=125"></script>
 <script src="mb-excel.js?v=38"></script>
 <script src="laporan.js"></script>
 <script src="pengingat-wa.js?v=169"></script><script src="admin-kerja.js?v=169"></script><script src="nilai-stok.js?v=155"></script>
@@ -22,7 +22,7 @@
 <script src="accurate-ubah.js?v=45"></script>
 <script src="bpb-detail.js?v=131"></script>
 <script src="notif-bell.js?v=147"></script>
-<script src="accurate-ubah2.js?v=46"></script>
+<script src="accurate-ubah2.js?v=219"></script>
 <script src="accurate-terima.js?v=163"></script>
 <script src="arsip-bukti.js?v=212"></script>
 <script src="kecepatan.js?v=117"></script>
@@ -31,7 +31,7 @@
 <script src="harga-po.js"></script>
 <script src="xlsx-tulis.js?v=208"></script>
 <script src="bast-logo.js"></script>
-<script src="bast.js?v=208"></script><script src="bast-ri.js?v=203"></script>
+<script src="bast.js?v=219"></script><script src="bast-ri.js?v=203"></script>
 <script src="mutasi-acc.js?v=148"></script><script src="data-acc.js?v=151"></script>
 <script src="pengganti.js?v=212"></script><script src="kompres.js?v=59"></script><script src="foto-umum.js?v=196"></script><script src="admin-pinjam.js?v=196"></script><script src="telusur-selisih.js?v=180"></script><script src="order-lencana.js?v=150"></script>
 <script src="order-monitor.js"></script>
@@ -2210,11 +2210,11 @@ function drawTerima(){
   pane().innerHTML='<div class="bar">'+Object.keys(lab).map(function(k){return '<button class="chip'+(KFIL===k?" on":"")+'" data-kf="'+k+'">'+lab[k]+'</button>';}).join("")+'<button class="gh" id="kref">Segarkan</button></div>'+
    '<div class="note">Pengembalian barang sisa proyek. Stok <b>Accurate</b> bertambah saat Anda menekan <b>Terima</b>, setelah barang benar-benar ada di gudang.</div>'+
    (L.length?L.map(function(d,ix){
-     var rows=d.items.map(function(it){return '<tr><td data-l="Barang"><b>'+esc(it.nama)+'</b><small>'+esc(it.kode)+' · '+esc(it.satuan||"")+'</small>'+OLH(it.kode)+'</td><td class="nm" data-l="Diajukan">'+fmtN(it.jumlah)+'</td>'+
+     var rows=d.items.map(function(it){return '<tr><td data-l="Barang"><b>'+esc(it.nama)+'</b><small>'+esc(it.kode)+' · '+esc(it.satuan||"")+(d.multi&&it.proyek?' · proyek '+esc(it.proyek):'')+'</small>'+OLH(it.kode)+'</td><td class="nm" data-l="Diajukan">'+fmtN(it.jumlah)+'</td>'+
        (d.status==="Siap Diterima"?'<td class="nm" data-l="Diterima"><input class="kq" data-no="'+it.no+'" inputmode="decimal" value="'+esc(it.jumlah)+'" style="width:80px;padding:6px;border:1px solid var(--line);border-radius:7px;text-align:right;background:var(--card);color:var(--ink)"></td>':(d.status==="Selesai Diterima"?'<td class="nm" data-l="Diterima"><b>'+fmtN(it.diterima)+'</b></td>':''))+'</tr>';}).join("");
      var st=d.status==="Siap Diterima"?'<span class="bd w">Siap diterima</span>':d.status==="Selesai Diterima"?'<span class="bd d">Diterima</span>':d.status==="Ditolak"?'<span class="bd b">Ditolak</span>':'<span class="bd n">'+esc(d.status)+'</span>';
      return '<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><b>'+esc(d.doc||d.id)+'</b>'+st+'</div>'+
-       '<div class="note">'+esc(d.by)+' · '+esc(d.dept)+' · dikirim '+esc(d.kirim)+'<br>Sisa dari proyek: <b>'+esc(d.proyek)+'</b>'+(d.alasan?'<br>Keterangan: '+esc(d.alasan):'')+
+       '<div class="note">'+esc(d.by)+' · '+esc(d.dept)+' · dikirim '+esc(d.kirim)+'<br>Sisa dari proyek: <b>'+esc(d.proyek)+'</b>'+(d.multi?' <span class="bd n">satu dokumen, isi per proyek</span>':'')+''+(d.alasan?'<br>Keterangan: '+esc(d.alasan):'')+
        (d.menunggu?'<br>Menunggu <b>'+esc(d.menunggu.peran)+'</b> ('+esc(d.menunggu.nama)+')'+(d.menunggu.lama?', sudah '+esc(d.menunggu.lama):''):'')+
        (d.status==="Selesai Diterima"?'<br>Diterima oleh '+esc(d.terimaOleh)+' pada '+esc(d.terimaWaktu):'')+'</div>'+
        '<table><thead><tr><th>Barang</th><th class="nm">Diajukan</th>'+(d.status==="Siap Diterima"?'<th class="nm">Diterima</th>':(d.status==="Selesai Diterima"?'<th class="nm">Diterima</th>':''))+'</tr></thead><tbody>'+rows+'</tbody></table>'+

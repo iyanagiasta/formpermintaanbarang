@@ -30,6 +30,7 @@
       ".ma .tT{background:#dff3e8;color:#14613a}.ma .tK{background:#e8edf1;color:#4b5f6b}.ma .tP{background:#fff0c9;color:#6b4300}.ma .tR{background:#fbdada;color:#a32d2d}" +
       ".ma .mt td button{font:inherit;font-size:12px;padding:3px 9px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}.ma .mt tr.rd td button{border-color:#d98c8c;color:#a32d2d;font-weight:600}" +
       ".ma .mdet td{white-space:normal;background:var(--card);padding:10px 12px;line-height:1.55;border-bottom:2px solid var(--navy)}" +
+      ".ma .mtl{font:inherit;font-size:12px;padding:2px 9px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--navy);cursor:pointer;margin:2px 2px 0 0}" +
       ".ma .mriw{margin:6px 0 2px;padding-left:16px}.ma .mriw li{font-size:12px;color:var(--mut)}.ma .mriw li.bt{text-decoration:line-through;opacity:.75}" +
       ".ma .macts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.ma .macts button,.ma .mseg button{font:inherit;font-size:13px;padding:5px 11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}" +
       ".ma .mseg{display:flex;gap:4px;margin:8px 0}.ma .mseg button.on{background:var(--navy);color:#fff;border-color:var(--navy)}" +
@@ -67,6 +68,16 @@
   function infoPp(pp) { return (D.proyek || {})[kunci(pp)] || (D.proyek || {})[pp] || {}; }
   function namaPp(pp) { return infoPp(pp).ket || ""; }
   function selesai(pp) { return /selesai|batal|tutup/i.test(infoPp(pp).status || ""); }
+  // T222: sertifikat Tera (hanya dibaca di tab ini; diubah di tab No Seri Meter)
+  var TLB = {B: "belum diterima", C: "copy saja", A: "asli sudah diterima"};
+  function tera(s) { var t = (D.tr || {})[s]; return t ? {st: t[0], cat: t[1] || "", ids: t[2] || []} : null; }
+  function teraTag(s) { var t = tera(s); if (!t || !t.st) return ""; return '<span class="tg ' + (t.st === "A" ? "tT" : "tP") + '" title="Sertifikat Tera: ' + esc(TLB[t.st]) + (t.cat ? " · " + esc(t.cat) : "") + '">Tera: ' + (t.st === "A" ? "asli" : t.st === "C" ? "copy" : "belum") + "</span> "; }
+  function teraCat(s) { var t = tera(s); return t && t.cat ? ' <span class="s">· ' + esc(t.cat) + "</span>" : ""; }
+  function teraDetail(s) {
+    var t = tera(s), h = "<br>Sertifikat Tera: " + (t && t.st ? "<b>" + esc(TLB[t.st]) + "</b>" : "belum dilacak") + (t && t.cat ? " · " + esc(t.cat) : "");
+    if (t && t.ids.length) h += " " + t.ids.map(function (id) { return '<button type="button" class="mtl" data-tl="' + esc(id) + '">' + esc((D.trb || {})[id] || id) + "</button>"; }).join(" ");
+    return h + ' <span class="s">(diubah di tab No Seri Meter)</span>';
+  }
   function idBaris(r) { return (r.kosong ? "KOSONG|" + r.k + "|" : r.s + "|") + r.r; }
   function terkini(s) { var r = null; D.rows.forEach(function (x) { if (x.s === s) r = x; }); return r; }
   /** Semua entri: meter yang keluar + baris kosong (BPB meter yang nomor serinya belum lengkap). */
@@ -141,7 +152,7 @@
       return h;
     }
     var bisa = e.st !== "K" && terkini(e.s) === e;
-    h = '<tr class="mr' + (e.st === "K" ? " mk" : "") + (on ? " on" : "") + '" data-b="' + esc(id) + '" aria-expanded="' + on + '"><td class="mno mono">' + esc(e.s) + '</td><td class="mbr" title="' + esc(e.n) + '">' + esc(e.n) + '</td><td class="mbp">' + esc(e.d) + " · " + esc((e.t || "").slice(0, 5)) + '</td><td class="mst">' + statusLabel(e) + '</td><td class="mak">' + (bisa ? '<button type="button" data-ub="' + esc(id) + '">Ubah</button>' : "") + "</td></tr>";
+    h = '<tr class="mr' + (e.st === "K" ? " mk" : "") + (on ? " on" : "") + '" data-b="' + esc(id) + '" aria-expanded="' + on + '"><td class="mno mono">' + esc(e.s) + '</td><td class="mbr" title="' + esc(e.n) + '">' + teraTag(e.s) + esc(e.n) + teraCat(e.s) + '</td><td class="mbp">' + esc(e.d) + " · " + esc((e.t || "").slice(0, 5)) + '</td><td class="mst">' + statusLabel(e) + '</td><td class="mak">' + (bisa ? '<button type="button" data-ub="' + esc(id) + '">Ubah</button>' : "") + "</td></tr>";
     if (on) h += '<tr class="mdet"><td colspan="5">' + detail(e) + "</td></tr>";
     return h;
   }
@@ -150,6 +161,7 @@
       "<br>Proyek: " + esc(r.p || "-") + (namaPp(r.p) ? " · " + esc(namaPp(r.p)) : "");
     if (r.st === "K") h += "<br>Kembali " + esc(r.kt) + " lewat " + esc(r.kd);
     if (r.x) h += '<br><span class="s">Catatan: ' + esc(r.x) + "</span>";
+    h += teraDetail(r.s);
     var rw = (D.riw[r.s] || []);
     if (rw.length) { h += '<ul class="mriw">'; rw.forEach(function (e) { h += '<li class="' + (e[4] === "Batal" ? "bt" : "") + '">' + esc(e[0]) + " · " + esc(e[1]) + " · " + esc(e[2]) + (e[3] ? " · " + esc(e[3]) : "") + (e[4] !== "Aktif" ? " · " + esc(e[4]) : "") + (e[5] ? " · " + esc(e[5]) : "") + "</li>"; }); h += "</ul>"; }
     if (ST.ubah === idBaris(r)) h += formUbah(r);
@@ -218,6 +230,7 @@
       ST.buka = ST.buka === id ? "" : id; ST.ubah = ""; gambar();
     }; });
     var r = ST.buka ? cariEntri(ST.buka) : null; if (!r || r.kosong) return;
+    box.querySelectorAll(".mdet [data-tl]").forEach(function (b) { b.onclick = function (ev) { ev.stopPropagation(); if (W.TERA && W.TERA.lihat) W.TERA.lihat(api, b.getAttribute("data-tl"), b.textContent, toast); }; });
     box.querySelectorAll(".mdet [data-a]").forEach(function (b) { b.onclick = function () { aksi(b.getAttribute("data-a"), r); }; });
     box.querySelectorAll(".mdet [data-j]").forEach(function (b) { b.onclick = function () { simpanIsi(); ST.jenis = b.getAttribute("data-j"); gambar(); }; });
     var nb = el("#ma-baru"); if (nb) nb.oninput = function () { ST.baru = nb.value; hint(r); pasangHint(r); };
@@ -264,10 +277,13 @@
   function judul() { return ST.f === "kosong" ? "No Seri Kosong" : ST.f === "kembali" ? "Sudah Kembali" : ST.f === "selesai" ? "Proyek Selesai" : "Proyek Aktif"; }
   function namaBerkas(ext) { var j = ("Meter Air " + judul() + (ST.q ? " " + ST.q : "")).replace(/[\/\\:*?"<>|]/g, "-"); return W.NB && W.NB.buat ? W.NB.buat(ext, j) : j + "." + ext; }
   function stTeks(e) { return e.kosong ? "No seri kosong (" + e.kurang + ")" + (D.bs[e.r] === "P" ? ", persetujuan" : "") : e.st === "K" ? "Kembali" : (D.bs[e.r] === "P" ? "Persetujuan" : "Terpasang"); }
+  function teraTeks(s) { var t = tera(s); return t && t.st ? TLB[t.st].charAt(0).toUpperCase() + TLB[t.st].slice(1) : ""; }
+  function teraCatatan(s) { var t = tera(s); return t ? t.cat : ""; }
+  function teraBerkas(s) { var t = tera(s); return t ? t.ids.map(function (id) { return (D.trb || {})[id] || id; }).join("; ") : ""; }
   function excel() {
     if (typeof W.XLSX === "undefined") { toast("Pembuat Excel belum termuat. Periksa internet lalu muat ulang halaman.", true); return; }
-    var a = [["No Seri", "Kode Barang", "Nama Barang", "No PPBJ / Proyek", "Nama Proyek", "No BPB", "Tgl Keluar", "Pemohon", "Status", "Dok Kembali", "Tgl Kembali", "Catatan"]];
-    barisUnduh().forEach(function (r) { a.push([r.kosong ? "BELUM DIISI" : r.s, r.k, r.n, r.p, namaPp(r.p), r.d, r.t || "", D.pem[r.r] || "", stTeks(r), r.kd || "", r.kt || "", r.x || ""]); });
+    var a = [["No Seri", "Kode Barang", "Nama Barang", "No PPBJ / Proyek", "Nama Proyek", "No BPB", "Tgl Keluar", "Pemohon", "Status", "Dok Kembali", "Tgl Kembali", "Catatan", "Sertifikat Tera", "Catatan Sertifikat", "Berkas Sertifikat"]];
+    barisUnduh().forEach(function (r) { a.push([r.kosong ? "BELUM DIISI" : r.s, r.k, r.n, r.p, namaPp(r.p), r.d, r.t || "", D.pem[r.r] || "", stTeks(r), r.kd || "", r.kt || "", r.x || "", teraTeks(r.s), teraCatatan(r.s), teraBerkas(r.s)]); });
     var wb = W.XLSX.utils.book_new(); W.XLSX.utils.book_append_sheet(wb, W.XLSX.utils.aoa_to_sheet(a), "Meter Air"); W.XLSX.writeFile(wb, namaBerkas("xlsx"));
     toast("Excel siap: " + (a.length - 1) + " baris.", false);
   }

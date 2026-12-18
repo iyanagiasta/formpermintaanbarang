@@ -1,4 +1,4 @@
-/* Tambahan 124: nomor seri meter air.
+/* Tambahan 124: nomor seri meter air (T222: kartu Sertifikat Tera di tab admin ada di tera-meter.js).
    Dipakai form Permintaan Barang, Pengembalian, Penerimaan, Pengadaan (terima PO), halaman persetujuan, bukti, dan admin.
    Barang meter air = kategori METER AIR (dari server, aksi seriKode). Nomor seri: satu per baris, disamakan huruf besar. */
 (function (root) {
@@ -122,7 +122,7 @@
     var D = null;
     el.innerHTML = '<div class="card"><h3 style="margin:0 0 4px">No Seri Meter Air</h3><p class="note" style="margin:0 0 10px">Setiap meter air dicatat nomor serinya di penerimaan, permintaan barang (BPB), dan pengembalian. Barang meter air = kategori METER AIR.</p>' +
       '<div class="fr"><input id="srq" type="search" placeholder="Cari nomor seri, mis. 2301" autocomplete="off" style="flex:2;min-width:200px"><button id="srgo" type="button">Cari riwayat</button></div><div id="srhasil"></div></div>' +
-      '<div class="card" id="srkurang"><div class="msg">Memuat...</div></div><div class="card" id="srstok"></div>' +
+      '<div class="card" id="srtera"></div><div class="card" id="srkurang"><div class="msg">Memuat...</div></div><div class="card" id="srstok"></div>' +
       '<div class="card"><b>Excel</b><p class="note" style="margin:4px 0 8px">Unduh semua catatan nomor seri, atau impor daftar nomor seri stok yang sudah ada di gudang (sekali di awal).</p><div class="fr">' +
       '<button type="button" class="gh" id="srx">Unduh semua catatan</button><button type="button" class="gh" id="srtpl">Unduh template stok awal</button>' +
       '<label class="gh" style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;border:1px solid var(--line,#ccd);border-radius:9px;padding:9px 12px">Impor stok awal (Excel)<input type="file" id="srimp" accept=".xlsx,.xls,.csv" style="display:none"></label></div><div id="srimpinfo" class="note"></div></div>';
@@ -169,7 +169,8 @@
         XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(st), 'Di gudang');
         var kr = [['Dokumen', 'Jenis', 'Tanggal', 'Proyek / PPBJ', 'Barang (tercatat/jumlah)', 'Kurang']]; r.kurang.forEach(function (x) { kr.push([x.dok, x.jenis, x.tgl, x.proy, x.barang.join('; '), x.kurang]); });
         XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(kr), 'Belum lengkap');
-        XLSX.writeFile(wb, 'No_Seri_Meter_Air.xlsx');
+        var selesaiX = function (a) { if (a) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(a), 'Sertifikat Tera'); XLSX.writeFile(wb, 'No_Seri_Meter_Air.xlsx'); };
+        if (root.TERA && root.TERA.aoa) root.TERA.aoa(api).then(selesaiX); else selesaiX(null);
       }).catch(function () { b.disabled = false; toast('Gagal terhubung ke server.', true); });
     };
     q('srtpl').onclick = function () {
@@ -206,6 +207,7 @@
       };
       rd.readAsArrayBuffer(f);
     };
+    if (root.TERA && root.TERA.mount) root.TERA.mount(q('srtera'), api, toast);
     muatData();
   }
 

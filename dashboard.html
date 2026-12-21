@@ -175,6 +175,7 @@ async function buka(aksi,btn){
     else if(aksi==="kebutuhan"){if(await pastikanPic())location.href="kebutuhan.html";}
     else if(aksi==="riwayat"){if(await pastikanPic())location.href="riwayat-setuju.html";}
     else if(aksi==="mintattd"){location.href="minta-ttd.html";}
+    else if(aksi==="tutorial"){location.href="tutorial.html";}
     else if(aksi==="boq"){if(await pastikanPegawai())location.href="boq.html";}
     else if(aksi==="proyek"){if(await pastikanPic())location.href="proyek.html";}
     else if(aksi==="beli"){if(await pastikanPic())location.href="pembelian.html";}
@@ -219,6 +220,7 @@ function kartu(){
    big("terimabarang","terima","Penerimaan Barang","Daftar pembelian/PO yang menunggu diterima. Pilih salah satu, catat Baik, Rusak, atau Salah kirim beserta foto surat jalan; stok bertambah dari barang Baik.","Staff Gudang atau admin")+
    big("pembelianku","terima","Pengadaan","Unggah PO dari Accurate, antrean kerja, UMO dan realisasi, klaim vendor, serta pembelian dan penerimaan barang. Staff Gudang mengonfirmasi barang diterima; Accounting mengesahkan pembelian darurat.","Pengadaan, Accounting, atau gudang")+
    '</div>'+'<div class="sec"><h3>Alat dan administrasi</h3></div><div class="menu">'+
+   big("tutorial","form","Pusat Tutorial","Video singkat cara memakai permintaan, pengembalian, pinjaman, cek kebutuhan, Tanya Gudang, minta TTD, dan riwayat persetujuan.","tanpa kode")+
    big("riwayat","kebutuhan","Riwayat Persetujuan Saya","Lihat permintaan yang menunggu keputusan Anda, yang sudah Anda setujui atau tolak, dan yang Anda ajukan, lengkap dengan posisinya sekarang. Hanya baca, tanpa nilai rupiah.","kode pribadi penyetuju")+
    big("mintattd","ttd","Minta TTD Staff Gudang","Unggah PDF PPBJ, tanda tangan Staff Gudang langsung dibubuhkan di kotak Bagian Gudang. Cukup isi nama dan departemen; tanpa kode akses.","tanpa kode")+
    big("masterbarang","plus","Pengajuan Master Barang","Ajukan barang baru yang belum ada di daftar. Gudang menerima pengajuan lalu memasukkannya ke Accurate.","kode pegawai")+

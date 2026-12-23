@@ -694,3 +694,42 @@ async function kirimLap(id){
   var e=tanyaEmail();if(!e)return;if(!confirm("Kirim email laporan ini ke "+e+"?"))return;
   var r=await api({action:"adminLaporanKirim",id:id,email:e});toast(r.msg||"Gagal",!r.ok);if(r.ok)loadLapAtasan();
 }
+
+/* ===== T224: SALIN PESAN PERSETUJUAN di tab Terima Barang (pengembalian sisa proyek yang masih dalam persetujuan) ===== */
+var PKB=null;
+async function kbPengingat(){
+  if(!PKB){
+    var el=document.getElementById("kb_k");if(!el)return;
+    el.innerHTML='<p class="note">Menyiapkan tombol Salin pesan...</p>';
+    var r;try{r=await api({action:"adminPengingatDaftar",lingkup:"Pengembalian"});}catch(e){r=null;}
+    /* server lama mengabaikan lingkup: jangan tampilkan apa pun */
+    if(!r||!r.ok||r.lingkup!=="Pengembalian"||typeof PWX==="undefined"){el=document.getElementById("kb_k");if(el)el.innerHTML="";return;}
+    PKB=r;
+  }
+  kbGambar();
+}
+function kbJeda(jam){return jam!==null&&jam!==undefined&&jam<PKB.jedaJam;}
+function kbGambar(){
+  var el=document.getElementById("kb_k");if(!el||!PKB)return;
+  var r=PKB;
+  if(!r.orang.length){el.innerHTML="";return;}
+  el.innerHTML='<div class="card noprint"><p style="margin:0 0 4px"><b>Salin pesan persetujuan</b></p><p class="note" style="margin:0 0 6px">Kirim sendiri lewat WhatsApp. Tautan gabungan di sini hanya memuat pengembalian (berlaku '+r.hariTautan+' hari); membuat yang baru mencabut yang lama.</p>'+
+    '<div class="fr" style="align-items:center;gap:8px;flex-wrap:wrap"><span class="note" style="margin:0">Isi pesan:</span><button class="'+(PWT==="rinci"?"sv":"gh")+'" data-kbt="rinci">Rinci</button><button class="'+(PWT==="ringkas"?"sv":"gh")+'" data-kbt="ringkas">Ringkas</button></div>'+
+    r.orang.map(function(o,i){return '<div class="fr" style="align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-top:1px dashed var(--line)"><span style="flex:1;min-width:170px"><b>'+esc(o.sapaan)+' '+esc(o.nama)+'</b> <small>'+esc(o.peran)+' &middot; '+o.jumlah+' dokumen &middot; terlama '+o.terlama+' hari'+(o.terakhir?' &middot; terakhir diingatkan '+esc(o.terakhir):'')+'</small></span>'+
+      (o.terdaftar?'<button class="sv" data-kbg="'+i+'">Salin pesan gabungan</button>':'')+(o.esk?'<button class="gh" data-kbe="'+i+'">Salin eskalasi ke '+esc(o.eskalasi)+'</button>':'')+'</div>';}).join("")+'</div>';
+  var tandai=function(x){return function(res){x.terakhir=res.w||"";x.terakhirJam=0;kbGambar();};};
+  el.querySelectorAll("[data-kbt]").forEach(function(b){b.onclick=function(){PWT=b.getAttribute("data-kbt");try{localStorage.setItem("sctk_pw_tingkat",PWT);}catch(e){}kbGambar();};});
+  el.querySelectorAll("[data-kbg]").forEach(function(b){b.onclick=function(){var o=r.orang[Number(b.getAttribute("data-kbg"))];
+    if(kbJeda(o.terakhirJam)&&!confirm(o.nama+" baru diingatkan "+pwJamTeks(o.terakhirJam)+" lalu. Tetap buat pesan baru?"))return;
+    pwBuat({perluLink:true,teks:function(l){return PWX.gab(r,o,l,new Date(),PWT);},req:{jenis:"gabungan",lingkup:"Pengembalian",nama:o.nama,peran:o.peran,docs:o.items.map(function(x){return x.doc;}),n:o.items.length},sesudah:tandai(o)});};});
+  el.querySelectorAll("[data-kbe]").forEach(function(b){b.onclick=function(){var o=r.orang[Number(b.getAttribute("data-kbe"))];
+    var lw=o.items.filter(function(x){return PWX.nada(x.hari,r.batas)>=1;});
+    pwBuat({teks:function(){return PWX.esk(r,o,new Date());},req:{jenis:"eskalasi",nama:o.nama,peran:o.peran,docs:lw.map(function(x){return x.doc;}),n:o.items.length},catatan:"Pesan eskalasi untuk "+o.esk.sapaan+" "+o.esk.nama+" ("+o.esk.peran+"). Tidak memuat tautan persetujuan."});};});
+  document.querySelectorAll("[data-kw]").forEach(function(b){
+    var g=null,x=null;r.orang.forEach(function(o){o.items.forEach(function(it){if(it.id===b.getAttribute("data-kw")){g=o;x=it;}});});
+    if(!g||!g.terdaftar){b.style.display="none";return;}
+    b.style.display="";
+    b.onclick=function(){
+      if(kbJeda(x.terakhirJam)&&!confirm(x.doc+" baru diingatkan "+pwJamTeks(x.terakhirJam)+" lalu. Tetap salin pesan?"))return;
+      pwBuat({perluLink:true,teks:function(l){return PWX.satu(r,g,x,l,new Date(),PWT);},req:{jenis:"satuan",id:x.id},sesudah:tandai(x)});};});
+}

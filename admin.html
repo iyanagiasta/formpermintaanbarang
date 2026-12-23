@@ -10,7 +10,7 @@
 <script src="pdfbukti.js?v=219"></script><script src="seri-meter.js?v=222"></script><script src="tera-meter.js?v=222"></script><script src="meter-air.js?v=222"></script><script src="efisiensi.js?v=221"></script>
 <script src="mb-excel.js?v=38"></script>
 <script src="laporan.js"></script>
-<script src="pengingat-wa.js?v=169"></script><script src="admin-kerja.js?v=169"></script><script src="nilai-stok.js?v=221"></script>
+<script src="pengingat-wa.js?v=224"></script><script src="admin-kerja.js?v=224"></script><script src="nilai-stok.js?v=221"></script>
 <script src="admin-mutasi.js?v=132"></script>
 <script src="admin-laporan2.js?v=127"></script>
 <script src="admin-proyek2.js?v=165b"></script>
@@ -2199,7 +2199,7 @@ async function loadTerima(){
   try{
     var r=await api({action:"adminKembaliList"});
     if(!r.ok){pane().innerHTML='<div class="card msg">'+esc(r.msg||"Gagal memuat.")+'</div>';return;}
-    KMB=r.data||[];drawTerima();
+    KMB=r.data||[];PKB=null;drawTerima();
   }catch(e){pane().innerHTML='<div class="card msg">Gagal terhubung ke server.</div>';}
 }
 function drawTerima(){
@@ -2209,6 +2209,7 @@ function drawTerima(){
   var L=grp[KFIL]||[];
   pane().innerHTML='<div class="bar">'+Object.keys(lab).map(function(k){return '<button class="chip'+(KFIL===k?" on":"")+'" data-kf="'+k+'">'+lab[k]+'</button>';}).join("")+'<button class="gh" id="kref">Segarkan</button></div>'+
    '<div class="note">Pengembalian barang sisa proyek. Stok <b>Accurate</b> bertambah saat Anda menekan <b>Terima</b>, setelah barang benar-benar ada di gudang.</div>'+
+   (KFIL==="proses"?'<div id="kb_k"></div><div id="pw_o"></div>':'')+
    (L.length?L.map(function(d,ix){
      var rows=d.items.map(function(it){return '<tr><td data-l="Barang"><b>'+esc(it.nama)+'</b><small>'+esc(it.kode)+' · '+esc(it.satuan||"")+(d.multi&&it.proyek?' · proyek '+esc(it.proyek):'')+'</small>'+OLH(it.kode)+'</td><td class="nm" data-l="Diajukan">'+fmtN(it.jumlah)+'</td>'+
        (d.status==="Siap Diterima"?'<td class="nm" data-l="Diterima"><input class="kq" data-no="'+it.no+'" inputmode="decimal" value="'+esc(it.jumlah)+'" style="width:80px;padding:6px;border:1px solid var(--line);border-radius:7px;text-align:right;background:var(--card);color:var(--ink)"></td>':(d.status==="Selesai Diterima"?'<td class="nm" data-l="Diterima"><b>'+fmtN(it.diterima)+'</b></td>':''))+'</tr>';}).join("");
@@ -2218,7 +2219,7 @@ function drawTerima(){
        (d.menunggu?'<br>Menunggu <b>'+esc(d.menunggu.peran)+'</b> ('+esc(d.menunggu.nama)+')'+(d.menunggu.lama?', sudah '+esc(d.menunggu.lama):''):'')+
        (d.status==="Selesai Diterima"?'<br>Diterima oleh '+esc(d.terimaOleh)+' pada '+esc(d.terimaWaktu):'')+'</div>'+
        '<table><thead><tr><th>Barang</th><th class="nm">Diajukan</th>'+(d.status==="Siap Diterima"?'<th class="nm">Diterima</th>':(d.status==="Selesai Diterima"?'<th class="nm">Diterima</th>':''))+'</tr></thead><tbody>'+rows+'</tbody></table>'+
-       '<div class="fr">'+(d.status==="Siap Diterima"?'<button class="sv" data-kt="'+d.id+'">Terima &amp; masukkan ke stok Accurate</button>':'')+(d.menunggu?'<button class="rm" data-kp="'+d.id+'">Kirim pengingat persetujuan</button>':'')+'</div></div>';
+       '<div class="fr">'+(d.status==="Siap Diterima"?'<button class="sv" data-kt="'+d.id+'">Terima &amp; masukkan ke stok Accurate</button>':'')+(d.menunggu?'<button class="rm" data-kp="'+d.id+'">Kirim pengingat persetujuan</button> <button class="sv" data-kw="'+esc(d.id)+'" style="display:none">Salin pesan</button>':'')+'</div></div>';
    }).join(""):'<div class="card msg">Tidak ada dokumen pada kelompok ini.</div>');
   pane().querySelectorAll("[data-kf]").forEach(function(b){b.onclick=function(){KFIL=b.getAttribute("data-kf");drawTerima();};});
   document.getElementById("kref").onclick=loadTerima;
@@ -2236,6 +2237,7 @@ function drawTerima(){
     BUSY=false;b.disabled=false;
   };});
   pane().querySelectorAll("[data-kp]").forEach(function(b){b.onclick=function(){kirimAdmin(b,{action:"adminRemind",jenis:"persetujuan",id:b.getAttribute("data-kp")},loadTerima);};});
+  if(KFIL==="proses"&&L.length)kbPengingat();
 }
 var PGM=[];
 async function loadPengumuman(){

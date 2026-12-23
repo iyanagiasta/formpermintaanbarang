@@ -13,7 +13,7 @@ var PWX=(function(){
   function kalimatLewat(items,B){
     var k=items.filter(function(x){return nada(x.hari,B)>=1;}).length,kk=items.filter(function(x){return nada(x.hari,B)>=2;}).length;
     if(!k)return "";
-    return " "+(k===items.length?(items.length===1?"Permintaan ini":"Seluruhnya"):k+" di antaranya")+" telah melewati batas waktu persetujuan ("+B+" hari)."+(kk?" Mohon kiranya dapat diprioritaskan.":"");
+    return " "+(k===items.length?(items.length===1?(items[0].jenis==="Pengembalian"?"Pengembalian ini":"Permintaan ini"):"Seluruhnya"):k+" di antaranya")+" telah melewati batas waktu persetujuan ("+B+" hari)."+(kk?" Mohon kiranya dapat diprioritaskan.":"");
   }
   function barang(list,n,M){
     var t=(list||[]).slice(0,M).map(function(b){return "   - "+b.kode+" - "+b.nama+" - "+(Math.round(Number(b.jml)*100)/100)+" "+b.sat;});

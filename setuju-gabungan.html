@@ -69,7 +69,7 @@ function render(){
   var n=D.items.length,h="";
   if(NOTE)h+=NOTE;
   if(!n){app.innerHTML=h+'<div class="card msg good">Tidak ada lagi permintaan yang menunggu '+esc(D.sapaan)+' '+esc(D.nama)+'.<br>Terima kasih.</div>';return;}
-  h+='<div class="card"><b>Yth. '+esc(D.sapaan)+' '+esc(D.nama)+'</b><div class="mut">'+esc(D.peran)+' &middot; '+n+' permintaan menunggu persetujuan &middot; tautan berlaku sampai '+esc(D.berlaku)+'</div></div>';
+  h+='<div class="card"><b>Yth. '+esc(D.sapaan)+' '+esc(D.nama)+'</b><div class="mut">'+esc(D.peran)+' &middot; '+n+(D.lingkup==="Pengembalian"?' pengembalian':' permintaan')+' menunggu persetujuan &middot; tautan berlaku sampai '+esc(D.berlaku)+'</div></div>';
   Object.keys(SEL).forEach(function(id){if(!D.items.some(function(x){return x.id===id;}))delete SEL[id];});
   var k=Object.keys(SEL).length;
   h+='<div class="card all"><label class="pil"><input type="checkbox" id="semua"'+(k===n?' checked':'')+'> Pilih semua ('+n+')</label>'+

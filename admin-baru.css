@@ -1,0 +1,318 @@
+/* T226: gaya baru "dinding putih" untuk SEMUA tab admin (percobaan). Hanya warna, huruf, dan bentuk; susunan, isi, dan fungsi tab tidak berubah.
+   - Berlaku hanya bila <html data-adb> dipasang admin-baru.js (browser mendukung sarang CSS dan pilihan bukan "Tampilan lama").
+   - Hanya isi tab (#pane) dan jendela tambahan milik tab. Kepala, menu samping, baris tab, lonceng, dan bilah bawah HP tetap.
+   - Tab Mutasi punya gayanya sendiri (mutasi-baru.css): ruangnya bertanda .mtb-p dan dilewati di sini.
+   - Lencana "Order proyek / Order buffer" (.ol-*), lembar berita acara (#baPrint), dan semua cetakan tidak disentuh. */
+@media screen{
+html[data-adb] :is(#pane:not(.mtb-p),.ppov,.ppbox,.seriov,.t2ov,.mbxm,.kbi-w,.kmov,.bri-dd,.rk-md,#semod,#paumod,#bpbmod,#pau2mod,#tlhmod,#pomod,#hpSheet){
+  --bg:#f0f2f3;--card:#fff;--ink:#1b2430;--mut:#46545f;--muted:#46545f;--line:#d5dce1;--garis:#5f6e7a;--accent:#1f4e8c;--accent-ink:#fff;--navy:#1f4e8c;--gold:#1f4e8c;--field:#fff;--zebra:transparent;--hover:#eaf1f7;--kuning:#ffc800;--bar:transparent;--bar-ink:#1b2430;
+  --ok-bg:#d9eedf;--ok-t:#14532b;--warn-bg:#ffe9a6;--warn-t:#4a3700;--bad-bg:#fbe1de;--bad-t:#8a1c16;--info-bg:#d9e8f2;--info-t:#123f6d;--neu-bg:#dfe5e9;--neu-t:#33404b;--red:#a4211a;--grn:#1b6638;--blu:var(--accent);--blue:var(--accent);--acc:var(--navy);--bg2:var(--bg);--pucat:var(--bg);--soft:var(--bg);--ok:var(--ok-t);
+  --beli:var(--bad-bg);--belit:var(--bad-t);--amb:var(--warn-bg);--ambt:var(--warn-t);--redbg:var(--bad-bg);--redt:var(--bad-t);--solid:#fff;--solid-ink:#1b2430;--solid-sub:#46545f;--solid-hover:#eaf1f7;
+  color:var(--ink);font-family:"Barlow","Segoe UI",sans-serif;font-size:15.5px;line-height:1.45;
+
+  /* ---------- kotak dan judul ---------- */
+  & .card{background:var(--card);border:0;border-radius:3px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--ink);padding:18px 20px;margin:0 0 14px}
+  & .card .card{border:1px solid var(--line)}
+  & .card.kj{border-left:6px solid var(--garis)}
+  & .card.kj-merah{border-left-color:var(--red)}
+  & .card.kj-kuning{border-left-color:var(--kuning)}
+  & .card.kj-biru{border-left-color:var(--accent)}
+  & h1,& h2,& h3,& h4{font-family:inherit;font-weight:600;line-height:1.25;letter-spacing:0;text-transform:none;color:var(--ink)}
+  & h2{font-size:23px}
+  & h3{font-size:20px}
+  & h4{font-size:17px}
+  & .card>b:first-child{font-size:19px;font-weight:600;line-height:1.3}
+  & b{font-weight:600}
+  & .note{color:var(--mut);font-size:14.5px;line-height:1.45}
+  & small{font-size:13.5px}
+  & .msg{background:var(--card);color:var(--ink);text-align:left;font-size:17px;line-height:1.4;padding:24px 20px;border:0}
+  & .msg.err{color:var(--red)}
+  & details>summary{cursor:pointer;font-family:inherit;font-weight:600}
+  & details.pet>summary{display:inline-block;color:var(--ink);font:600 15px/1.4 "Barlow","Segoe UI",sans-serif;text-decoration:underline;text-underline-offset:3px;list-style:none;padding:4px 0}
+  & details.pet>summary::-webkit-details-marker{display:none}
+  & hr{border:0;border-top:1px solid var(--line)}
+  & a:not(.btn,.gh,.ol-b){color:var(--accent);text-underline-offset:3px}
+
+  /* ---------- tombol ---------- */
+  & .bar{background:transparent;border:0;border-radius:0;box-shadow:none;color:var(--ink);padding:0;gap:8px 10px;margin-bottom:12px}
+  & :where(button):where(:not([class]),[class=""],.sv,.gh,.rm,.primary,.noprint,.lagi,.mlagi):where(:not(.ol-b,.chip)),& :where(a):where(.gh,.btn):where(:not(.ol-b,.chip)),& :where(label):where(.gh,.btn):where(:not(.ol-b,.chip)){min-height:40px;padding:6px 14px;border:2px solid var(--ink);border-radius:4px;background:var(--ink);background-image:none;color:var(--bg);font:600 15px/1.2 "Barlow","Segoe UI",sans-serif;letter-spacing:0;box-shadow:none;text-shadow:none;filter:none;transform:none;transition:none;cursor:pointer}
+  & :where(button):where(.gh):where(:not(.ol-b,.chip,.primary)),& :where(a):where(.gh,.btn):where(:not(.ol-b,.chip,.primary)),& :where(label):where(.gh,.btn):where(:not(.ol-b,.chip,.primary)){background:transparent;color:var(--ink);border-color:var(--garis)}
+  & :where(a):where(.gh,.btn),& :where(label):where(.gh,.btn){display:inline-flex;align-items:center;text-decoration:none}
+  & label.gh[style*=border],& a.gh[style*=border]{border:2px solid var(--garis)!important;border-radius:4px!important}
+  /* .rm = tindakan sampingan (biru); merah HANYA untuk .bahaya (menghapus, membatalkan), sama artinya dengan tampilan lama */
+  & :where(button.rm:not(.ol-b,.chip)){background:transparent;color:var(--accent);border-color:var(--accent)}
+  & :where(button.rm.bahaya){color:var(--red);border-color:var(--red)}
+  & :where(button):where(:not([class]),[class=""],.sv,.gh,.rm,.primary,.noprint,.lagi,.mlagi):where(:not(.ol-b,.chip,:disabled)):hover,& :where(a):where(.gh,.btn):where(:not(.ol-b,.chip,:disabled)):hover,& :where(label):where(.gh,.btn):where(:not(.ol-b,.chip,:disabled)):hover{box-shadow:none;filter:none;transform:none;background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  & :where(button):where(.gh,.rm):where(:not(.ol-b,.chip,.primary,:disabled)):hover,& :where(a):where(.gh,.btn):where(:not(.ol-b,.chip,.primary,:disabled)):hover,& :where(label):where(.gh,.btn):where(:not(.ol-b,.chip,.primary,:disabled)):hover{background:var(--hover);border-color:currentColor;color:var(--ink)}
+  & :where(button.rm:not(.ol-b,.chip,:disabled)):hover{color:var(--accent)}
+  & :where(button.rm.bahaya:not(:disabled)):hover{color:var(--red)}
+  & button:not(.ol-b):disabled{opacity:.45;cursor:not-allowed}
+  & button:not(.ol-b,:disabled):active{transform:none;filter:none;box-shadow:none}
+  & button:focus-visible,& a:focus-visible,& input:focus-visible,& select:focus-visible,& textarea:focus-visible,& summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px;box-shadow:none}
+  & :where(td :is(button:not([class]),button.sv,button.gh,button.rm,a.gh):not(.ol-b,.chip)){min-height:31px;padding:3px 10px;margin-block:1px;font-size:14px;border-width:1.5px}
+
+  /* ---------- pilihan tampilan (chip dan tab): garis kuning di bawah yang aktif ---------- */
+  & button.chip:not(.ol-b),& .tabs>button:not(.ol-b){min-height:42px;padding:4px 4px;margin:0 8px 0 0;border:0;border-bottom:4px solid transparent;border-radius:0;background:transparent;background-image:none;color:var(--mut);font:600 16px/1.2 "Barlow","Segoe UI",sans-serif;box-shadow:none;transform:none;filter:none;transition:none}
+  & button.chip:not(.ol-b,:disabled):hover,& .tabs>button:not(.ol-b,:disabled):hover{background:transparent;border-color:transparent transparent var(--line);color:var(--ink);transform:none;box-shadow:none}
+  & button.chip.on:not(.ol-b),& .tabs>button.on:not(.ol-b),& button.chip.on:not(.ol-b,:disabled):hover,& .tabs>button.on:not(.ol-b,:disabled):hover{background:transparent;border-color:transparent transparent var(--kuning);color:var(--ink);font-weight:600;padding:4px 4px}
+  & .chip.on::before,& .tabs>button.on::before{content:none}
+  & span.chip{display:inline-block;background:var(--neu-bg);color:var(--neu-t);border:0;border-radius:3px;padding:4px 9px;font-size:14.5px;font-weight:500}
+  & .tabs{gap:2px 10px;margin-bottom:14px}
+
+  /* ---------- isian ---------- */
+  & input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color]),& select,& textarea{min-height:42px;border:2px solid var(--garis);border-radius:3px;background:var(--field);color:var(--ink);font:500 16px/1.3 "Barlow","Segoe UI",sans-serif;padding:6px 10px;box-shadow:none}
+  & input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color])[style*=border],& select[style*=border],& textarea[style*=border]{border:2px solid var(--garis)!important;border-radius:3px!important}
+  & select{background-color:var(--field)!important;color:var(--ink)!important;padding-right:4px}
+  & input:focus,& select:focus,& textarea:focus{outline:3px solid var(--accent);outline-offset:0;box-shadow:none;border-color:var(--garis)}
+  & input::placeholder,& textarea::placeholder{color:var(--mut);opacity:1}
+  & textarea{line-height:1.45;padding:9px 10px}
+  & td input:not([type=checkbox],[type=radio],[type=file]),& td select,& td textarea{min-height:33px;font-size:15px;padding:2px 8px;border-width:1.5px}
+  & input[type=checkbox],& input[type=radio]{accent-color:var(--accent);width:18px;height:18px;min-height:0;min-width:0;flex:none}
+  & input[type=file]{font:500 15px "Barlow","Segoe UI",sans-serif;color:var(--ink)}
+  & input[type=file]::file-selector-button{height:40px;padding:0 14px;margin-right:10px;border:2px solid var(--garis);border-radius:4px;background:transparent;color:var(--ink);font:600 15px "Barlow","Segoe UI",sans-serif;cursor:pointer}
+  & input[type=file]::file-selector-button:hover{background:var(--hover)}
+  & label{color:var(--ink)}
+  & .fr label.fl,& .bar label.fl{font-size:14.5px;font-weight:600;color:var(--ink)}
+
+  /* ---------- angka ringkas ---------- */
+  & .sum{gap:0 20px;margin-bottom:12px}
+  & .sum>div{background:transparent;border:0;border-top:4px solid var(--line);border-radius:0;box-shadow:none;padding:9px 0 10px}
+  & .sum b{font:700 30px/1 "Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;color:var(--ink);text-shadow:none;margin-bottom:3px}
+  & .sum span{color:var(--ink);font-size:15px;line-height:1.25}
+  & .sum>div[data-sm]:hover,& .sum>div[role=button]:hover{border-top-color:var(--accent)}
+
+  /* ---------- tabel ---------- */
+  & .tbox,& .tw{border:0;border-radius:0;box-shadow:none}
+  & table{background:var(--card);color:var(--ink);border:0;border-radius:0;box-shadow:none}
+  & th{background:var(--navy);color:#fff;font:600 14.5px/1.25 "Barlow","Segoe UI",sans-serif;letter-spacing:0;text-transform:none;padding:8px 10px;border:0}
+  & td{font-size:15px;line-height:1.3;padding:6px 10px;border:0;border-top:1px solid var(--line)}
+  & tbody tr:hover>td{background:var(--hover)}
+  & td small{font-size:13.5px;line-height:1.3;color:var(--mut)}
+  & tr.grp td{background:var(--neu-bg);color:var(--neu-t);border-top:2px solid var(--garis);font-weight:600}
+  & td .bd,& td .tag{padding:2px 7px}
+  & .tbox td.kb{background:var(--card)}
+
+  /* ---------- label keadaan ---------- */
+  & .bd,& .tag{border-radius:3px;border:0;font:600 13.5px/1.3 "Barlow","Segoe UI",sans-serif;letter-spacing:0;padding:3px 8px;text-transform:none}
+  & .tag{background:var(--info-bg);color:var(--info-t)}
+  & .bd.n{background:var(--info-bg);color:var(--info-t)}
+  & .bd.w,& .bd.s,& .tag.w,& .tag.y{background:var(--warn-bg);color:var(--warn-t)}
+  & .bd.b,& .tag.bad,& .tag.r{background:var(--bad-bg);color:var(--bad-t)}
+  & .bd.d,& .bd.a,& .tag.ok,& .tag.g{background:var(--ok-bg);color:var(--ok-t)}
+  & .bd.r,& .bd.l{background:var(--neu-bg);color:var(--neu-t)}
+
+  /* ================= bentuk khusus tiap modul, disamakan ================= */
+  /* huruf yang dipatok terlalu kecil di dalam HTML */
+  & [style*="font-size:9"]:not(.ol-b,.ol-b *),& [style*="font-size:10"]:not(.ol-b,.ol-b *),& [style*="font-size:11"]:not(.ol-b,.ol-b *),& [style*="font-size:12"]:not(.ol-b,.ol-b *){font-size:13.5px!important}
+  /* warna yang dipatok di dalam HTML, supaya terbaca di terang dan gelap */
+  & [style^="color:#c0392b"]:not([style*="background"]),& [style*=";color:#c0392b"]:not([style*="background"]),& [style*="; color:#c0392b"]:not([style*="background"]),& [style^="color:#a01c28"]:not([style*="background"]),& [style*=";color:#a01c28"]:not([style*="background"]),& [style*="; color:#a01c28"]:not([style*="background"]),& [style^="color:#a82424"]:not([style*="background"]),& [style*=";color:#a82424"]:not([style*="background"]),& [style*="; color:#a82424"]:not([style*="background"]),& [style^="color:#8a1c1c"]:not([style*="background"]),& [style*=";color:#8a1c1c"]:not([style*="background"]),& [style*="; color:#8a1c1c"]:not([style*="background"]){color:var(--red)!important}
+  & [style^="color:#b7791f"]:not([style*="background"]),& [style*=";color:#b7791f"]:not([style*="background"]),& [style*="; color:#b7791f"]:not([style*="background"]),& [style^="color:#b9770e"]:not([style*="background"]),& [style*=";color:#b9770e"]:not([style*="background"]),& [style*="; color:#b9770e"]:not([style*="background"]){color:var(--warn-t)!important}
+  & [style^="color:#1b7a3a"]:not([style*="background"]),& [style*=";color:#1b7a3a"]:not([style*="background"]),& [style*="; color:#1b7a3a"]:not([style*="background"]),& [style^="color:#1e8449"]:not([style*="background"]),& [style*=";color:#1e8449"]:not([style*="background"]),& [style*="; color:#1e8449"]:not([style*="background"]){color:var(--grn)!important}
+  & [style^="color:#7f8c8d"]:not([style*="background"]),& [style*=";color:#7f8c8d"]:not([style*="background"]),& [style*="; color:#7f8c8d"]:not([style*="background"]),& [style^="color:#5a6b78"]:not([style*="background"]),& [style*=";color:#5a6b78"]:not([style*="background"]),& [style*="; color:#5a6b78"]:not([style*="background"]){color:var(--mut)!important}
+  & [style^="color:#2471a3"]:not([style*="background"]),& [style*=";color:#2471a3"]:not([style*="background"]),& [style*="; color:#2471a3"]:not([style*="background"]),& [style^="color:#17588f"]:not([style*="background"]),& [style*=";color:#17588f"]:not([style*="background"]),& [style*="; color:#17588f"]:not([style*="background"]),& [style^="color:#1a6cab"]:not([style*="background"]),& [style*=";color:#1a6cab"]:not([style*="background"]),& [style*="; color:#1a6cab"]:not([style*="background"]){color:var(--accent)!important}
+  /* kartu ringkas Daftar Kerja: warna pindah dari garis samping ke garis atas */
+  & .kjs>div.sm{background:transparent;padding:9px 0 10px;overflow:visible}
+  & .kjs>div.sm::after{content:none}
+  & .kjs>div.sm.biru{border-top-color:var(--accent)}
+  & .kjs>div.sm.merah{border-top-color:var(--red);background:transparent}
+  & .kjs>div.sm.kuning{border-top-color:var(--kuning);background:transparent}
+  & .kjs>div.sm.merah b{color:var(--red)}
+  & .kjs>div.sm.nol{border-top-color:var(--line);background:transparent;opacity:1}
+  & .kjs>div.sm.nol b,& .kjs>div.sm.nol span{color:var(--mut)}
+
+  /* laporan di Pusat Laporan dan Laporan Atasan */
+  & .lp .kpi>div{background:var(--card);border:0;border-top:4px solid var(--line);border-radius:0;padding:9px 0 10px}
+  & .lp .kpi>div b{font:700 26px/1.05 "Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif}
+  & .lp .kpi .ok b{color:var(--grn)}
+  & .lp .kpi .bad b{color:var(--red)}
+  & .lp .kpi span,& .lp .sub,& .lp .mut{font-size:14px;color:var(--mut)}
+  & .lp h2,& .lp h3{font-family:inherit;color:var(--ink)}
+
+  /* kotak isi biasa */
+  & .kpx .kpc,& .bfx-kt,& .pd-card,& .pd-toc,& .pd-link,& .mac-cek,& .bst-ia,& .rk-kt,& .km .stbox,& .km .fto,& .km .tm,& .ef .k,& .ef .rinci,& .t2 .d2,& .t2 .bk,& .t2 .hs,& .da-lap div{background-color:var(--card);border-color:var(--line);border-radius:3px;box-shadow:none;color:var(--ink)}
+  & .bfx-kt.k{border-left-color:var(--red)}
+  & .bfx-kt.a{border-left-color:var(--grn)}
+  & .km .tm{border-left-color:var(--kuning)}
+  & .km .tm.blok{border-left-color:var(--red)}
+  & .km .tm.done,& .km .final{border-left-color:var(--grn)}
+  & .kpx .kpc h4,& .km .stbox h4,& .t2 .d2 h4,& .bfx-kt h4,& .pd-sec h4{font-size:16px;font-weight:600}
+  & .pd-sec h2{font-size:23px}
+  & .pd-sec h3{font-size:19px}
+  & .pd-toc h4{font-size:14px;letter-spacing:0;text-transform:none;color:var(--mut)}
+  & .ef h3{font-size:18px}
+  & .ef .atas h2{font-size:23px}
+
+  /* angka ringkas milik modul */
+  & .rk-sum>div,& .bst-sum>div,& .mac-sum>div,& .ts-sum>div{background:transparent;border:0;border-top:4px solid var(--line);border-radius:0;padding:9px 0 10px}
+  & .rk-sum>div>b:first-child,& .bst-sum>div>b:first-child,& .mac-sum>div>b:first-child,& .ts-sum>div>b:first-child,& .kpx .kpv{font:700 28px/1.05 "Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif}
+  & .ef .k b{font:700 24px/1.1 "Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif}
+  & .kpx .kpv small{font:500 15px "Barlow","Segoe UI",sans-serif;color:var(--ink)}
+  & .rk-sum>div>span,& .bst-sum>div>span,& .mac-sum>div>span,& .ts-sum>div>span{font-size:14.5px;opacity:1}
+
+  /* cek material, pantau order, RI, nomor seri */
+  & .cmk-st,& .pnt-t,& .pnt-b,& .pnt-j,& .seritag{border-radius:3px;font:600 13.5px/1.3 "Barlow","Segoe UI",sans-serif;padding:3px 8px}
+  & .cmk-st.k,& .pnt-t{background:var(--bad-bg);color:var(--bad-t)}
+  & .cmk-st.t,& .seritag{background:var(--warn-bg);color:var(--warn-t)}
+  & .cmk-st.c{background:var(--ok-bg);color:var(--ok-t)}
+  & .pnt-j{background:var(--neu-bg);color:var(--neu-t)}
+  & .pnt-j.b,& .pnt-ch{background:var(--info-bg);color:var(--info-t);border-radius:3px;font-size:14px}
+  & .cmk-ac.o,& .cmk-tq .kr,& .pgt-no,& .serimsg.er{color:var(--red)}
+  & .cmk-ac.a,& .cmk-tq .ok,& .pgt-ok,& .pnt-op .ok{color:var(--grn)}
+  & .cmk-ac.w,& .cmk-rc summary{color:var(--accent)}
+  & .pgt-w,& .pnt-op em{color:var(--warn-t)}
+  & .cmk-sub,& .cmk-bl,& .cmk-kal,& .cmk-rc,& .cmk-tq .h,& .cmk-keb small,& .pnt-k span,& .pnt-f label,& .pnt-op small,& .pnt-no,& .pnt-h small,& .pnt-tb small,& .fb-h span,& .fb-p{font-size:14px;opacity:1}
+  & .pnt-f label,& .pnt-op small,& .pnt-no,& .pnt-h small,& .pnt-tb small{color:var(--mut)}
+  & .pnt-op{font-size:15px;border-bottom-color:var(--line)}
+  & .pnt-op:hover,& .pnt-op.on,& .bri-dd div.on,& .bri-dd div:hover,& .pnt-tb tr.pnt-d td,& .pd-hit:hover,& .lp .tlsi.on,& .lp .tlsi:hover{background:var(--hover)}
+  & .pnt-dd,& .pnt-kbx{border:2px solid var(--garis);border-radius:3px;box-shadow:none}
+  & .pnt-k>div{background:transparent;border:0;border-top:4px solid var(--line);border-radius:0;padding:9px 0 10px}
+  & .pnt-k>div>b{font:700 28px/1.05 "Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif}
+  & .bri-sum>div{background:var(--bg);border-radius:0}
+  & .bri-tb{font-size:15px}
+  & .rk-tb thead th{background:var(--navy)!important;color:#fff}
+
+  /* isi jendela tambahan */
+  & .serimd,& .t2md,& .kbi,& .rk-mdb{background:var(--card);color:var(--ink);border-radius:4px;box-shadow:none;font-family:"Barlow","Segoe UI",sans-serif}
+  & .serimd h3,& .kbi h3{font-size:20px}
+  & .serimd .serimsg{font-size:15px}
+  & .kbi{--k-bg:var(--card);--k-ink:var(--ink);--k-line:var(--line);--k-mut:var(--mut);--k-navy:var(--navy);--k-red:var(--bad-t);--k-redbg:var(--bad-bg);--k-amb:var(--warn-bg);--k-ambt:var(--warn-t);--k-grn:var(--ok-t);--k-grnbg:var(--ok-bg)}
+  & .kbi .m,& .kbi td small{font-size:14px}
+  & .kbi .bx{border-radius:3px;font-size:15px}
+  & .kbi button.s{background:var(--grn);border-color:var(--grn);color:var(--card)}
+  & .serimd button,& .kbi button,& .t2md .bt a,& .t2md .bt button{min-height:40px;padding:6px 14px;border:2px solid var(--ink);border-radius:4px;font:600 15px/1.2 "Barlow","Segoe UI",sans-serif;box-shadow:none}
+  & .serimd button:not(.gh,.g,.s),& .kbi button:not(.gh,.g,.s){background:var(--ink);color:var(--bg)}
+  & .serimd button.gh,& .kbi button.g,& .t2md .bt a,& .t2md .bt button{background:transparent;color:var(--ink);border-color:var(--garis)}
+
+  /* keterangan kecil */
+  & .kpx .kps,& .bfx-sub,& .bfx-nm,& .bfx-q,& .bfx-sisa,& .bfx-ft,& .km .cara,& .km .rumus,& .km .stbox label,& .km .fto,& .ma .s,& .ma .msum,& .ma .mriw li,& .ma .mf span,& .t2 .s,& .t2 .n2,& .t2 .d2,& .t2 .d2 li,& .t2 .hs,& .ef .k span,& .ef .k small,& .ef .catatan,& .ef .ikut,& .ef .saring label,& .ef .br,& .ef .pr small,& .ef .pr.hd,& .pd-untuk,& .pd-now,& .mac-f label,& .bst-ed label,& .da-f label,& .da-w,& .da-lap div,& .rk-tl .d,& .rk-tl .gap,& .rk-kt .rk-kb,& .rk-kt .rk-kb .d,& .rk-cc,& .ts-rc,& .ts-ketk{font-size:14px;line-height:1.4}
+  & .kpx .kps,& .bfx-sub,& .bfx-sisa,& .bfx-ft,& .km .rumus,& .km .stbox label,& .ma .s,& .ma .msum,& .ma .mriw li,& .ma .mf span,& .t2 .s,& .t2 .d2 li,& .ef .k span,& .ef .k small,& .ef .catatan,& .ef .ikut,& .ef .saring label,& .ef .pr small,& .ef .pr.hd,& .ef .br small,& .pd-untuk,& .pd-now,& .pd-ring,& .rk-tl .gap,& .rk-kos{color:var(--mut)}
+  & small[style*=opacity],& .bfx-pk small{opacity:1!important;color:var(--mut)}
+  & .ts,& .serilist,& .pgt-warn,& .bar label,& .fr label{font-size:14px}
+  & .lp .tlln{color:var(--accent)}
+  & .bfx-s{font-size:13.5px;opacity:1;color:var(--mut)}
+  & .bfx-ac.o,& .bfx-kr,& .bfx-q .kr,& .t2 .hs .bad,& .ts-tinggi,& .rk-c-r,& .pdn-r,& .ma .mt tr.rd td.mno{color:var(--red)}
+  & .bfx-ac.a,& .bfx-ok,& .bfx-q .ok,& .mac-st-selesai,& .rk-c-g,& .pdn-g{color:var(--grn)}
+  & .mac-st{color:var(--mut)}
+  & tr[style*="opacity:.45"]{opacity:.85!important}
+  & .bfx-ac.w,& .mac-st-berjalan,& .rk-c-b,& .rk-cc,& .pdn-b{color:var(--accent)}
+  & .mac-st-ditunda,& .rk-c-y,& .pdn-y,& .ts-sedang,& .da-w,& .t2 .hs .mid{color:var(--warn-t)}
+  & .mac-st-belumjalan,& .rk-c-l,& .ts-rendah,& .pdn-eq{color:var(--mut)}
+  & .bfx-pr{border-radius:0;background:var(--bg);border-left-color:var(--garis)}
+  & .bfx-pr.k{border-left-color:var(--kuning)}
+  & .bfx-pr.x{border-left-color:var(--red)}
+
+  /* label keadaan milik modul */
+  & .kpx .kpst,& .bfx-bd,& .pd-st,& .mac-ia,& .mac-st,& .mac-tag,& .bst-tag,& .bst-aju,& .rk-chip,& .ts-y,& .pdn-chip,& .da-s,& .km .lv,& .ma .tg,& .ef .tg,& .t2 .t2g{border-radius:3px;border:0;font:600 13.5px/1.3 "Barlow","Segoe UI",sans-serif;letter-spacing:0;padding:3px 8px;text-transform:none}
+  & .mac-st:not(.x .x),& .rk-chip:not(.x .x),& .ts-y:not(.x .x),& .pdn-chip:not(.x .x),& .mac-tag:not(.x .x){border:1.5px solid currentColor;padding:1.5px 7px}
+  & .kpst.ok,& .bfx-bd.a,& .pd-st.ok,& .mac-ia-h,& .bst-aju,& .da-lengkap,& .da-stok,& .ma .tT,& .t2 .gA{background:var(--ok-bg);color:var(--ok-t)}
+  & .kpst.warn,& .pd-st.warn,& .mac-ia-k,& .bst-tag,& .da-sebagian,& .da-tunggu,& .da-proses,& .ma .tP,& .t2 .gB,& .t2 .gC{background:var(--warn-bg);color:var(--warn-t)}
+  & .kpst.bad,& .bfx-bd.k,& .pd-st.bad,& .mac-ia-m,& .da-belum,& .da-kurang,& .ma .tR{background:var(--bad-bg);color:var(--bad-t)}
+  & .pd-st.info,& .da-datangSebagian,& .da-faktur{background:var(--info-bg);color:var(--info-t)}
+  & .kpst.na,& .da-ri,& .da-langsung,& .da-jasa,& .ma .tK,& .ef .tg,& .t2 .gN{background:var(--neu-bg);color:var(--neu-t)}
+
+  /* kotak peringatan dan keterangan */
+  & .bst-warn,& .mac-ingat,& .ef .warn,& .ma .mhint.w,& .t2 .t2b,& .bst-ub,& .bri-warn{background:var(--warn-bg);color:var(--warn-t);border:0;border-left:6px solid var(--kuning);border-radius:0}
+  & .ma .mhint:not(.w),& .ts-ketk:not(.w),& .pd-box:not(.w){background:var(--info-bg);color:var(--info-t);border:0;border-left:6px solid var(--accent);border-radius:0;font-size:15px}
+  & .pd-box.w{background:var(--bad-bg);color:var(--bad-t);border:0;border-left:6px solid var(--red);border-radius:0;font-size:15px}
+  & .pd-box b.k{font-size:14px;letter-spacing:0;text-transform:none}
+  & .pd-jwb{border-left:6px solid var(--accent)}
+  & .mac-pend{border:2px solid var(--kuning);border-radius:3px;background:var(--card)}
+  & .da-prev{border:2px solid var(--accent);border-radius:3px}
+  & .bfx-sim{background:var(--bg);border:2px dashed var(--garis);border-radius:3px;font-size:15px}
+
+  /* pilihan bergaya pil di modul: teks bergaris kuning bila aktif */
+  & .ma .mchip>button,& .t2 .t2c>button,& .da-t>button,& .ma .mseg>button{min-height:42px;padding:4px;margin:0 8px 0 0;border:0;border-bottom:4px solid transparent;border-radius:0;background:transparent;color:var(--mut);font:600 16px/1.2 "Barlow","Segoe UI",sans-serif;box-shadow:none;transform:none;filter:none;transition:none}
+  & .ma .mchip>button:hover,& .t2 .t2c>button:hover,& .da-t>button:hover,& .ma .mseg>button:hover{background:transparent;color:var(--ink);border-color:transparent transparent var(--line)}
+  & .ma .mchip>button.r,& .ma .mchip>button.k,& .t2 .t2c>button.r,& .t2 .t2c>button.k{color:var(--red)}
+  & .ma .mchip>button.on,& .t2 .t2c>button.on,& .da-t>button.on,& .ma .mseg>button.on{background:transparent;color:var(--ink);border-color:transparent transparent var(--kuning)}
+  & .da-ch button{border-radius:3px;border:2px solid transparent;font:600 14.5px "Barlow","Segoe UI",sans-serif;min-height:36px}
+  & .da-ch button.on{border-color:currentColor}
+  & .rk-v>button[aria-pressed="false"],& .rk-v>button[aria-pressed="true"],& .mac-tabs>button[aria-pressed="false"],& .mac-tabs>button[aria-pressed="true"],& .pdn-v>button[aria-pressed="false"],& .pdn-v>button[aria-pressed="true"],& .pgt-tabs>button[aria-pressed="false"],& .pgt-tabs>button[aria-pressed="true"],& .ts-tabs>button[aria-pressed="false"],& .ts-tabs>button[aria-pressed="true"]{min-height:42px;padding:4px;margin:0 8px 0 0;border:0!important;border-bottom:4px solid transparent!important;border-radius:0;outline:0;background:transparent!important;color:var(--mut)!important;font:600 16px/1.2 "Barlow","Segoe UI",sans-serif}
+  & .rk-v>button[aria-pressed="true"],& .mac-tabs>button[aria-pressed="true"],& .pdn-v>button[aria-pressed="true"],& .pgt-tabs>button[aria-pressed="true"],& .ts-tabs>button[aria-pressed="true"]{color:var(--ink)!important;border-bottom-color:var(--kuning)!important}
+  & .rk-v>button[aria-pressed="false"]:focus-visible,& .rk-v>button[aria-pressed="true"]:focus-visible,& .mac-tabs>button[aria-pressed="false"]:focus-visible,& .mac-tabs>button[aria-pressed="true"]:focus-visible,& .pdn-v>button[aria-pressed="false"]:focus-visible,& .pdn-v>button[aria-pressed="true"]:focus-visible,& .pgt-tabs>button[aria-pressed="false"]:focus-visible,& .pgt-tabs>button[aria-pressed="true"]:focus-visible,& .ts-tabs>button[aria-pressed="false"]:focus-visible,& .ts-tabs>button[aria-pressed="true"]:focus-visible{outline:3px solid var(--accent)}
+
+  & .rk-bl button[aria-pressed],& .ts-chips button[aria-pressed]{outline:0;opacity:1;font-weight:600;color:var(--mut);border-color:var(--garis)}
+  & .rk-bl button[aria-pressed="true"],& .ts-chips button[aria-pressed="true"]{color:var(--ink);border-color:var(--ink);box-shadow:inset 0 -4px 0 var(--kuning)}
+  & .rk-bl button[aria-pressed]:focus-visible,& .ts-chips button[aria-pressed]:focus-visible{outline:3px solid var(--accent)}
+
+  /* tombol milik modul */
+  & .ef .tb,& .t2 button.g2,& .t2 .up2,& .ma .macts button,& .ma .mt td button,& .ma .mhint button,& .ma .mtl,& .t2 .f2 button,& .t2 .d2 .fl button,& .rk-bs,& .mac-chip button,& .pd-chip{background:transparent;color:var(--ink);border:1.5px solid var(--garis);border-radius:4px;box-shadow:none;font:600 14.5px/1.2 "Barlow","Segoe UI",sans-serif;min-height:34px;padding:4px 11px;filter:none;transform:none;transition:none}
+  & .ef .tb,& .t2 button.g2,& .t2 .up2,& .ma .macts button{min-height:40px;border-width:2px;font-size:15px;padding:6px 14px}
+  & .ef .tb:hover,& .t2 button.g2:hover,& .t2 .up2:hover,& .ma .macts button:hover,& .ma .mt td button:hover,& .ma .mhint button:hover,& .ma .mtl:hover,& .t2 .f2 button:hover,& .t2 .d2 .fl button:hover,& .rk-bs:hover,& .mac-chip button:hover,& .pd-chip:hover{background:var(--hover);border-color:currentColor}
+  & .t2 button.p2,& .ma .mok{min-height:40px;background:var(--ink);color:var(--bg);border:2px solid var(--ink);border-radius:4px;box-shadow:none;font:600 15px/1.2 "Barlow","Segoe UI",sans-serif;padding:6px 14px;filter:none;transform:none;transition:none}
+  & .t2 button.p2:not(:disabled):hover,& .ma .mok:not(:disabled):hover{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+  & .ma .mt tr.rd td button{color:var(--red);border-color:var(--red)}
+  & .mac-link,& .rk-bar{min-height:0;padding:0;border:0;background:none;color:var(--accent);font:inherit;text-decoration:underline;text-underline-offset:3px;box-shadow:none}
+  & .mac-link:hover,& .rk-bar:hover{background:none;color:var(--ink);border:0}
+  & .ma .mmenu{background:var(--card);border:2px solid var(--garis);border-radius:3px;box-shadow:none}
+  & .ma .mmenu button{font:500 15px "Barlow","Segoe UI",sans-serif;border-radius:0;color:var(--ink);background:none;border:0}
+  & .ma .mmenu button:hover,& .pd-toc button:hover{background:var(--hover)}
+  & .pd-toc button{font:500 15px/1.3 "Barlow","Segoe UI",sans-serif;border:0;border-left:4px solid transparent;border-radius:0;background:transparent;color:var(--ink);box-shadow:none}
+  & .pd-toc button.on{background:var(--hover);border-left-color:var(--kuning);font-weight:600}
+  & .pd-link{font:500 15px/1.4 "Barlow","Segoe UI",sans-serif}
+  & .pd-link:hover{border-color:var(--accent);background:var(--hover)}
+  & .ef .k{box-shadow:none;transform:none;filter:none}
+  & .ef .k.on{border-color:var(--accent);box-shadow:inset 0 -4px 0 var(--kuning)}
+  & .ef .k:hover,& .ef .pr:not(.hd):hover{background:var(--hover)}
+  & .ef .pr{font:500 15px/1.35 "Barlow","Segoe UI",sans-serif}
+  & .ef .bar{font:500 15px/1.35 "Barlow","Segoe UI",sans-serif;box-shadow:none}
+  & .ef .bar .g,& .ts-bar .tr,& .ts-tb .tr,& .ts-pohon .tr{border-radius:0;background:var(--line)}
+  & .ef .bar .g i{border-radius:0;background:var(--accent)}
+  & .ef .pr .n::before{font-size:13px}
+  & .ef .det{border-bottom-color:var(--accent)}
+
+  /* tabel milik modul */
+  & .rk-wrap{border-radius:0;border-color:var(--line)}
+  & .rk-tb th:not(.x .x),& .rk-tb td:not(.x .x){border-right:1px solid var(--line);font-size:14px;padding:6px 8px}
+  & .rk-tb th:not(.x .x){border-right-color:rgba(255,255,255,.35)}
+  & .rk-tb thead tr:nth-child(2) th{top:30px}
+  & .rk-tb td{background:var(--card)}
+  & .rk-tb tr.rk-g td{background:var(--neu-bg);color:var(--neu-t);border-top:2px solid var(--garis)}
+  & .rk-tb td.rk-y{background:var(--warn-bg)!important;color:var(--warn-t)}
+  & .rk-tb td.rk-r{background:var(--bad-bg)!important;color:var(--bad-t)}
+  & .bst-tb td,& .mac-tb td,& .ts-tb td,& .da-tb td,& .pdn-t td,& .ma table.mt td{font-size:15px;padding:8px 9px}
+  & .ma .mt tr.mg td{background:var(--neu-bg);color:var(--neu-t)}
+  & .ma .mt tr.rd td{background:var(--bad-bg)}
+  & .ma .mt tr.on td{background:var(--hover)}
+  & .ma .mt tr.mx td{color:var(--accent)}
+  & .ma .mdet td{background:var(--card);border-bottom:3px solid var(--accent)}
+  & .da-rinci td{background:var(--bg)}
+  & .mono,& .pdn-k{font-family:"Barlow","Segoe UI",sans-serif;font-variant-numeric:tabular-nums;font-weight:600;font-size:inherit}
+
+  /* baris proyek padat isi: huruf keterangan sedikit dikecilkan supaya satu proyek tetap ringkas */
+  & .pxmat{font-size:14px}
+  & .pxmat :where(div,summary){line-height:1.25}
+
+  /* ---------- HP dan layar sempit: tiap baris tabel menjadi kartu (aturan lama), di sini hanya dirapikan ---------- */
+  @media (max-width:820px){
+    & .tbox table:not(.rk-tb){min-width:0!important}
+    & table:not(.rk-tb){background:transparent}
+    & tbody tr:not(.rk-tb tr){background-color:var(--card);border:0;border-top:3px solid var(--garis);border-radius:0;margin:0 0 14px;padding:6px 2px}
+    & .card tbody tr:not(.rk-tb tr){border-top-color:var(--line);padding:6px 0}
+    & td:not(.rk-tb td){border-top:0;padding:5px 10px;text-align:left}
+    & tbody tr:hover>td{background:transparent}
+    & td[data-l]::before{font:500 14px/1.3 "Barlow","Segoe UI",sans-serif;color:var(--mut);letter-spacing:0;text-transform:none;opacity:1}
+    & td:empty{display:none}
+    & td :where(button:not(.ol-b,.chip,.mac-link,.rk-bar,.tlln),a.gh){min-height:40px;margin-block:3px}
+    & td :where(input:not([type=checkbox],[type=radio],[type=file]),select){min-height:42px}
+    & .km .ck{flex-wrap:wrap}
+    /* isian pendek tanpa hiasan: judul di kiri, isi di kanannya, supaya kartu tidak terlalu panjang */
+    & td[data-l]:not(:has(*)){display:flex;gap:10px}
+    & td[data-l]:not(:has(*))::before{flex:0 0 112px}
+  }
+  & .hp-chip{min-height:42px;padding:4px;margin:0 8px 0 0;border:0;border-bottom:4px solid transparent;border-radius:0;background:transparent;color:var(--mut);font:600 16px/1.2 "Barlow","Segoe UI",sans-serif;box-shadow:none}
+  & .hp-chip.on{background:transparent;color:var(--ink);border-bottom-color:var(--kuning)}
+  & .hp-l1,& .hp-row{font-family:"Barlow","Segoe UI",sans-serif;box-shadow:none;border-radius:0}
+}
+html[data-adb][data-tema=gelap] :is(#pane:not(.mtb-p),.ppov,.ppbox,.seriov,.t2ov,.mbxm,.kbi-w,.kmov,.bri-dd,.rk-md,#semod,#paumod,#bpbmod,#pau2mod,#tlhmod,#pomod,#hpSheet){
+  --bg:#151d26;--card:#1e2832;--ink:#eaf0f4;--mut:#aebcc8;--muted:#aebcc8;--line:#33414d;--garis:#7b8d9b;--accent:#8fc1f0;--accent-ink:#0d1822;--navy:#24588f;--gold:#24588f;--field:#10171e;--hover:#28343f;--bar-ink:#eaf0f4;
+  --ok-bg:#1d3b2a;--ok-t:#a5e6ba;--warn-bg:#4a3b10;--warn-t:#ffdf85;--bad-bg:#4a2624;--bad-t:#ffb9b2;--info-bg:#22405a;--info-t:#b5dcf7;--neu-bg:#2c3843;--neu-t:#cdd8e0;--red:#ffa79f;--grn:#93dcaa;
+  --solid:#1e2832;--solid-ink:#eaf0f4;--solid-sub:#aebcc8;--solid-hover:#28343f;color-scheme:dark}
+/* tombol pindah tampilan di kepala; di dalam bingkai tidak perlu */
+html.bingkai #adbbtn{display:none!important}
+@media (max-width:700px){body.tema .top #adbbtn.tg{position:absolute;right:12px!important;top:9px;margin:0;transform:none}}
+/* ruang tab: dinding rata, sama dengan tab Mutasi yang baru */
+html[data-adb] #pane:not(.mtb-p){background:var(--bg);padding:16px 18px 28px;border-radius:4px;min-height:calc(100vh - 170px)}
+html[data-adb] #pane.nbk{padding:0;background:transparent;min-height:0}
+@media (max-width:700px){html[data-adb] #pane:not(.mtb-p){padding:10px 10px 24px;border-radius:0}}
+}

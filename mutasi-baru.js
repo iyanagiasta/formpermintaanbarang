@@ -98,7 +98,7 @@ var MTB=(function(){
   }
   /** Dipanggil loadMutasi (goTab, muat ulang): data diambil baru, isi lama tetap terlihat selama menunggu. */
   function buka(){
-    var S=st();mfAwal();
+    var S=st();mfAwal();S.el.classList.add("mtb-p");   // ruang ini memakai gayanya sendiri, dilewati admin-baru.css
     if(!S.el.querySelector(".mtb")||(!MR&&!dalamAlat()))S.el.innerHTML='<div class="card msg">Memuat...</div>';   // tampil.js mengganti dengan tampilan terakhir atau kerangka
     if(dalamAlat()){if(MVIEW==="ringkas"&&!S.ringkas.f)siapRingkas(S);periodeAwal(S);return muatAlat(S);}
     return muatUtama(S);
@@ -127,7 +127,7 @@ var MTB=(function(){
   /* ---------- gambar: kerangka ---------- */
   function gambar(S,penuh){
     S=S||st();S.kl=susunan(S);var alat=dalamAlat(),fk=ingatFokus(S);
-    S.token++;S.antre=[];S.penuh=!!penuh;
+    S.token++;S.antre=[];S.penuh=!!penuh;S.el.classList.add("mtb-p");
     S.el.innerHTML='<div class="mtb" data-tanpa-geser="1"><div class="m-cr">'+(alat?hJudul(S):hCari(S))+'</div><div class="m-br">'+(alat?hBarisAlat(S):hBaris(S))+'</div><div class="m-al">'+hAlat(S)+'</div><div class="m-pt">'+hPita(S)+'</div><div class="m-sr">'+(alat?hSaringAlat(S):hSaring(S))+'</div><div class="m-is">'+(alat?hIsiAlat(S):hIsi(S))+'</div></div>';
     sesudah(S,fk);pasangSaran(S);
   }
@@ -474,7 +474,7 @@ var MTB=(function(){
   function kosongkan(S){if(W.MX)MX.catatan="";var w=waktu("bulan");MF={dari:w[0],sampai:w[1],jenis:"",sumber:"",arah:"",dept:"",proyek:"",q:""};S.per="bulan";S.kart="";S.ketik="";S.kbq="";S.kb=false;muatUtama(S);}
   function ulang(S){S.galat="";gambarPita(S);if(dalamAlat())muatAlat(S);else muatUtama(S);}
   function setPer(S,k){var w=waktu(k);if(dalamAlat()){var t=T(S);t.per=k;t.dari=w[0];t.sampai=w[1];S.sar=false;gambarSaring(S);muatAlat(S);}else{S.per=k;MF.dari=w[0];MF.sampai=w[1];gambarSaring(S);muatUtama(S);}}
-  function keLama(S){lsTaruh(KT,"lama");if(MVIEW==="ringkas"||MVIEW==="tautan")MVIEW="rinci";var k=S.kartu;S.seq++;S.el.innerHTML="";if(MVIEW==="kartu"&&k.kode&&W.MX){MX.bukaKartu(k.kode,k.nama);return;}if(MR||(W.MX&&MX.ada(MVIEW)))gambarLama();else loadMutasi(true);}
+  function keLama(S){lsTaruh(KT,"lama");if(MVIEW==="ringkas"||MVIEW==="tautan")MVIEW="rinci";var k=S.kartu;S.seq++;S.el.innerHTML="";S.el.classList.remove("mtb-p");if(MVIEW==="kartu"&&k.kode&&W.MX){MX.bukaKartu(k.kode,k.nama);return;}if(MR||(W.MX&&MX.ada(MVIEW)))gambarLama();else loadMutasi(true);}
   function gambarLama(){if(!MR&&W.MX&&MX.ada(MVIEW))MX.gambar();else drawMutasi();}
   function keBaru(){lsTaruh(KT,"baru");var S=st();S.ketik=MF.q||"";S.per="";if(dalamAlat()){periodeAwal(S);gambar(S);if(!S[MVIEW].data)muatAlat(S);}else if(MR)gambar(S);else buka();}
   var KLIK={

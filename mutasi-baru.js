@@ -1,11 +1,11 @@
 /* T225: tampilan baru tab Mutasi (percobaan). Tampilan lama (admin.html drawMutasi + admin-mutasi.js) tetap ada sebagai cadangan.
    - Hanya tampilan: aksi server, saringan (MF), hasil (MR, MUT), jenis tampilan (MVIEW), dan saringan tersimpan (sctk_mpreset) sama dengan yang lama.
    - Keadaan tiap tab Mutasi (admin-nav: boleh lebih dari satu) disimpan di elemen ruang tabnya (el.__mtb), bukan di satu tempat bersama.
-   - Pindah tampilan: localStorage sctk_mutasi_tampilan = "lama" | "baru" (bawaan baru).
+   - Pindah tampilan: localStorage lewat tombol di kepala halaman (admin-baru.js, TPL; T227). Pilihannya diingat per tab.
    Memakai dari admin.html: api, esc, toast, pane, prediksi, cariNorm, ensureProyek, unduhXlsx, OLH; dari admin-mutasi.js: MX.parse, MX.catatan. */
 var MTB=(function(){
   "use strict";
-  var W=window,D=document,KT="sctk_mutasi_tampilan",KP="sctk_mpreset";
+  var W=window,D=document,KP="sctk_mpreset";
   var JN=["Serah","Pembelian","Pengembalian","Opname","Koreksi","Unggah Stok","Unggah Stok (dinolkan)"],JL={Serah:"Barang keluar",Pembelian:"Barang masuk"};
   var ALAT=[["kartu","Kartu stok","Riwayat dan saldo satu barang"],["lap","Laporan persediaan","Awal, masuk, keluar, akhir semua barang"],["tgl","Stok per tanggal","Stok pada hari tertentu"],["periksa","Pemeriksaan","Cari catatan yang janggal, segel bulanan"],["analisis","Analisis stok","Calon beli, barang tidur, usulan opname"],["ringkas","Ringkasan dan perbandingan","Teks siap kirim, dibanding waktu sebelumnya"],["tautan","Tautan baca untuk atasan","Lihat saja, tanpa kode admin"],["excel","Unduh Excel","Sesuai saringan yang terpasang"]];
   var LIHAT=[["rinci","Rincian","Rincian"],["dept","Per departemen","Dept"],["proyek","Per proyek","Proyek"],["barang","Per barang","Barang"]];
@@ -45,7 +45,7 @@ var MTB=(function(){
     kartu:{kode:"",nama:"",per:"semua",dari:"",sampai:"",data:null},lap:{per:"bulan",dari:"",sampai:"",q:"",data:null},tgl:{tanggal:hari(1),q:"",data:null},periksa:{per:"30",dari:"",sampai:"",data:null,luas:{}},
     analisis:{tidur:"90",habis:"14",jendela:"90",data:null},ringkas:{per:"",dari:"",sampai:"",f:null,data:null,teks:null},tautan:{m:"bulan",nama:"",hasil:null}};}
   function st(el){el=el||pane();if(!el.__mtb){el.__mtb=S0(el);pasang(el);}return el.__mtb;}
-  function aktif(){return lsAmbil(KT,"baru")!=="lama";}
+  function aktif(){return TPL.baru("mutasi");}
   function dalamAlat(){return MVIEW!=="excel"&&ALAT.some(function(a){return a[0]===MVIEW;});}
   function T(S){return S[MVIEW];}
   function mfAwal(){if(!MF.dari){var w=waktu("bulan");MF.dari=w[0];MF.sampai=w[1];}}
@@ -195,8 +195,7 @@ var MTB=(function(){
       '<button type="button" class="sr'+(c?"":" on")+'" data-a="tanggal" data-v="1" aria-pressed="'+(!c)+'">'+(c?"Pilih tanggal":esc(tg(o.dari)||"awal")+" - "+esc(tg(o.sampai)||"hari ini"))+'</button>'+(lain||"");}
   function hBaris(S){var n=nSaring();
     return '<div class="brl"><div class="srs" role="group" aria-label="Waktu">'+tbPer(["hari","7","bulan","lalu","tahun"],{per:S.per,dari:MF.dari,sampai:MF.sampai})+'</div>'+
-      '<button type="button" class="tb'+(n?" isi":"")+'" data-a="saring" aria-expanded="'+S.sar+'">Saringan'+(n?" ("+n+")":"")+'</button><button type="button" class="tb" data-a="alat" aria-expanded="'+S.alat+'">'+(S.alat?"Tutup alat":"Laporan dan alat")+'</button>'+
-      '<button type="button" class="lnk" data-a="lama" title="Kembali ke tampilan Mutasi yang lama. Pilihan ini diingat di browser ini.">Tampilan lama</button></div>';}
+      '<button type="button" class="tb'+(n?" isi":"")+'" data-a="saring" aria-expanded="'+S.sar+'">Saringan'+(n?" ("+n+")":"")+'</button><button type="button" class="tb" data-a="alat" aria-expanded="'+S.alat+'">'+(S.alat?"Tutup alat":"Laporan dan alat")+'</button>'+'</div>';}
   function hBarisAlat(S){var t=T(S),h="";
     if(MVIEW==="kartu")h=tbPer(["bulan","lalu","30","tahun","semua"],t);
     else if(MVIEW==="lap"||MVIEW==="periksa")h=tbPer(["bulan","lalu","30","tahun"],t);
@@ -474,9 +473,9 @@ var MTB=(function(){
   function kosongkan(S){if(W.MX)MX.catatan="";var w=waktu("bulan");MF={dari:w[0],sampai:w[1],jenis:"",sumber:"",arah:"",dept:"",proyek:"",q:""};S.per="bulan";S.kart="";S.ketik="";S.kbq="";S.kb=false;muatUtama(S);}
   function ulang(S){S.galat="";gambarPita(S);if(dalamAlat())muatAlat(S);else muatUtama(S);}
   function setPer(S,k){var w=waktu(k);if(dalamAlat()){var t=T(S);t.per=k;t.dari=w[0];t.sampai=w[1];S.sar=false;gambarSaring(S);muatAlat(S);}else{S.per=k;MF.dari=w[0];MF.sampai=w[1];gambarSaring(S);muatUtama(S);}}
-  function keLama(S){lsTaruh(KT,"lama");if(MVIEW==="ringkas"||MVIEW==="tautan")MVIEW="rinci";var k=S.kartu;S.seq++;S.el.innerHTML="";S.el.classList.remove("mtb-p");if(MVIEW==="kartu"&&k.kode&&W.MX){MX.bukaKartu(k.kode,k.nama);return;}if(MR||(W.MX&&MX.ada(MVIEW)))gambarLama();else loadMutasi(true);}
+  function keLama(S){if(MVIEW==="ringkas"||MVIEW==="tautan")MVIEW="rinci";var k=S.kartu;S.seq++;S.el.innerHTML="";S.el.classList.remove("mtb-p");if(MVIEW==="kartu"&&k.kode&&W.MX){MX.bukaKartu(k.kode,k.nama);return;}if(MR||(W.MX&&MX.ada(MVIEW)))gambarLama();else loadMutasi(true);}
   function gambarLama(){if(!MR&&W.MX&&MX.ada(MVIEW))MX.gambar();else drawMutasi();}
-  function keBaru(){lsTaruh(KT,"baru");var S=st();S.ketik=MF.q||"";S.per="";if(dalamAlat()){periodeAwal(S);gambar(S);if(!S[MVIEW].data)muatAlat(S);}else if(MR)gambar(S);else buka();}
+  function keBaru(){var S=st();S.ketik=MF.q||"";S.per="";if(dalamAlat()){periodeAwal(S);gambar(S);if(!S[MVIEW].data)muatAlat(S);}else if(MR)gambar(S);else buka();}
   var KLIK={
     cari:function(S){var e=D.getElementById("mtb_cari");kirim(S,e?e.value:S.ketik);},
     per:function(S,b,v){setPer(S,v);},
@@ -484,7 +483,7 @@ var MTB=(function(){
     tcepat:function(S,b,v){S.tgl.tanggal=v;gambarBaris(S);muatAlat(S);},
     saring:function(S){S.sar=!S.sar;S.kb=false;S.alat=false;gambarAlat(S);gambarSaring(S);},
     alat:function(S){S.alat=!S.alat;S.sar=false;gambarSaring(S);gambarAlat(S);},
-    kealat:function(S,b,v){keAlat(S,v);},utama:function(S){keUtama(S);},lama:function(S){keLama(S);},
+    kealat:function(S,b,v){keAlat(S,v);},utama:function(S){keUtama(S);},
     reset:function(S){kosongkan(S);},ulang:function(S){ulang(S);},
     kb:function(S){S.kb=!S.kb;S.kbq="";S.kbi=-1;gambarSaring(S);var e=D.getElementById("mtb_cari_proyek");if(e)e.focus({preventScroll:true});},
     kbp:function(S,b,v){MF.proyek=v;S.kb=false;S.kbq="";gambarSaring(S);var e=D.getElementById("mtb_kb");if(e)e.focus({preventScroll:true});muatNanti(S);},
@@ -571,8 +570,6 @@ var MTB=(function(){
     el.addEventListener("keydown",function(e){var S=kita(e);if(S)tombolKb(S,e);});
     amatiLebar(el);
   }
-  /* tombol "Tampilan baru" di tampilan lama */
-  D.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-mtb-baru]");if(b)keBaru();});
-  function tombolBaru(){return '<button type="button" class="gh" data-mtb-baru="1" style="margin-left:auto" title="Pindah ke tampilan Mutasi yang baru">Tampilan baru</button>';}
-  return {aktif:aktif,buka:buka,gambar:function(){gambar(st());},tombolBaru:tombolBaru};
+  TPL.daftar("mutasi",{gayaSendiri:true,ganti:function(v){if(v)keBaru();else keLama(st());}});
+  return {aktif:aktif,buka:buka,gambar:function(){gambar(st());}};
 })();

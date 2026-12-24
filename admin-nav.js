@@ -201,6 +201,7 @@
   function pindah(id, t, mode) {
     selesaiKtx();
     var lama = INST[AKTIF], x = inst(id, t), sama = !!lama && lama.id === id;
+    try { if (W.TPL) W.TPL.pasang(t); } catch (e) { /* abaikan */ }   // T227: tampilan lama/baru pilihan tab ini, sebelum ruangnya ditukar
     if (!kolom()) {   // tata letak admin belum ada (baru masuk): biarkan goTab asli membuatnya; ruang pertama diambil di siapkanKolom
       AKTIF = id; catat(id, t); x.dimuat = Date.now();
       if (mode === "program" || !STATE[t]) ambilAlihState(x); else pakaiState(x);
@@ -675,6 +676,7 @@
     var x = inst(id, t); x.el = p; x.dimuat = Date.now(); AKTIF = id; RIW = [id];
     if (STATE[t]) PEMILIK[t] = id;
     catat(id, t);
+    try { if (W.TPL) W.TPL.pasang(t); } catch (e) { /* abaikan */ }
     try { history.replaceState({navId: id}, "", location.hash || ("#" + t)); } catch (e) { /* abaikan */ }
     setTimeout(muatAngka, 2500);
   }

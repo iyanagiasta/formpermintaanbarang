@@ -11,7 +11,7 @@
 <script src="mb-excel.js?v=38"></script>
 <script src="laporan.js"></script>
 <script src="pengingat-wa.js?v=224"></script><script src="admin-kerja.js?v=224"></script><script src="nilai-stok.js?v=221"></script>
-<script src="admin-mutasi.js?v=225"></script><script src="mutasi-baru.js?v=225"></script>
+<script src="admin-baru.js?v=227"></script><script src="admin-mutasi.js?v=227"></script><script src="mutasi-baru.js?v=227"></script>
 <script src="admin-laporan2.js?v=127"></script>
 <script src="admin-proyek2.js?v=165b"></script>
 <script src="ppbj-ganti.js?v=1"></script>
@@ -128,7 +128,7 @@ td small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 <link rel="stylesheet" href="admin-hp.css">
 <script src="cari-pintar.js"></script><script src="cari-indeks.js?v=102"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
 <link rel="stylesheet" href="gaya-baru.css">
-<link rel="stylesheet" href="halaman-wah.css?v=2"><link rel="stylesheet" href="admin-wah.css?v=3"><script src="admin-baru.js?v=226"></script><link rel="stylesheet" href="admin-baru.css?v=226"><link rel="stylesheet" href="mutasi-baru.css?v=225"><script src="wah-init.js?v=1"></script>
+<link rel="stylesheet" href="halaman-wah.css?v=2"><link rel="stylesheet" href="admin-wah.css?v=3"><link rel="stylesheet" href="admin-baru.css?v=227"><link rel="stylesheet" href="mutasi-baru.css?v=225"><script src="wah-init.js?v=1"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2058,6 +2058,7 @@ function mfPreset(){try{return JSON.parse(localStorage.getItem("sctk_mpreset")||
 function mfSimpanPreset(){var n=prompt("Nama preset filter (mis. Bulan ini - Moka - Keluar):");if(!n)return;mfBaca();var a=mfPreset().filter(function(p){return p.n!==n;});var f=Object.assign({},MF);delete f.dari;delete f.sampai;a.push({n:n,f:f});try{localStorage.setItem("sctk_mpreset",JSON.stringify(a));}catch(e){}drawMutasi();}
 async function loadMutasi(pakai){
   if(window.MTB&&MTB.aktif())return MTB.buka();   /* T225: tampilan baru; tampilan lama di bawah ini tetap sebagai cadangan */
+  pane().classList.remove("mtb-p");
   if(!pakai){mfBaca();if(window.MX)MX.catatan=MX.parse(MF,MR&&MR.opsi);}
   if(!MF.dari){var t=new Date();MF.dari=tglIso(new Date(t.getFullYear(),t.getMonth(),1));MF.sampai=tglIso(t);}
   pane().innerHTML='<div class="card msg">Memuat...</div>';
@@ -2076,7 +2077,7 @@ function drawMutasi(){
   var pre=mfPreset();
   var ring=Object.keys(r.ringkas||{}).map(function(j){var o=r.ringkas[j];return '<span class="chip">'+esc(j)+': <b>'+o.n+'</b></span>';}).join(" ");
   var kartu='<div class="sum"><div data-sm="semua"><b>'+r.total+'</b><span>Catatan sesuai filter</span></div><div data-sm="keluar"><b>'+rp(r.nilaiKeluar)+'</b><span>Nilai barang keluar (serah)</span></div><div data-sm="masuk"><b>'+rp(r.nilaiMasuk)+'</b><span>Nilai barang masuk (pembelian + pengembalian)</span></div><div><b>'+rp(r.nilaiPenyesuaian)+'</b><span>Penyesuaian bersih (opname, koreksi, unggah)</span></div><div><b>'+r.tanpaHarga+'</b><span>Catatan tanpa harga (tidak dinilai)</span></div></div>';
-  var vbtn=[["rinci","Rincian"],["dept","Per departemen"],["proyek","Per proyek / PPBJ"],["barang","Per barang"]].map(function(v){return '<button class="chip'+(MVIEW===v[0]?" on":"")+'" data-mv="'+v[0]+'">'+v[1]+'</button>';}).join("")+(window.MX?'<span class="note" style="margin:0 4px">|</span>'+MX.tombol(MVIEW):"")+(window.MTB?MTB.tombolBaru():"");
+  var vbtn=[["rinci","Rincian"],["dept","Per departemen"],["proyek","Per proyek / PPBJ"],["barang","Per barang"]].map(function(v){return '<button class="chip'+(MVIEW===v[0]?" on":"")+'" data-mv="'+v[0]+'">'+v[1]+'</button>';}).join("")+(window.MX?'<span class="note" style="margin:0 4px">|</span>'+MX.tombol(MVIEW):"");
   var isi;
   if(MVIEW==="rinci"){
     isi=(MUT.length?'<table><thead><tr><th>Waktu</th><th>Barang</th><th>Jenis</th><th>Sumber</th><th class="nm">Qty</th><th class="nm">Harga</th><th class="nm">Nilai</th><th class="nm">Saldo</th><th>Referensi / Dept / Proyek</th><th>Keterangan</th><th></th></tr></thead><tbody>'+
@@ -2591,6 +2592,6 @@ function bindOs(){pane().querySelectorAll("[data-os]").forEach(function(b){b.onc
 <script src="basi.js?v=170"></script>
 <script src="tampil.js?v=147"></script>
 <script src="admin-hp.js?v=127"></script>
-<script src="admin-pintas.js?v=127"></script><script src="admin-nav.js?v=159"></script>
+<script src="admin-pintas.js?v=127"></script><script src="admin-nav.js?v=227"></script>
 </body>
 </html>

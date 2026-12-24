@@ -309,8 +309,15 @@ html[data-adb][data-tema=gelap] :is(#pane:not(.mtb-p),.ppov,.ppbox,.seriov,.t2ov
   --ok-bg:#1d3b2a;--ok-t:#a5e6ba;--warn-bg:#4a3b10;--warn-t:#ffdf85;--bad-bg:#4a2624;--bad-t:#ffb9b2;--info-bg:#22405a;--info-t:#b5dcf7;--neu-bg:#2c3843;--neu-t:#cdd8e0;--red:#ffa79f;--grn:#93dcaa;
   --solid:#1e2832;--solid-ink:#eaf0f4;--solid-sub:#aebcc8;--solid-hover:#28343f;color-scheme:dark}
 /* tombol pindah tampilan di kepala; di dalam bingkai tidak perlu */
-html.bingkai #adbbtn{display:none!important}
-@media (max-width:700px){body.tema .top #adbbtn.tg{position:absolute;right:12px!important;top:9px;margin:0;transform:none}}
+html.bingkai #adbbtn,body:not(:has(#pane)) #adbbtn{display:none!important}
+/* T227: kabar singkat sesudah tampilan satu tab diganti. Bentuknya sama di tampilan lama dan baru. */
+#adbinfo{position:fixed;right:12px;z-index:70;display:flex;align-items:center;flex-wrap:wrap;gap:2px 14px;max-width:min(560px,calc(100vw - 24px));padding:8px 8px 8px 16px;background:#1b2430;color:#fff;border-left:6px solid #ffc800;border-radius:3px;font:500 16px/1.35 "Barlow","Segoe UI",sans-serif;outline:1px solid #70818f}
+#adbinfo button{min-height:40px;padding:4px 8px;border:0;border-radius:3px;background:transparent;box-shadow:none;color:#fff;font:600 16px/1.2 "Barlow","Segoe UI",sans-serif;cursor:pointer;filter:none;transform:none}
+#adbinfo button.lj{text-decoration:underline;text-underline-offset:3px;color:#ffd84d}
+#adbinfo button.x{min-width:40px;margin-left:auto;font-size:22px;line-height:1}
+#adbinfo button:hover{background:#33414d}
+#adbinfo button:focus-visible{outline:3px solid #ffc800;outline-offset:0}
+@media (max-width:700px){#adbinfo{left:12px}body.tema .top #adbbtn.tg{position:absolute;right:12px!important;top:9px;margin:0;transform:none}}
 /* ruang tab: dinding rata, sama dengan tab Mutasi yang baru */
 html[data-adb] #pane:not(.mtb-p){background:var(--bg);padding:16px 18px 28px;border-radius:4px;min-height:calc(100vh - 170px)}
 html[data-adb] #pane.nbk{padding:0;background:transparent;min-height:0}

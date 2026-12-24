@@ -145,7 +145,7 @@ var MTB=(function(){
   function gambarIsi(S){S.token++;S.antre=[];S.penuh=false;bagian(S,"is",dalamAlat()?hIsiAlat(S):hIsi(S));}
   function ingatFokus(S){var a=D.activeElement;if(!a||!S.el.contains(a))return null;var o={id:a.id,a:a.getAttribute("data-a"),v:a.getAttribute("data-v")};try{o.s=a.selectionStart;o.e=a.selectionEnd;}catch(e){/* bukan isian teks */}return o;}
   function sesudah(S,fk){
-    kelas(S);tandaSibuk(S);geserWaktu(S);
+    kelas(S);if(W.RAKA)W.RAKA.sapu(S.el);tandaSibuk(S);geserWaktu(S);   // dus angka disusun sekarang, supaya tinggi halaman sudah tetap sebelum posisi gulir dikembalikan
     if(fk){var e=fk.id?D.getElementById(fk.id):null;
       if(!e&&fk.a)e=[].slice.call(S.el.querySelectorAll('[data-a="'+fk.a+'"]')).filter(function(x){return x.getAttribute("data-v")===fk.v;})[0];
       if(e&&S.el.contains(e)&&e!==D.activeElement){try{e.focus({preventScroll:true});if(fk.s!=null&&e.setSelectionRange)e.setSelectionRange(fk.s,fk.e);}catch(x){/* abaikan */}}}

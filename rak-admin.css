@@ -1,0 +1,235 @@
+/* T228: tema rak dan dus 3D untuk kerangka admin: kepala halaman, menu samping, baris tab, bilah bawah HP, angka ringkas, dan bingkai jendela rincian.
+   Berlaku hanya bila <html data-rak> dipasang rak-admin.js (tab yang dibuka memakai tampilan baru). Cetakan tidak disentuh.
+   Isi tab (tabel, isian, tombol) tetap diatur admin-baru.css dan mutasi-baru.css. */
+@media screen{
+html[data-rak]{--rk-d:#f0f2f3;--rk-w:#d2dadf;--rk-l:#e4e9ec;--rk-t:#1b2430;--rk-t2:#46545f;--rk-g:#b9c4cc;--rk-k:#fff;--rk-h:#e1e8ec;--rk-b:#1f4e8c;--rk-s1:#4a76ad;--rk-s2:#38639a;--rk-y:#ffc800;--rk-ak:#1f4e8c;
+  --kd:#dcab6e;--kds:#b98548;--kda:#efc68f;--br:#8dbad6;--brs:#6799b8;--bra:#b4d4e6;--pt:#fff;--pts:#b3bfc9;--pta:#eef2f5;--kn:#ffc800;--kns:#d49a00;--kna:#ffdf66;--dt:#14182b}
+html[data-rak][data-tema=gelap]{--rk-d:#151d26;--rk-w:#222d38;--rk-l:#33404c;--rk-t:#eaf0f4;--rk-t2:#aebcc8;--rk-g:#4c5d6b;--rk-k:#1e2832;--rk-h:#28343f;--rk-b:#2c5f9e;--rk-s1:#3b689c;--rk-s2:#2c5382;--rk-y:#f0bd00;--rk-ak:#8fc1f0;
+  --kd:#cf9f63;--kds:#96693a;--kda:#e0b47c;--br:#7dacc9;--brs:#56829f;--bra:#a2c6db;--pt:#c9d3da;--pts:#87949f;--pta:#dde4e9;--kn:#ffc800;--kns:#c28d00;--kna:#ffdd5c}
+html[data-rak] body.tema.wahp{background:var(--rk-d) none;color:var(--rk-t)}
+
+/* ---------- kepala halaman ---------- */
+html[data-rak] body.tema.wahp .top{display:grid;grid-template-columns:44px 150px minmax(180px,1fr) repeat(4,auto);align-items:center;gap:0 14px;min-height:0;padding:12px max(14px,calc((100% - 1400px)/2 + 14px)) 8px;background:var(--rk-d) none;border:0;box-shadow:none;color:var(--rk-t)}
+html[data-rak] body.tema.wahp .top .lg{display:grid;grid-column:1;width:44px;height:44px;border-radius:50%;background:#fff}
+html[data-rak] body.tema.wahp .top .lg img{padding:1px}
+html[data-rak] body.tema.wahp .top h1{grid-column:2;margin:0;font:600 17px/1.2 "Barlow","Segoe UI",sans-serif;letter-spacing:0;text-transform:lowercase;color:var(--rk-t)}
+html[data-rak] body.tema.wahp .top h1::first-letter{text-transform:uppercase}
+html[data-rak] body.tema.wahp .top>div:not(.mcari){display:none}
+html[data-rak] body.tema.wahp .top :is(.tg,.homebtn){position:static!important;transform:none;margin:0;min-height:40px;display:inline-flex;align-items:center;padding:4px 2px;border:0;border-bottom:3px solid transparent;border-radius:0;background:transparent;box-shadow:none;color:var(--rk-t);font:600 15px/1.2 "Barlow","Segoe UI",sans-serif;letter-spacing:0;white-space:nowrap;cursor:pointer;text-decoration:none;filter:none}
+html[data-rak] body.tema.wahp .top :is(.tg,.homebtn):hover{background:transparent;border-bottom-color:var(--rk-y);color:var(--rk-t);box-shadow:none;transform:none}
+html[data-rak] body.tema.wahp .top :is(.tg,.homebtn,input):focus-visible{outline:3px solid var(--rk-ak);outline-offset:3px;box-shadow:none}
+html[data-rak] body.tema.wahp .top #adbbtn{grid-column:4}
+html[data-rak] body.tema.wahp .top #ntfbtn{grid-column:5}
+html[data-rak] body.tema.wahp .top .homebtn{grid-column:6}
+html[data-rak] body.tema.wahp .top #tema{grid-column:7}
+html[data-rak] body.tema.wahp .top>*{grid-row:1}
+/* kotak cari menu, barang, atau nomor */
+html[data-rak] body.tema.wahp .top .mcari{grid-column:3;position:relative;margin:0;padding:0;font:500 16px/1.35 "Barlow","Segoe UI",sans-serif;letter-spacing:0;color:var(--rk-t)}
+html[data-rak] body.tema.wahp .top .mcari::after{content:"";position:absolute;right:2px;top:5px;width:28px;height:28px;background:var(--rk-t);-webkit-mask:var(--kaca) center/contain no-repeat;mask:var(--kaca) center/contain no-repeat;pointer-events:none;--kaca:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round'%3E%3Ccircle cx='10.5' cy='10.5' r='6.5'/%3E%3Cpath d='m15.6 15.6 5.4 5.4'/%3E%3C/svg%3E")}
+html[data-rak] body.tema.wahp .top #qcepat{display:block;width:100%;height:42px;min-height:0;margin:0;padding:0 40px 4px 0;border:0;border-bottom:4px solid var(--rk-ak);border-radius:0;background:transparent;box-shadow:none;outline:0;color:var(--rk-t);caret-color:var(--rk-t);font:700 27px/1.1 "Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif}
+html[data-rak] body.tema.wahp .top #qcepat::placeholder{color:var(--rk-t2);opacity:1}
+html[data-rak] body.tema.wahp .top #qcepat:focus{border-bottom-color:var(--rk-y);box-shadow:none;outline:0}
+html[data-rak] body.tema.wahp .top #navsaran{margin:0;top:calc(100% + 6px);max-width:640px;background:var(--rk-k);color:var(--rk-t);border:0;border-top:4px solid var(--rk-y);border-radius:0 0 3px 3px;box-shadow:0 14px 34px rgba(10,20,30,.28)}
+html[data-rak] body.tema.wahp .top #navsaran div{margin:0;color:var(--rk-t);font-size:16.5px;letter-spacing:0;font-weight:500;opacity:1}
+html[data-rak] body.tema.wahp .top #navsaran .nsj{font-size:14.5px;font-weight:600;color:var(--rk-t2);padding:10px 14px 4px}
+html[data-rak] body.tema.wahp .top #navsaran .nsi{padding:10px 14px;border-top:1px solid var(--rk-h)}
+html[data-rak] body.tema.wahp .top #navsaran .nsi small{font-size:14px;color:var(--rk-t2);opacity:1}
+html[data-rak] body.tema.wahp .top #navsaran .nsi:is(.on,:hover){background:var(--rk-h)}
+
+/* ---------- menu samping: rak berisi dus bertumpuk ---------- */
+html[data-rak] body.tema.wahp .adm{gap:16px}
+html[data-rak] body.tema.wahp .adm:not(.tutup){grid-template-columns:208px minmax(0,1fr)}
+html[data-rak] body.tema.wahp .side{border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;padding:0;scrollbar-width:thin;scrollbar-color:var(--rk-s2) transparent;background:var(--rk-w)}
+html[data-rak] body.tema.wahp #mnbox{position:relative;padding:0 24px 0 13px;
+  background:linear-gradient(var(--rk-b),var(--rk-b)) 0 0/8px 100% no-repeat,repeating-linear-gradient(180deg,var(--rk-s1) 0 16px,var(--rk-s2) 16px 22px) 8px 0/5px 100% no-repeat,linear-gradient(var(--rk-b),var(--rk-b)) 100% 0/8px 100% no-repeat,repeating-linear-gradient(180deg,var(--rk-s1) 0 16px,var(--rk-s2) 16px 22px) calc(100% - 8px) 0/5px 100% no-repeat,var(--rk-w)}
+html[data-rak] body.tema.wahp .smmin{width:auto;min-height:36px;margin:0;padding:6px 2px;border:0;border-radius:0;background:transparent;color:var(--rk-t2);font:600 14px/1.2 "Barlow","Segoe UI",sans-serif;box-shadow:none}
+html[data-rak] body.tema.wahp .smmin:hover{background:transparent;color:var(--rk-t);text-decoration:underline;text-underline-offset:3px}
+/* nama lorong; garis kuning di atasnya = papan rak kelompok sebelumnya */
+html[data-rak] body.tema.wahp #tabs .mgt{position:relative;margin:0;padding:12px 2px 13px;color:var(--rk-t);font:700 20px/1 "Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;letter-spacing:0;text-transform:none}
+html[data-rak] body.tema.wahp #tabs .mgt:first-child{padding-top:4px}
+html[data-rak] body.tema.wahp #tabs button+.mgt{margin-top:9px}
+html[data-rak] body.tema.wahp #tabs :is(button+.mgt::before,button:last-child)::after{content:""}
+html[data-rak] body.tema.wahp #tabs button+.mgt::before{content:"";position:absolute;left:-5px;right:-16px;top:-9px;height:9px;background:var(--rk-y)}
+html[data-rak] body.tema.wahp #tabs{position:relative;padding-bottom:9px}
+html[data-rak] body.tema.wahp #tabs::after{content:"";position:absolute;left:-5px;right:-16px;bottom:0;height:9px;background:var(--rk-y)}
+/* satu dus */
+html[data-rak] body.tema.wahp #tabs button{--a:var(--kd);--b:var(--kds);--k:var(--kda);position:relative;display:block;width:auto;margin:0;padding:7px 26px 6px 9px;min-height:32px;box-sizing:border-box;border:0;border-top:2px solid var(--k);border-radius:0;background:var(--a);color:var(--dt);font:600 15px/1.2 "Barlow","Segoe UI",sans-serif;letter-spacing:0;text-align:left;box-shadow:none;transform:none;filter:none;transition:none}
+html[data-rak] body.tema.wahp #tabs button{width:calc(100% - var(--sm,0px))}
+html[data-rak] body.tema.wahp #tabs button:nth-of-type(3n+2){--sm:5px}
+html[data-rak] body.tema.wahp #tabs button:nth-of-type(4n+3){--sm:2px}
+html[data-rak] body.tema.wahp #tabs button::before{content:none}
+/* sisi kanan dus, dan tutup atas untuk dus paling atas di tiap tumpukan */
+html[data-rak] body.tema.wahp #tabs button::after{content:"";position:absolute;left:100%;top:-2px;bottom:0;width:9px;background:var(--b);transform:skewY(-42deg);transform-origin:0 0;pointer-events:none}
+html[data-rak] body.tema.wahp #tabs .mgt+button::before{content:"";display:block;position:absolute;left:0;right:0;margin:0;bottom:calc(100% + 2px);height:8px;background:var(--k);transform:skewX(-48deg);transform-origin:0 100%;pointer-events:none}
+/* warna tetap per lorong supaya mudah dikenali: Harian dan Laporan cokelat, Stok dan Data biru, Proyek putih */
+html[data-rak] body.tema.wahp #tabs .mgt:nth-of-type(2)~button{--a:var(--br);--b:var(--brs);--k:var(--bra)}
+html[data-rak] body.tema.wahp #tabs .mgt:nth-of-type(3)~button{--a:var(--pt);--b:var(--pts);--k:var(--pta)}
+html[data-rak] body.tema.wahp #tabs .mgt:nth-of-type(4)~button{--a:var(--kd);--b:var(--kds);--k:var(--kda)}
+html[data-rak] body.tema.wahp #tabs .mgt:nth-of-type(5)~button{--a:var(--br);--b:var(--brs);--k:var(--bra)}
+html[data-rak] body.tema.wahp #tabs .nfvg~.mgt:nth-of-type(2)~button{--a:var(--kd);--b:var(--kds);--k:var(--kda)}
+html[data-rak] body.tema.wahp #tabs .nfvg~.mgt:nth-of-type(3)~button{--a:var(--br);--b:var(--brs);--k:var(--bra)}
+html[data-rak] body.tema.wahp #tabs .nfvg~.mgt:nth-of-type(4)~button{--a:var(--pt);--b:var(--pts);--k:var(--pta)}
+html[data-rak] body.tema.wahp #tabs .nfvg~.mgt:nth-of-type(5)~button{--a:var(--kd);--b:var(--kds);--k:var(--kda)}
+html[data-rak] body.tema.wahp #tabs .nfvg~.mgt:nth-of-type(6)~button{--a:var(--br);--b:var(--brs);--k:var(--bra)}
+html[data-rak] body.tema.wahp #tabs button[data-tab]:not(.on):hover{background:var(--k);z-index:2}
+html[data-rak] body.tema.wahp #tabs button:focus-visible{outline:3px solid var(--rk-t);outline-offset:-3px;z-index:3}
+/* tab yang dibuka: dus kuning, ditarik ke depan */
+html[data-rak] body.tema.wahp #tabs button[data-tab].on{--sm:0px;--a:var(--kn)!important;--b:var(--kns)!important;--k:var(--kna)!important;width:calc(100% + 5px);margin:3px 0 0 -5px;padding:9px 26px 8px 10px;background:var(--a);color:var(--dt);z-index:4;font:700 21px/1 "Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif}
+html[data-rak] body.tema.wahp #tabs button[data-tab].on::before{content:"";display:block;position:absolute;left:0;right:0;margin:0;bottom:calc(100% + 2px);height:6px;background:var(--k);transform:skewX(-48deg);transform-origin:0 100%;pointer-events:none}
+html[data-rak]:not(.reduce) body.tema.wahp #tabs button[data-tab].on{animation:rktarik .26s cubic-bezier(.2,1.5,.4,1)}
+@keyframes rktarik{from{transform:translateX(-7px)}to{transform:none}}
+/* tanda bintang, tombol +, dan angka merah di dalam dus */
+html[data-rak] body.tema.wahp #tabs button :is(.nfv,.npl){float:none;position:absolute;top:0;bottom:0;right:0;width:26px;margin:0;padding:0;display:grid;place-items:center;border-radius:0;color:var(--dt);font:600 15px/1 "Barlow","Segoe UI",sans-serif;opacity:.6}
+html[data-rak] body.tema.wahp #tabs button .npl{right:26px;width:22px;font-size:17px;background:var(--a)}
+html[data-rak] body.tema.wahp #tabs button:hover .nfv,html[data-rak] body.tema.wahp #tabs button :is(.nfv.on,.nfv:focus-visible,.npl:hover,.npl:focus-visible){color:var(--dt);opacity:1}
+html[data-rak] body.tema.wahp #tabs button .npl{opacity:0}
+html[data-rak] body.tema.wahp #tabs button:hover .npl{background:var(--k);opacity:1}
+html[data-rak] body.tema.wahp #tabs button.on:hover .npl{background:var(--a)}
+html[data-rak] body.tema.wahp #tabs button .npl:is(:hover,:focus-visible){background:var(--dt)!important;color:#fff;opacity:1}
+html[data-rak] body.tema.wahp #tabs button .nbd{margin-left:6px;min-width:20px;border-radius:3px;background:#a4211a;color:#fff;font:600 13.5px/19px "Barlow","Segoe UI",sans-serif;vertical-align:1px}
+html[data-rak] body.tema.wahp #tabs button .bd{margin-left:6px!important;min-width:20px;padding:0 5px;border:0;border-radius:3px;background:#a4211a;color:#fff;font:600 13.5px/19px "Barlow","Segoe UI",sans-serif;vertical-align:1px}
+/* menu dikecilkan */
+html[data-rak] body.tema.wahp #smbuka{border:0;border-top:5px solid var(--kna);border-radius:0 3px 3px 0;background:var(--kn);color:var(--dt);font:700 19px/1 "Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;padding:9px 14px 8px;top:72px;box-shadow:5px 0 0 var(--kns)}
+@media (min-width:861px){html[data-rak] body.tema.wahp .adm.tutup #navtabs{padding-left:84px}}
+@media (min-width:861px) and (max-width:1000px){html[data-rak] body.tema.wahp #smbuka{top:116px}}
+html[data-rak] body.tema.wahp #smbuka:hover{filter:none;background:var(--kna)}
+
+/* ---------- baris tab yang terbuka ---------- */
+html[data-rak] body.tema.wahp #navtabs{background:var(--rk-d);padding:2px 0 0;margin:0 0 8px;border-bottom:4px solid var(--rk-w)}
+html[data-rak] body.tema.wahp #navtabs .ntw{padding:0;gap:2px;scrollbar-width:none}
+html[data-rak] body.tema.wahp #navtabs .nt{border:0;border-radius:3px 3px 0 0;background:transparent;color:var(--rk-t2);opacity:1;box-shadow:none}
+html[data-rak] body.tema.wahp #navtabs .nt:hover{background:var(--rk-h);color:var(--rk-t)}
+html[data-rak] body.tema.wahp #navtabs .nt.on{background:var(--rk-w);color:var(--rk-t)}
+html[data-rak] body.tema.wahp #navtabs .nt.ntg{opacity:.4}
+html[data-rak] body.tema.wahp #navtabs .nt.ntl{box-shadow:inset 4px 0 0 var(--rk-y)}
+html[data-rak] body.tema.wahp #navtabs .nt.ntr2{box-shadow:inset -4px 0 0 var(--rk-y)}
+html[data-rak] body.tema.wahp #navtabs .nt button{font:600 15px/1.2 "Barlow","Segoe UI",sans-serif;color:inherit;background:transparent;border:0;box-shadow:none;letter-spacing:0}
+html[data-rak] body.tema.wahp #navtabs .nti{font:500 14px/1.2 "Barlow","Segoe UI",sans-serif;color:var(--rk-t2);align-self:center;padding:0}
+html[data-rak] body.tema.wahp #navtabs .ntj{opacity:1}
+html[data-rak] body.tema.wahp #navtabs .ntj.ntbasi{color:var(--rk-t);background:var(--rk-y);color:#14182b;padding:3px 7px;border-radius:3px}
+html[data-rak] body.tema.wahp #navtabs :is(.ntr,.ntplus){min-width:34px;min-height:34px;border:0;border-radius:3px;background:transparent;color:var(--rk-t);box-shadow:none;margin:0;padding:4px 7px;font-size:19px}
+html[data-rak] body.tema.wahp #navtabs :is(.ntr,.ntplus):is(:hover,:focus-visible){background:var(--rk-h)}
+
+/* ---------- angka ringkas: dus 3D di atas papan rak ---------- */
+html[data-rak] body.tema.wahp #pane#pane .rkd{--sp:26px;position:relative;isolation:isolate;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:flex-start;gap:44px 22px;margin:0 0 16px;padding:26px 34px 10px;border:0;border-radius:0;overflow:clip;
+  background:linear-gradient(var(--rk-b),var(--rk-b)) 0 0/10px 100% no-repeat,linear-gradient(var(--rk-b),var(--rk-b)) 100% 0/10px 100% no-repeat,var(--papan,linear-gradient(transparent,transparent)),repeating-linear-gradient(180deg,var(--rk-s1) 0 20px,var(--rk-s2) 20px 27px) 10px 0/14px 100% no-repeat,repeating-linear-gradient(180deg,var(--rk-s1) 0 20px,var(--rk-s2) 20px 27px) calc(100% - 10px) 0/14px 100% no-repeat,var(--rk-w)}
+html[data-rak] body.tema.wahp #pane#pane .rkd>*{--a:var(--br);--b:var(--brs);--k:var(--bra);--t:92px;
+  --red:#6b0a06;--grn:#0b3a1e;--accent:#14182b;--ink:#14182b;--mut:#14182b;--ambt:#14182b;--warn-t:#14182b;--blu:#14182b;
+  position:relative;display:flex;flex-direction:column;justify-content:space-between;gap:7px;box-sizing:border-box;flex:1 1 max(148px,calc(var(--pj,1)*var(--fz)*.47 + 30px));min-width:0;max-width:340px;min-height:var(--t);margin:0;padding:15px 14px 10px;border:0;border-top:0;border-radius:0;overflow:visible;opacity:1;text-align:left;cursor:default;
+  --fz:calc(56px*var(--uk,1));background:linear-gradient(var(--pita,var(--k)),var(--pita,var(--k))) 0 0/100% 7px no-repeat,var(--a);color:var(--dt);box-shadow:none;filter:none;text-shadow:none;font:600 15.5px/1.2 "Barlow","Segoe UI",sans-serif;
+  transform-style:preserve-3d;transform:perspective(1000px) translateZ(0);transform-origin:var(--kx,50%) calc(100% - 300px);transition:transform .34s cubic-bezier(.2,1.5,.4,1)}
+html[data-rak] body.tema.wahp #pane#pane .rkd>*::before{content:"";display:block;position:absolute;left:0;top:0;bottom:auto;right:auto;width:100%;height:64px;margin:0;background:var(--k);transform-origin:50% 0;transform:rotateX(-90deg);pointer-events:none}
+html[data-rak] body.tema.wahp #pane#pane .rkd>*::after{content:"";display:block;position:absolute;left:var(--sisi,100%);top:0;bottom:auto;right:auto;width:64px;height:100%;margin:0;background:var(--b);transform-origin:0 50%;transform:rotateY(90deg);pointer-events:none}
+html[data-rak] body.tema.wahp #pane#pane .rkd>.kuning2{--a:var(--kn);--b:var(--kns);--k:var(--kna);--t:112px}
+html[data-rak] body.tema.wahp #pane#pane .rkd>.mendesak{--pita:#a4211a;--red:#14182b}
+html[data-rak] body.tema.wahp #pane#pane .rkd>.kardus2{--a:var(--kd);--b:var(--kds);--k:var(--kda);--t:102px}
+html[data-rak] body.tema.wahp #pane#pane .rkd>.putih2{--a:var(--pt);--b:var(--pts);--k:var(--pta);--t:80px}
+html[data-rak] body.tema.wahp #pane#pane .rkd b{display:block;margin:0;color:var(--dt);font:700 var(--fz)/.92 "Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;letter-spacing:0;text-shadow:none;overflow-wrap:anywhere}
+html[data-rak] body.tema.wahp #pane#pane .rkd>.putih2 b{--fz:calc(40px*var(--uk,1))}
+html[data-rak] body.tema.wahp #pane#pane .rkd :is(span,small){display:block;color:var(--dt);opacity:1;font:600 15.5px/1.2 "Barlow","Segoe UI",sans-serif;margin:0}
+html[data-rak] body.tema.wahp #pane#pane .rkd small{font-weight:500;font-size:14.5px;margin-top:-4px}
+html[data-rak] body.tema.wahp #pane#pane .rkd br{display:none}
+html[data-rak] body.tema.wahp #pane#pane .rkd b>:is(small,span){font-size:15px;line-height:1.2;margin:4px 0 0}
+html[data-rak] body.tema.wahp #pane#pane .kartu.rkd>*>b{order:-1}
+html[data-rak] body.tema.wahp #pane#pane .rkd a{color:var(--dt)}
+html[data-rak] body.tema.wahp #pane#pane :is(.kartu,.mac-sum,.bst-sum,.rk-sum).rkd{margin-top:12px}
+html[data-rak] body.tema.wahp #pane#pane .mtb.w3 .ang.pok.rkd>:first-child{display:none}
+/* dus yang saringannya sedang dipakai (Mutasi): garis tebal di kakinya */
+html[data-rak] body.tema.wahp #pane#pane .rkd>.on{background:linear-gradient(var(--dt),var(--dt)) 0 100%/100% 7px no-repeat,linear-gradient(var(--k),var(--k)) 0 0/100% 7px no-repeat,var(--a);padding-bottom:17px}
+/* dus yang bisa ditekan maju ke depan, sama dengan rak di halaman depan */
+html[data-rak] body.tema.wahp #pane#pane .rkd>.tkn{cursor:pointer}
+html[data-rak] body.tema.wahp #pane#pane .rkd>.tkn:is(:hover,:focus-visible){transform:perspective(1000px) translateZ(44px);z-index:1200!important}
+html[data-rak] body.tema.wahp #pane#pane .rkd>.tkn:active{transform:perspective(1000px) translateZ(14px)}
+html[data-rak] body.tema.wahp #pane#pane .rkd>.tkn:focus-visible{outline:4px solid var(--rk-t);outline-offset:-4px}
+html[data-rak]:not(.reduce) body.tema.wahp #pane#pane .rkd.taruh>*{animation:rktaruh .5s cubic-bezier(.3,.9,.4,1) backwards;animation-delay:calc(var(--ur,0)*38ms)}
+@keyframes rktaruh{0%{transform:perspective(1000px) translate3d(0,-26px,170px);opacity:0}60%{transform:perspective(1000px) translate3d(0,-8px,0);opacity:1}100%{transform:perspective(1000px) translateZ(0)}}
+html[data-rak].reduce body.tema.wahp #pane#pane .rkd>*{transition:none}
+@media (prefers-reduced-motion:reduce){html[data-rak] body.tema.wahp #pane#pane .rkd>*,html[data-rak] body.tema.wahp #tabs button[data-tab].on{animation:none!important;transition:none!important}}
+/* Tanpa :has() di berkas ini: di HP pemilih itu membuat tabel 1.000 baris dihitung ulang (terukur 6x lebih lambat). Tanda .rk-kerja dipasang rak-admin.js. */
+/* Daftar Kerja: rak angka paling atas, yang masih ada pekerjaannya di papan pertama */
+html[data-rak][data-adb] body.tema.wahp #pane .lp.rk-kerja{display:flex;flex-direction:column}
+html[data-rak][data-adb] body.tema.wahp #pane .lp.rk-kerja>*{order:2;max-width:100%}
+html[data-rak][data-adb] body.tema.wahp #pane .lp.rk-kerja>.bar{order:0}
+html[data-rak][data-adb] body.tema.wahp #pane .lp.rk-kerja>.kjs{order:1}
+html[data-rak] body.tema.wahp #pane#pane .kjs.rkd{gap:38px 14px}
+html[data-rak] body.tema.wahp #pane#pane .kjs.rkd>*{flex-basis:122px;max-width:220px;padding:14px 10px 9px 11px;font-size:14.5px}
+html[data-rak] body.tema.wahp #pane#pane .kjs.rkd span{font-size:14.5px;line-height:1.18}
+html[data-rak] body.tema.wahp #pane#pane .kjs.rkd>.putih2{order:1}
+
+/* ---------- jendela rincian: kertas di dalam bingkai kardus ---------- */
+html[data-rak] body.tema.wahp :is(.ppov>.ppdl,.seriov>.serimd,.t2ov>.t2md,.kbi-w>.kbi,#mbxm>div,#semod>.card,#paumod>.card,#bpbmod>.card,#pau2mod>.card,#tlhmod>.card,#pomod>.card,#ntfmod>.card){border-radius:2px;border:0;box-shadow:0 0 0 9px var(--kd),0 -9px 0 9px var(--kda),9px -6px 0 9px var(--kds),0 24px 60px 10px rgba(8,14,22,.45)}
+
+/* ---------- halaman masuk ---------- */
+html[data-rak] body.tema.wahp #app>.card{background:var(--rk-k);color:var(--rk-t);border:0;border-radius:2px;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 12px var(--kd),0 -10px 0 12px var(--kda),12px -7px 0 12px var(--kds);font-family:"Barlow","Segoe UI",sans-serif}
+
+html[data-rak] body.tema.wahp #app>.card b{font-weight:600;font-size:20px}
+html[data-rak] body.tema.wahp #app>.card :is(p,div,.note){font-size:15.5px;line-height:1.4}
+html[data-rak] body.tema.wahp #app>.card input:not([type=checkbox]):not([type=radio]){min-height:46px;border:2px solid var(--rk-t2);border-radius:3px;background:var(--rk-d);color:var(--rk-t);font:500 17px/1.2 "Barlow","Segoe UI",sans-serif;box-shadow:none}
+html[data-rak] body.tema.wahp #app>.card input:not([type=checkbox]):not([type=radio]):focus{border-color:var(--rk-ak);outline:3px solid var(--rk-ak);outline-offset:0;box-shadow:none}
+html[data-rak] body.tema.wahp #app>.card button:not(.gh):not(.sv):not(.rm):not(.chip){min-height:48px;border:0;border-radius:3px;background:var(--rk-t) none;color:var(--rk-d);font:600 17px/1.2 "Barlow","Segoe UI",sans-serif;box-shadow:none;filter:none}
+html[data-rak] body.tema.wahp #app>.card button:not(.gh):not(.sv):not(.rm):not(.chip):hover{background:var(--rk-b) none;color:#fff;box-shadow:none;filter:none}
+
+/* ---------- layar sempit ---------- */
+@media (max-width:1180px){
+  html[data-rak] body.tema.wahp .top{gap:0 11px;grid-template-columns:44px auto minmax(150px,1fr) repeat(4,auto)}
+  html[data-rak] body.tema.wahp .top #qcepat{font-size:23px}
+}
+@media (max-width:1000px){
+  html[data-rak] body.tema.wahp .top{grid-template-columns:44px minmax(0,1fr) repeat(4,auto);gap:6px 16px;align-content:start}
+  html[data-rak] body.tema.wahp .top .mcari{grid-row:2;grid-column:1/-1}
+  html[data-rak] body.tema.wahp .top #adbbtn{grid-column:3}
+  html[data-rak] body.tema.wahp .top #ntfbtn{grid-column:4}
+  html[data-rak] body.tema.wahp .top .homebtn{grid-column:5}
+  html[data-rak] body.tema.wahp .top #tema{grid-column:6}
+}
+@media (max-width:860px){
+  html[data-rak] body.tema.wahp .adm,html[data-rak] body.tema.wahp .adm:not(.tutup){grid-template-columns:minmax(0,1fr);gap:10px}
+  html[data-rak] body.tema.wahp .side{background:transparent;padding:7px 11px 0 0;overflow:visible}
+  /* tombol menu = satu dus kuning berisi nama tab yang dibuka */
+  html[data-rak] body.tema.wahp .mnbtn{position:relative;min-height:46px;padding:9px 14px 8px;border:0;border-top:4px solid var(--kna);border-radius:0;background:var(--kn);color:var(--dt);box-shadow:none;font:700 22px/1.1 "Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;letter-spacing:0}
+  html[data-rak] body.tema.wahp .mnbtn::before{content:"";position:absolute;left:0;right:0;bottom:calc(100% + 4px);height:7px;background:var(--kna);transform:skewX(-55deg);transform-origin:0 100%}
+  html[data-rak] body.tema.wahp .mnbtn::after{content:"";position:absolute;left:100%;top:-4px;bottom:0;width:10px;background:var(--kns);transform:skewY(-35deg);transform-origin:0 0}
+  html[data-rak] body.tema.wahp .side.buka #mnbox{margin-top:8px;margin-right:-11px;padding-top:8px;overscroll-behavior:contain}
+  html[data-rak] body.tema.wahp #tabs button{min-height:44px;padding:12px 42px 11px 12px;font-size:17px}
+  html[data-rak] body.tema.wahp #tabs button[data-tab].on{padding:12px 42px 11px 13px;font-size:23px}
+  html[data-rak] body.tema.wahp #tabs .mgt{font-size:23px}
+  html[data-rak] body.tema.wahp #tabs button .npl{opacity:.6}
+  html[data-rak] body.tema.wahp #tabs button .nfv{width:44px;font-size:20px}
+  html[data-rak] body.tema.wahp #tabs button .npl{width:40px;right:44px;font-size:20px}
+}
+@media (max-width:700px){
+  html[data-rak] body.tema.wahp .wrap{padding:6px 10px 14px}
+  html[data-rak] body.tema.wahp #app>.card{margin-left:auto;margin-right:auto;width:calc(100% - 26px);box-shadow:0 0 0 9px var(--kd),0 -8px 0 9px var(--kda),7px -5px 0 9px var(--kds)}
+  html[data-rak] body.tema.wahp .top{display:grid;grid-template-columns:38px repeat(3,auto) minmax(0,1fr);gap:0 14px;padding:8px 12px 4px}
+  html[data-rak] body.tema.wahp .top .lg{grid-column:1;grid-row:1;width:38px;height:38px;order:0}
+  html[data-rak] body.tema.wahp .top h1{grid-column:2/5;grid-row:1;order:0;font-size:18px}
+  html[data-rak] body.tema.wahp .top :is(.tg,.homebtn){min-height:44px;order:0;font-size:15.5px}
+  html[data-rak] body.tema.wahp .top #adbbtn.tg{grid-column:4/6;grid-row:1;justify-self:end}
+  html[data-rak] body.tema.wahp .top .homebtn{grid-column:1/3;grid-row:2}
+  html[data-rak] body.tema.wahp .top #ntfbtn{grid-column:3;grid-row:2}
+  html[data-rak] body.tema.wahp .top #tema{grid-column:4/6;grid-row:2;justify-self:end}
+  html[data-rak] body.tema.wahp .top .mcari{grid-row:3;grid-column:1/-1;margin-top:2px}
+  html[data-rak] body.tema.wahp .top #qcepat{font-size:25px;height:44px}
+  html[data-rak] body.tema.wahp .top #navsaran{position:absolute;max-width:none;right:0}
+  html[data-rak] body.tema.wahp #pane#pane .rkd{gap:34px 14px;padding:18px 20px 9px;margin-bottom:14px;
+    background:linear-gradient(var(--rk-b),var(--rk-b)) 0 0/7px 100% no-repeat,linear-gradient(var(--rk-b),var(--rk-b)) 100% 0/7px 100% no-repeat,var(--papan,linear-gradient(transparent,transparent)),repeating-linear-gradient(180deg,var(--rk-s1) 0 18px,var(--rk-s2) 18px 24px) 7px 0/6px 100% no-repeat,repeating-linear-gradient(180deg,var(--rk-s1) 0 18px,var(--rk-s2) 18px 24px) calc(100% - 7px) 0/6px 100% no-repeat,var(--rk-w)}
+  html[data-rak] body.tema.wahp #pane#pane .rkd>*{--t:80px;--fz:max(19px,min(calc(48px*var(--uk,1)),calc((50vw - 60px)/(var(--pj,1)*.46))));flex:0 1 calc(50% - 7px);padding:14px 10px 9px 11px;font-size:15px}
+  html[data-rak] body.tema.wahp #pane#pane .rkd>.kuning2{--t:92px}
+  html[data-rak] body.tema.wahp #pane#pane .rkd>.kardus2{--t:86px}
+  html[data-rak] body.tema.wahp #pane#pane .rkd>.putih2{--t:68px}
+  html[data-rak] body.tema.wahp #pane#pane .rkd :is(span,small){font-size:15px}
+  /* Daftar Kerja: pekerjaan yang nol ditumpuk pipih supaya layar tidak panjang */
+  html[data-rak] body.tema.wahp #pane#pane .kjs.rkd{gap:32px 14px}
+  html[data-rak] body.tema.wahp #pane#pane .kjs.rkd>*{flex:0 1 calc(50% - 7px);max-width:none}
+  html[data-rak] body.tema.wahp #pane#pane .kjs.rkd>.putih2{flex:0 0 100%;flex-direction:row;align-items:center;justify-content:flex-start;gap:12px;min-height:38px;padding:6px 12px;background:linear-gradient(var(--k),var(--k)) 0 0/100% 2px no-repeat,var(--a)}
+  html[data-rak] body.tema.wahp #pane#pane .kjs.rkd>.putih2~.putih2{margin-top:-32px}
+  html[data-rak] body.tema.wahp #pane#pane .kjs.rkd>.putih2~.putih2::before,html[data-rak] body.tema.wahp #pane#pane .kjs.rkd>.putih2~.putih2::after{content:none}
+  html[data-rak] body.tema.wahp #pane#pane .kjs.rkd>.putih2 b{font-size:22px;min-width:14px}
+  /* bilah bawah */
+  html[data-rak] body.hpa #abar{background:var(--rk-d);border-top:4px solid var(--rk-w);box-shadow:none;color:var(--rk-t)}
+  html[data-rak] body.hpa #abar button{color:var(--rk-t);font:600 13px/1.2 "Barlow","Segoe UI",sans-serif;min-height:56px}
+  html[data-rak] body.hpa #abar button.on{background:var(--kn);color:var(--dt)}
+  html[data-rak] body.hpa #abar button.on::before{height:5px;background:var(--kna)}
+  html[data-rak] body.hpa #abar button .bj{border-radius:3px;background:#a4211a;font:600 13px/20px "Barlow","Segoe UI",sans-serif}
+}
+}

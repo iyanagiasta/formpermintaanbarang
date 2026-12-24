@@ -689,8 +689,10 @@
     var k = (e.key || "").toLowerCase(), c = e.code || "";
     if ((e.ctrlKey || e.metaKey) && !e.altKey && k === "k") {
       var qc = d.getElementById("qcepat"); if (!qc) return; e.preventDefault();
-      var adm = d.querySelector(".adm"); if (adm && adm.classList.contains("tutup")) { var bk = d.getElementById("smbuka"); if (bk) bk.click(); }
-      var sd = d.getElementById("side"); if (sd && W.innerWidth <= 860) sd.classList.add("buka");
+      if (qc.closest("#side")) {   // T228: di tampilan baru kotak cari ada di kepala halaman, menu samping tidak perlu dibuka
+        var adm = d.querySelector(".adm"); if (adm && adm.classList.contains("tutup")) { var bk = d.getElementById("smbuka"); if (bk) bk.click(); }
+        var sd = d.getElementById("side"); if (sd && W.innerWidth <= 860) sd.classList.add("buka");
+      }
       setTimeout(function () { qc.focus(); qc.select(); }, 30); return;
     }
     if (!e.altKey || e.ctrlKey || e.metaKey || !kolom()) return;

@@ -49,7 +49,7 @@ var MX=(function(){
 
   /* ---------- kerangka: baris tombol tampilan + wadah alat ---------- */
   function gambar(){
-    pane().innerHTML='<div class="card"><div class="bar">'+STD.map(function(v){return '<button class="chip" data-mv="'+v[0]+'">'+v[1]+'</button>';}).join("")+'<span class="note" style="margin:0 4px">|</span>'+tombol(MVIEW)+'</div></div><div id="mx"></div>';
+    pane().innerHTML='<div class="card"><div class="bar">'+STD.map(function(v){return '<button class="chip" data-mv="'+v[0]+'">'+v[1]+'</button>';}).join("")+'<span class="note" style="margin:0 4px">|</span>'+tombol(MVIEW)+(window.MTB?MTB.tombolBaru():"")+'</div></div><div id="mx"></div>';
     Array.prototype.forEach.call(pane().querySelectorAll("[data-mv]"),function(b){b.onclick=function(){MVIEW=b.getAttribute("data-mv");if(ada(MVIEW))gambar();else drawMutasi();};});
     var el=$("mx");
     ({kartu:vKartu,lap:vLap,tgl:vTgl,periksa:vPeriksa,analisis:vAnalisis})[MVIEW](el);

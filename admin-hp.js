@@ -110,7 +110,7 @@
     return q.split(/\s+/).every(function (t) { return h.indexOf(t) >= 0; });
   }
   function stokHP() {
-    if (!d.body.classList.contains("hpa") || window.TAB !== "stok") { CHIP = "semua"; return; }
+    if (!d.body.classList.contains("hpa") || window.TAB !== "stok" || (window.STB && window.STB.aktif())) { CHIP = "semua"; return; }   // T229: tampilan baru punya susunan HP sendiri
     var pane = d.getElementById("pane"), sq = d.getElementById("sq");
     if (!pane || !sq || sq.getAttribute("data-hps")) return;
     sq.setAttribute("data-hps", "1");

@@ -571,5 +571,7 @@ var MTB=(function(){
     amatiLebar(el);
   }
   TPL.daftar("mutasi",{gayaSendiri:true,ganti:function(v){if(v)keBaru();else keLama(st());}});
-  return {aktif:aktif,buka:buka,gambar:function(){gambar(st());}};
+  /** T229: dibuka dari tab lain (Stok & Harga): Kartu stok satu barang, mengikuti tampilan yang dipilih di tab Mutasi. */
+  function kartuDari(kode,nama){(W.bukaTab||goTab)("mutasi");if(aktif()){mfAwal();keAlat(st(),"kartu",kode,nama);}else if(W.MX)MX.bukaKartu(kode,nama);}
+  return {aktif:aktif,buka:buka,gambar:function(){gambar(st());},kartu:kartuDari,bersama:{nf:nf,rpn:rpn,navT:navT,kelas:kelas,susunan:susunan,badan:badan,sambung:sambung,ingatFokus:ingatFokus}};   // bersama: dipakai stok-baru.js
 })();

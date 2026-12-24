@@ -1,0 +1,102 @@
+/* T229: tampilan baru tab Stok & Harga. Dasarnya mutasi-baru.css (.mtb: warna, cari besar, tombol, tabel, label kardus); di sini hanya tambahannya.
+   Isi alat yang dibuka (.stb-alat) memakai gaya admin-baru.css, sama dengan tampilannya selama ini. */
+#pane .stb .srs{gap:22px}
+#pane .stb .sr .jm{font-weight:500;color:var(--t2);font-variant-numeric:tabular-nums}
+#pane .stb .kcc svg{pointer-events:none}
+#pane .stb .m-is{padding-top:4px}
+#pane .stb .ang.stk{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pane .stb .ang.stk :is(span,small){display:block}
+#pane .stb .hpr{display:none}
+#pane .stb .hit{padding:4px 0 10px}
+#pane .stb .kaki b{font-weight:600}
+
+/* ---------- daftar ---------- */
+#pane .stb table.t{font-size:17px}
+#pane .stb table.t thead th{padding:0}
+#pane .stb table.t thead th button{display:block;width:100%;min-height:44px;border:0;border-radius:0;background:transparent;color:#fff;font:600 15px/1.2 "Barlow","Segoe UI",sans-serif;text-align:right;padding:0 8px;cursor:pointer;white-space:nowrap}
+#pane .stb table.t thead th.ki button{text-align:left}
+#pane .stb table.t thead th button:hover{background:rgba(255,255,255,.14)}
+#pane .stb table.t thead th button:focus-visible{outline:3px solid var(--ku);outline-offset:-4px}
+#pane .stb table.t :is(th,td).k-rak{width:84px}
+#pane .stb table.t th.k-0{width:64px}#pane .stb table.t th.k-1{width:64px}#pane .stb table.t th.k-2{width:86px}#pane .stb table.t th.k-total{width:84px}#pane .stb table.t th.k-harga{width:100px}#pane .stb table.t th.k-nilai{width:118px}
+#pane .stb table.t td{padding:7px 8px}
+#pane .stb table.t :is(.ak,.k-total,.k-harga,.k-nilai){white-space:nowrap;overflow-wrap:normal}
+#pane .stb table.t td:is(.k-harga,.k-nilai){font-size:16px}
+#pane .stb.lbr table.t th.k-0,#pane .stb.lbr table.t th.k-1{width:60px}#pane .stb.lbr table.t th.k-harga{width:94px}#pane .stb.lbr table.t :is(th,td).k-rak{width:78px}
+#pane .stb:not(.lbr) table.t .k-nilai{display:none}
+#pane .stb .rkb{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+#pane .stb .rk{font:700 29px/1 "Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;overflow-wrap:anywhere}
+#pane .stb .rk.p1{font-size:23px}#pane .stb .rk.p2{font-size:18px;line-height:1.1}
+#pane .stb .ank{font-size:13.5px;line-height:1.2;color:var(--t2)}
+#pane .stb .nmb b{font-weight:600}
+#pane .stb .nol{color:var(--t2)}
+#pane .stb .tot{font-size:30px}
+#pane .stb .kos{display:inline-block;border:2px dashed var(--t2);border-radius:3px;padding:3px 7px;font-size:15px;font-weight:600;white-space:nowrap}
+#pane .stb button.kun{min-height:32px;border:0;cursor:pointer;white-space:nowrap}
+#pane .stb button.kun:hover{background:#ffd84d}
+#pane .stb .baru{animation:stbbaru 1.5s ease-out}
+@keyframes stbbaru{0%,35%{background:var(--ku);color:#1b2430}100%{background:transparent}}
+
+/* ---------- label kardus ---------- */
+#pane .stb .dus .kpd{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#pane .stb .dus .rkd2{display:flex;align-items:center;gap:12px;min-width:0}
+#pane .stb .dus .bsr{font-size:76px;line-height:.9}
+#pane .stb .dus .bsr.p1{font-size:56px}#pane .stb .dus .bsr.p2{font-size:38px;line-height:1}#pane .stb .dus .bsr.p3{font-size:28px;line-height:1.05}
+#pane .stb .dus.kerja .bsr{font-size:40px;line-height:1}#pane .stb .dus.kerja .bsr.p3{font-size:26px}#pane .stb .dus.kerja .tk{font-size:18px}
+#pane .stb .dus.kerja .nm2{font-size:18.5px;margin-top:4px}
+#pane .stb .dus .tk{font-size:25px;line-height:1.1;text-transform:capitalize}
+#pane .stb .dus .nma>div{overflow-wrap:anywhere}
+#pane .stb .dus .nm2{display:block}
+#pane .stb .dus .spc{height:14px}
+#pane .stb .dus .hr{padding:7px 0}
+#pane .stb .dus .ubh{margin-top:12px;border-top:1px solid var(--dug);padding-top:10px}
+#pane .stb .dus .jdl{font-size:19px;font-weight:600;margin-bottom:8px}
+#pane .stb .dus .psr{display:flex;padding-left:2px;margin-bottom:12px}
+#pane .stb .dus .mjd{display:flex;align-items:flex-end;gap:10px}
+#pane .stb .dus .mjd label{flex:1;min-width:0}
+#pane .stb .dus .skr{font-size:40px;line-height:50px;white-space:nowrap}
+#pane .stb .dus .pnh{font-size:32px;line-height:50px}
+#pane .stb .dus input.is.c:not([type=checkbox]):not([type=radio]){font:700 32px "Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif}
+#pane .stb .dus .jrk{margin-top:10px}
+#pane .stb .dus .ktu{font-size:15px;line-height:1.35;margin:8px 0 0}
+#pane .stb .dus .tbs{display:grid;gap:10px;margin-top:12px}
+#pane .stb .dus .tbs .tb.isi{min-height:54px;white-space:normal}
+#pane .stb .dus .tbs.dua2{grid-template-columns:minmax(0,1fr) auto}
+#pane .stb .dus .smp{position:sticky;bottom:0;z-index:2;background:var(--du);margin:0 -18px;padding:0 18px 12px}   /* Simpan selalu terlihat walau label digulir */
+#pane .stb .dus.kerja .dl{padding-bottom:6px}
+#pane .stb .dus .smp .galk{margin-top:10px}
+#pane .stb .dus .galk.ing{color:#14182b;border-left:6px solid #ffc800}
+#pane .stb .dus .rwy{margin-top:14px}#pane .stb .dus .rwy:empty{display:none}
+#pane .stb .dus .rw{border-top:1px solid var(--dug);padding:7px 0;font-size:15.5px;line-height:1.35;overflow-wrap:anywhere}
+#pane .stb .dus .rw b{font-weight:600}
+
+/* ---------- alat yang dibuka ---------- */
+#pane .stb-alat{background:var(--bg);padding:0 20px 28px;margin-top:-28px;border-radius:0 0 4px 4px;min-height:calc(100vh - 330px)}
+#pane .stb .cari[role=heading]:focus{outline:0}
+
+/* ---------- ruang sempit ---------- */
+#pane .stb.w2 .ang.stk{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pane .stb.w2 table.t th.k-0,#pane .stb.w2 table.t th.k-1{width:62px}#pane .stb.w2 table.t th.k-2{width:80px}#pane .stb.w2 table.t th.k-total{width:84px}#pane .stb.w2 table.t th.k-harga{width:96px}#pane .stb.w2 table.t :is(th,td).k-rak{width:86px}
+#pane .stb.w2 table.t thead th{padding:0}#pane .stb.w2 table.t thead th button{padding:0 6px;font-size:14.5px}
+#pane .stb.sdg table.t :is(.ak,.k-0,.k-1,.k-2),#pane .stb.w3 table.t :is(.ak,.k-0,.k-1,.k-2,.k-harga){display:none}
+#pane .stb.w3 .ang.stk{grid-template-columns:repeat(2,minmax(0,1fr))}
+#pane .stb:is(.w2,.w3) .m-an:not(.buka){display:none}   /* angka ringkas dilipat menjadi satu kalimat, supaya daftar langsung terlihat */
+#pane .stb:is(.w2,.w3) .hpr{display:inline}
+#pane .stb.w3 .hit .lnk{min-height:36px}
+#pane .stb.w3 table.t :is(th,td).k-rak{width:82px}#pane .stb.w3 table.t th.k-total{width:88px}
+#pane .stb.w3 table.t td{padding:7px 8px}#pane .stb.w3 table.t thead th button{padding:0 8px}
+#pane .stb.w3 .rk{font-size:26px}#pane .stb.w3 .rk.p1{font-size:20px}#pane .stb.w3 .rk.p2{font-size:16px}
+#pane .stb.w3 .hpk{color:var(--mrh);font-weight:600}
+#pane .mtb.stb.w3+.stb-alat{padding:0 10px 24px;margin-top:-24px;border-radius:0}
+#pane .stb.w3 .dus .bsr{font-size:62px}#pane .stb.w3 .dus .bsr.p1{font-size:48px}#pane .stb.w3 .dus .bsr.p2{font-size:34px}#pane .stb.w3 .dus .bsr.p3{font-size:26px}
+@media (prefers-reduced-motion:reduce){#pane .stb .baru{animation:none!important;background:var(--ku);color:#1b2430}}
+html.reduce #pane .stb .baru{animation:none!important;background:var(--ku);color:#1b2430}
+@media print{#pane .stb .m-an{display:none}}
+/* angka ringkas (dus T228) dibuat lebih pendek di tab ini, supaya daftar terlihat tanpa menggulir di laptop */
+html[data-rak] body.tema.wahp #pane#pane .stb .ang.stk.rkd{padding-top:16px;margin-bottom:10px}
+html[data-rak] body.tema.wahp #pane#pane .stb .ang.stk.rkd>*{--t:76px;--fz:calc(48px*var(--uk,1));padding:12px 14px 8px;gap:4px;justify-content:flex-end}
+html[data-rak] body.tema.wahp #pane#pane .stb .ang.stk.rkd>.kuning2{--t:92px}
+html[data-rak] body.tema.wahp #pane#pane .stb .ang.stk.rkd>.putih2{--t:70px}
+html[data-rak] body.tema.wahp #pane#pane .stb .ang.stk.rkd small{margin-top:0}
+/* kotak kuning order: teksnya boleh turun baris di kolom sempit */
+#pane .stb:is(.w2,.w3) .ol-b span{white-space:normal}

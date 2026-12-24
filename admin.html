@@ -11,7 +11,7 @@
 <script src="mb-excel.js?v=38"></script>
 <script src="laporan.js"></script>
 <script src="pengingat-wa.js?v=224"></script><script src="admin-kerja.js?v=224"></script><script src="nilai-stok.js?v=221"></script>
-<script src="rak-admin.js?v=228"></script><script src="admin-baru.js?v=228"></script><script src="admin-mutasi.js?v=227"></script><script src="mutasi-baru.js?v=228"></script>
+<script src="rak-admin.js?v=228"></script><script src="admin-baru.js?v=228"></script><script src="admin-mutasi.js?v=227"></script><script src="mutasi-baru.js?v=229"></script>
 <script src="admin-laporan2.js?v=127"></script>
 <script src="admin-proyek2.js?v=165b"></script>
 <script src="ppbj-ganti.js?v=1"></script>
@@ -126,9 +126,9 @@ td small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tema-halaman.css">
 <link rel="stylesheet" href="admin-hp.css">
-<script src="cari-pintar.js"></script><script src="cari-indeks.js?v=102"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
+<script src="cari-pintar.js"></script><script src="cari-indeks.js?v=102"></script><script src="stok-baru.js?v=229"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
 <link rel="stylesheet" href="gaya-baru.css">
-<link rel="stylesheet" href="halaman-wah.css?v=2"><link rel="stylesheet" href="admin-wah.css?v=3"><link rel="stylesheet" href="admin-baru.css?v=228"><link rel="stylesheet" href="mutasi-baru.css?v=225"><link rel="stylesheet" href="rak-admin.css?v=228"><script src="wah-init.js?v=1"></script>
+<link rel="stylesheet" href="halaman-wah.css?v=2"><link rel="stylesheet" href="admin-wah.css?v=3"><link rel="stylesheet" href="admin-baru.css?v=229"><link rel="stylesheet" href="mutasi-baru.css?v=225"><link rel="stylesheet" href="stok-baru.css?v=229"><link rel="stylesheet" href="rak-admin.css?v=228"><script src="wah-init.js?v=1"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -448,6 +448,8 @@ function ambil(a,mode){
 /* ---- tab Stok & Harga ---- */
 var STOKR=null;
 async function loadStok(){
+  if(window.STB&&STB.aktif())return STB.buka();   /* T229: tampilan baru; tampilan lama di bawah ini tetap sebagai cadangan */
+  pane().classList.remove("mtb-p");
   var q=(document.getElementById("sq")||{}).value||"",hs=document.getElementById("hs")?document.getElementById("hs").checked:true;
   /* Indeks barang bersama: pencarian lokal (cepat). Bila indeks belum siap atau gagal, jalur server lama dipakai. */
   try{
@@ -510,25 +512,173 @@ async function jenisMuat(){
       await kirimAdmin(this,{action:"adminJenisSet",rows:rows},function(){jenisMuat();});};
   }catch(e){box.innerHTML='<div class="note">Gagal terhubung ke server.</div>';}
 }
-function drawStok(total,q,hs){
-  var opt=SUMB.map(function(s){return '<option>'+esc(s)+'</option>';}).join("");
-  pane().innerHTML=
-   '<div class="card"><b>Unggah stok dari Excel / CSV</b><div class="note">Kolom: Kode Barang, Nama, Satuan, Qty (judul kolom dikenali otomatis). Satu file untuk satu sumber.</div>'+
-   '<div class="fr"><select id="us">'+opt+'</select><input type="file" id="uf" accept=".xlsx,.xls,.csv">'+
+/* T229: isi dan cara kerja tiap alat di tab Stok & Harga, SATU tempat untuk tampilan lama (drawStok) dan tampilan baru (stok-baru.js). */
+/** Pilihan sumber stok untuk kartu unggah. */
+function stokOpsi(){return SUMB.map(function(s){return '<option>'+esc(s)+'</option>';}).join("");}
+var STOKALAT={
+  unggah:function(){return '<div class="card"><b>Unggah stok dari Excel / CSV</b><div class="note">Kolom: Kode Barang, Nama, Satuan, Qty (judul kolom dikenali otomatis). Satu file untuk satu sumber.</div>'+
+   '<div class="fr"><select id="us">'+stokOpsi()+'</select><input type="file" id="uf" accept=".xlsx,.xls,.csv">'+
    '<label><input type="checkbox" id="unol"> Nolkan barang yang tidak ada di file</label><label><input type="checkbox" id="utb"> Tambahkan kode baru ke sheet Barang</label></div>'+
-   '<div class="fr"><button class="sv" id="ugo" disabled>Unggah stok</button><span class="note" id="uinfo"></span></div></div>'+
-   '<div class="card" id="jnsCard" style="border-color:var(--gold)"><b>Jenis &amp; kategori barang (Jasa / Persediaan)</b><div class="note">Jasa tidak ikut daftar stok, nilai persediaan, dan opname. Unggah ekspor <b>Daftar Barang dan Jasa</b> dari Accurate (kolom Kategori Barang, Kode Barang, Nama Barang) atau Excel perbaikan (boleh ada kolom Jenis: Jasa / Persediaan / Non Persediaan). Keputusan yang sudah Anda ubah manual tidak ditimpa.</div>'+
+   '<div class="fr"><button class="sv" id="ugo" disabled>Unggah stok</button><span class="note" id="uinfo"></span></div></div>';},
+  jenis:function(){return '<div class="card" id="jnsCard" style="border-color:var(--gold)"><b>Jenis &amp; kategori barang (Jasa / Persediaan)</b><div class="note">Jasa tidak ikut daftar stok, nilai persediaan, dan opname. Unggah ekspor <b>Daftar Barang dan Jasa</b> dari Accurate (kolom Kategori Barang, Kode Barang, Nama Barang) atau Excel perbaikan (boleh ada kolom Jenis: Jasa / Persediaan / Non Persediaan). Keputusan yang sudah Anda ubah manual tidak ditimpa.</div>'+
    '<div class="fr"><input type="file" id="jf" accept=".xlsx,.xls,.csv"><button class="sv" id="jgo" disabled>Impor jenis &amp; kategori</button><span class="note" id="jinfo"></span></div>'+
-   '<div class="fr"><button class="gh" id="jbuka">Periksa jenis barang</button><span class="note" id="jring"></span></div><div id="jlist"></div></div>'+
-   '<div class="card" style="border-color:var(--gold)"><b>Impor hasil hitung dari Excel</b><div class="note">File Excel dengan baris judul. Wajib: <b>Kode Barang, Qty Moka, Qty Accurate, Hasil Hitung</b>. Boleh ada: Nama Barang, Total (diabaikan), Kode Rak, Gudang, Satuan, Status Hitung. Baris dengan Hasil Hitung terisi dianggap sudah dihitung (bila ada kolom Status Hitung, yang berstatus Sudah). Stok dasar Moka dan Accurate diisi, lalu hasil hitung yang berstatus Sudah diterapkan. Rak dan gudang dikirim ke Cari Barang. <b>Uji dulu dengan 5 baris.</b> Jangan unggah stok Moka/Accurate lain selama opname.</div>'+
+   '<div class="fr"><button class="gh" id="jbuka">Periksa jenis barang</button><span class="note" id="jring"></span></div><div id="jlist"></div></div>';},
+  hitung:function(){return '<div class="card" style="border-color:var(--gold)"><b>Impor hasil hitung dari Excel</b><div class="note">File Excel dengan baris judul. Wajib: <b>Kode Barang, Qty Moka, Qty Accurate, Hasil Hitung</b>. Boleh ada: Nama Barang, Total (diabaikan), Kode Rak, Gudang, Satuan, Status Hitung. Baris dengan Hasil Hitung terisi dianggap sudah dihitung (bila ada kolom Status Hitung, yang berstatus Sudah). Stok dasar Moka dan Accurate diisi, lalu hasil hitung yang berstatus Sudah diterapkan. Rak dan gudang dikirim ke Cari Barang. <b>Uji dulu dengan 5 baris.</b> Jangan unggah stok Moka/Accurate lain selama opname.</div>'+
    '<div class="fr"><input type="file" id="xf" accept=".xlsx,.xls"><label>Hanya <input type="number" id="xn" min="0" value="5" style="width:70px"> baris pertama (0 = semua)</label><label style="margin-left:12px"><input type="checkbox" id="x0" checked> Hasil 0 dianggap belum dihitung</label></div>'+
-   '<div class="fr"><button class="sv" id="xgo" disabled>Jalankan impor</button><span class="note" id="xinfo"></span></div></div>'+
-   '<div class="card" style="border-color:var(--gold)"><b>Koreksi harga manual</b><div class="note">Ketik nama atau kode barang, pilih dari prediksi, lalu isi harga barunya.</div><div style="position:relative"><input id="hq" autocomplete="off" placeholder="Ketik nama atau kode barang..." style="width:100%"><div id="hpred" hidden style="position:absolute;left:0;right:0;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:8px;max-height:260px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.2)"></div></div><div id="hpil" class="note" style="margin-top:8px"></div><div class="fr"><input id="hv" type="text" inputmode="decimal" placeholder="Harga baru (Rp)" disabled><button class="sv" id="hsv" disabled>Simpan harga</button></div></div>'+
-   '<div class="card"><b>Unggah harga satuan</b><div class="note">Kolom: Kode Barang, Harga. Satu harga per barang (berlaku untuk Moka dan Accurate).</div>'+
-   '<div class="fr"><input type="file" id="hf" accept=".xlsx,.xls,.csv"><button class="sv" id="hgo" disabled>Unggah harga</button><span class="note" id="hinfo"></span></div></div>'+
-   '<div class="card"><b>Barang berstok tetapi belum ada harga</b><div class="note">Hasil Cek Kebutuhan tidak bisa menghitung nilai barang ini. Isi harganya di bawah, atau unduh daftarnya lalu unggah kembali lewat "Unggah harga satuan".</div>'+
-   '<div class="fr"><button class="gh" id="thb">Tampilkan daftar</button><button class="gh" id="thx" disabled>Unduh Excel</button><span class="note" id="thi"></span></div><div id="thl"></div></div>'+
-   '<div class="card"><b>Sinkron ke aplikasi Cari Barang</b><div class="note">Stok (Moka + Accurate) dikirim otomatis setiap berubah. Tekan tombol ini bila ingin memastikan.</div><div class="fr"><button class="gh" id="sink">Sinkron sekarang</button></div></div><div class="card"><b>Tarik data rak dari Cari Barang</b><div class="note">Rak di Cari Barang menjadi acuan. Ditarik otomatis tiap pagi; tekan untuk menarik sekarang. Gudang hanya membaca, tidak mengubah Cari Barang.</div><div class="fr"><button class="gh" id="rakt">Tarik rak sekarang</button></div></div>'+
+   '<div class="fr"><button class="sv" id="xgo" disabled>Jalankan impor</button><span class="note" id="xinfo"></span></div></div>';},
+  manual:function(){return '<div class="card" style="border-color:var(--gold)"><b>Koreksi harga manual</b><div class="note">Ketik nama atau kode barang, pilih dari prediksi, lalu isi harga barunya.</div><div style="position:relative"><input id="hq" autocomplete="off" placeholder="Ketik nama atau kode barang..." style="width:100%"><div id="hpred" hidden style="position:absolute;left:0;right:0;z-index:20;background:var(--card);border:1px solid var(--line);border-radius:8px;max-height:260px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.2)"></div></div><div id="hpil" class="note" style="margin-top:8px"></div><div class="fr"><input id="hv" type="text" inputmode="decimal" placeholder="Harga baru (Rp)" disabled><button class="sv" id="hsv" disabled>Simpan harga</button></div></div>';},
+  harga:function(){return '<div class="card"><b>Unggah harga satuan</b><div class="note">Kolom: Kode Barang, Harga. Satu harga per barang (berlaku untuk Moka dan Accurate).</div>'+
+   '<div class="fr"><input type="file" id="hf" accept=".xlsx,.xls,.csv"><button class="sv" id="hgo" disabled>Unggah harga</button><span class="note" id="hinfo"></span></div></div>';},
+  tanpa:function(){return '<div class="card"><b>Barang berstok tetapi belum ada harga</b><div class="note">Hasil Cek Kebutuhan tidak bisa menghitung nilai barang ini. Isi harganya di bawah, atau unduh daftarnya lalu unggah kembali lewat "Unggah harga satuan".</div>'+
+   '<div class="fr"><button class="gh" id="thb">Tampilkan daftar</button><button class="gh" id="thx" disabled>Unduh Excel</button><span class="note" id="thi"></span></div><div id="thl"></div></div>';},
+  sinkron:function(){return '<div class="card"><b>Sinkron ke aplikasi Cari Barang</b><div class="note">Stok (Moka + Accurate) dikirim otomatis setiap berubah. Tekan tombol ini bila ingin memastikan.</div><div class="fr"><button class="gh" id="sink">Sinkron sekarang</button></div></div><div class="card"><b>Tarik data rak dari Cari Barang</b><div class="note">Rak di Cari Barang menjadi acuan. Ditarik otomatis tiap pagi; tekan untuk menarik sekarang. Gudang hanya membaca, tidak mengubah Cari Barang.</div><div class="fr"><button class="gh" id="rakt">Tarik rak sekarang</button></div></div>';}
+};
+/** Memasang kerja tombol alat yang sedang ada di layar. Di tampilan baru hanya satu alat yang dibuka, jadi yang tidak ada dilewati. */
+function stokAlatPasang(){
+  var U=null,H=null;
+  jenisBind();
+  if(document.getElementById("hq")){
+    (function(){
+      var q=document.getElementById("hq"),pr=document.getElementById("hpred"),pl=document.getElementById("hpil"),hv=document.getElementById("hv"),sv=document.getElementById("hsv"),pick=null,tm=null,seq=0;
+      q.oninput=function(){pick=null;hv.disabled=sv.disabled=true;pl.textContent="";clearTimeout(tm);var t=q.value.trim();if(t.length<2){pr.hidden=true;return;}
+        tm=setTimeout(async function(){var my=++seq;try{var r=(window.IDX&&await IDX.siap()&&IDX.ada())?IDX.stokList(t,{hanyaStok:false,limit:12}):await api({action:"adminStokList",q:t,hanyaStok:false,limit:12});if(my!==seq||!r.ok)return;var L=r.data||[];
+          pr.hidden=!L.length;pr.innerHTML=L.map(function(d,i){return '<div data-p="'+i+'" style="padding:8px 10px;border-top:1px solid var(--line);cursor:pointer"><b>'+esc(d.nama)+'</b><small style="display:block;opacity:.7">'+esc(d.kode)+' · harga sekarang '+rp(d.harga)+'</small></div>';}).join("");
+          pr.querySelectorAll("[data-p]").forEach(function(e){e.onclick=function(){pick=L[Number(e.getAttribute("data-p"))];pr.hidden=true;q.value=pick.nama;pl.innerHTML='Dipilih: <b>'+esc(pick.nama)+'</b> ('+esc(pick.kode)+') · harga sekarang '+rp(pick.harga);hv.disabled=sv.disabled=false;hv.value=pick.harga?String(pick.harga):"";hv.focus();};});
+        }catch(e){}},(window.IDX&&IDX.ada()?80:250));};
+      sv.onclick=async function(){if(!pick)return;var v=String(hv.value).replace(/[^0-9,.]/g,"");if(!v){toast("Isi harga dulu.",true);return;}
+        if(!confirm("Ubah harga "+pick.nama+" menjadi "+hv.value+"?"))return;
+        await kirimAdmin(this,{action:"adminHarga",rows:[{kode:pick.kode,nama:pick.nama,harga:v}]},loadStok);};
+    })();
+  }
+  if(document.getElementById("uf")){
+    document.getElementById("uf").onchange=function(){var f=this.files[0];if(!f)return;bacaFile(f,function(a){var o=ambil(a,"stok");if(o.err){toast(o.err,true);return;}U=o.rows;document.getElementById("uinfo").textContent=U.length+" baris terbaca"+(o.adaJudul?"":" (tanpa judul kolom: urutan A=Kode, B=Nama, C=Satuan, D=Qty)")+".";document.getElementById("ugo").disabled=!U.length;});};
+    document.getElementById("ugo").onclick=async function(){
+      var sm=document.getElementById("us").value,nol=document.getElementById("unol").checked,tb=document.getElementById("utb").checked;
+      if(!confirm("Unggah "+U.length+" baris sebagai stok "+sm+"?"+(nol?"\nBarang yang tidak ada di file akan DINOLKAN untuk sumber ini.":"")))return;
+      await kirimAdmin(this,{action:"adminStokImport",sumber:sm,rows:U,nolkan:nol,tambahBarang:tb,ket:"Unggah stok "+sm+" "+new Date().toLocaleDateString("id-ID")},loadStok);
+    };
+  }
+  if(document.getElementById("hf")){
+    document.getElementById("hf").onchange=function(){var f=this.files[0];if(!f)return;bacaFile(f,function(a){var o=ambil(a,"harga");if(o.err){toast(o.err,true);return;}H=o.rows;document.getElementById("hinfo").textContent=H.length+" baris terbaca.";document.getElementById("hgo").disabled=!H.length;});};
+    document.getElementById("hgo").onclick=async function(){
+      if(!confirm("Unggah "+H.length+" harga satuan?"))return;
+      await kirimAdmin(this,{action:"adminHarga",rows:H},loadStok);
+    };
+  }
+  if(document.getElementById("xf")){
+    var XR=null;
+    function xTerap(){
+      if(!XR)return;var skip0=document.getElementById("x0").checked,n0=0;
+      XR.forEach(function(x){if(x.st!==null)x.sudah=x.st;else{x.sudah=x.ada&&!(skip0&&x.hitung===0);if(x.ada&&x.hitung===0)n0++;}});
+      var sd=XR.filter(function(x){return x.sudah;}).length;
+      document.getElementById("xinfo").textContent=XR.length+" barang terbaca, "+sd+" sudah dihitung, "+(XR.length-sd)+" belum."+(n0?" ("+n0+" baris berhasil hitung 0)":"");
+    }
+    document.getElementById("x0").onchange=xTerap;
+    document.getElementById("xf").onchange=function(){
+      var f=this.files[0];if(!f)return;
+      if(typeof XLSX==="undefined"){toast("Pembaca Excel belum termuat.",true);return;}
+      var fr=new FileReader();
+      fr.onload=function(ev){try{
+        var wb=XLSX.read(new Uint8Array(ev.target.result),{type:"array"}),ws=wb.Sheets["Data Stock Opname"]||wb.Sheets[wb.SheetNames[0]];
+        if(!ws){toast("File tidak berisi sheet.",true);return;}
+        var a=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:true});
+        var AL={kode:["kode barang","kode"],nama:["nama barang","nama"],moka:["qty moka","stock moka","stok moka","moka"],acc:["qty accurate","stock accurate","stok accurate","accurate"],hit:["hasil hitung","hasil stock opname","hasil opname","hasil"],rak:["kode rak","rak"],gud:["gudang"],sat:["satuan"],st:["status hitung","status"]};
+        var hb=-1,hd=[];
+        for(var q=0;q<Math.min(a.length,10)&&hb<0;q++){var h2=(a[q]||[]).map(function(x){return String(x).trim().toLowerCase();});if(AL.kode.some(function(n){return h2.indexOf(n)>=0;})){hb=q;hd=h2;}}
+        if(hb<0){toast("Baris judul dengan kolom 'Kode Barang' tidak ditemukan.",true);return;}
+        var m={};for(var k in AL){m[k]=-1;for(var j=0;j<AL[k].length&&m[k]<0;j++)m[k]=hd.indexOf(AL[k][j]);}
+        var hilang=["kode","moka","acc","hit"].filter(function(k){return m[k]<0;});
+        if(hilang.length){toast("Kolom tidak ditemukan: "+hilang.map(function(k){return {kode:"Kode Barang",moka:"Qty Moka",acc:"Qty Accurate",hit:"Hasil Hitung"}[k];}).join(", "),true);return;}
+        function t(v){return String(v==null?"":v).trim();}
+        function num(v){var n=Number(String(v).replace(",","."));return isFinite(n)?n:0;}
+        function ada(r,c){return c>=0&&!/^(|-|–|—|n\/a|na)$/i.test(t(r[c]));}
+        XR=[];
+        for(var i=hb+1;i<a.length;i++){var r=a[i],kd=t(r[m.kode]);if(!kd)continue;
+          var moka=num(r[m.moka]),acc=num(r[m.acc]);
+          var st=m.st>=0?/^sudah$/i.test(t(r[m.st])):null;
+          XR.push({kode:kd,nama:m.nama>=0?t(r[m.nama]):"",satuan:m.sat>=0?t(r[m.sat]):"",rak:m.rak>=0?t(r[m.rak]):"",gudang:m.gud>=0?t(r[m.gud]):"",moka:moka,acc:acc,hitung:num(r[m.hit]),st:st,ada:ada(r,m.hit),sudah:false});}
+        xTerap();
+        document.getElementById("xgo").disabled=!XR.length;
+      }catch(e){toast("File tidak bisa dibaca.",true);}};
+      fr.readAsArrayBuffer(f);
+    };
+    document.getElementById("xgo").onclick=async function(){
+      xTerap();var n=Number(document.getElementById("xn").value)||0,D=n>0?XR.slice(0,n):XR,btn=this,info=document.getElementById("xinfo");
+      if(!confirm("Impor "+D.length+" barang dari Excel?\nStok Moka dan Accurate akan diisi sesuai file, lalu hasil hitung diterapkan."))return;
+      if(BUSY)return;BUSY=true;btn.disabled=true;
+      var _d=new Date(),_p=function(x){return String(x).padStart(2,"0");},SID="XLS-"+String(_d.getFullYear()).slice(2)+_p(_d.getMonth()+1)+_p(_d.getDate())+"-"+_p(_d.getHours())+_p(_d.getMinutes()),SNM="Opname Excel "+_p(_d.getDate())+"-"+_p(_d.getMonth()+1)+"-"+_d.getFullYear()+" "+_p(_d.getHours())+":"+_p(_d.getMinutes()),gagal=null;
+      async function kirim(body,rows,tahap){
+        for(var i=0;i<rows.length;i+=300){
+          info.textContent=tahap+" "+Math.min(i+300,rows.length)+" / "+rows.length+"...";
+          var b=Object.assign({},body,{rows:rows.slice(i,i+300)}),r=await api(b);
+          if(!r.ok){gagal=tahap+": "+(r.msg||"gagal");return false;}
+        }
+        return true;
+      }
+      try{
+        var ok=await kirim({action:"adminStokImport",sumber:"Moka",tambahBarang:true,tanpaSinkron:true,ket:"Impor awal Excel opname"},D.map(function(x){return {kode:x.kode,nama:x.nama,satuan:x.satuan,qty:x.moka};}),"Stok Moka");
+        if(ok)ok=await kirim({action:"adminStokImport",sumber:"Accurate",tambahBarang:true,tanpaSinkron:true,ket:"Impor awal Excel opname"},D.map(function(x){return {kode:x.kode,nama:x.nama,satuan:x.satuan,qty:x.acc};}),"Stok Accurate");
+        var S=D.filter(function(x){return x.sudah;});
+        if(ok&&S.length)ok=await kirim({action:"adminImporOpname",sesiId:SID,sesiNama:SNM,tanpaSinkron:true},S.map(function(x){return {kode:x.kode,nama:x.nama,satuan:x.satuan,rak:x.rak,hitung:x.hitung};}),"Hasil hitung");
+        if(ok)ok=await kirim({action:"adminImporCari",sesiId:SID,sesiNama:SNM,keterangan:"Impor Excel"},D.map(function(x){return {kode:x.kode,nama:x.nama,rak:x.rak,gudang:x.gudang,snapshot:x.moka+x.acc,hitung:x.hitung,dihitung:x.sudah};}),"Cari Barang");
+        if(ok){info.textContent="Menyinkronkan stok...";await api({action:"adminSinkron"});}
+      }catch(e){gagal="Gagal terhubung ke server.";}
+      BUSY=false;btn.disabled=false;
+      if(gagal){info.textContent="";toast("Berhenti di "+gagal+" Aman diulang: data yang sudah masuk tidak ganda.",true);}
+      else{info.textContent="Selesai: "+D.length+" barang diimpor.";toast("Impor selesai.");loadStok();}
+    };
+  }
+  if(document.getElementById("thb")){
+    var TH=[];
+    document.getElementById("thb").onclick=async function(){
+      var b=this;b.disabled=true;var info=document.getElementById("thi");info.textContent="Memuat...";
+      try{
+        var r=await api({action:"adminTanpaHarga"});
+        if(!r.ok){info.textContent="";toast(r.msg||"Gagal.",true);b.disabled=false;return;}
+        TH=r.data||[];info.textContent=r.total+" barang"+(r.total>TH.length?" (menampilkan "+TH.length+" pertama)":"")+" berstok tanpa harga.";
+        document.getElementById("thx").disabled=!TH.length;
+        document.getElementById("thl").innerHTML=TH.length?'<table><thead><tr><th>Barang</th><th class="nm">Stok</th><th>Harga satuan</th></tr></thead><tbody>'+TH.slice(0,100).map(function(x,i){return '<tr><td data-l="Barang"><b>'+esc(x.nama)+'</b><small>'+esc(x.kode)+' · '+esc(x.satuan||"")+'</small></td><td class="nm" data-l="Stok">'+fmtN(x.stok)+'</td><td><div class="ppi"><input inputmode="decimal" placeholder="mis. 15000" data-hi="'+i+'"><button class="sv" data-hs="'+i+'">Simpan</button></div></td></tr>';}).join("")+'</tbody></table>'+(TH.length>100?'<div class="note">Menampilkan 100 pertama. Unduh Excel untuk daftar lengkap.</div>':''):'<div class="msg">Semua barang berstok sudah punya harga.</div>';
+        document.getElementById("thl").querySelectorAll("[data-hs]").forEach(function(sb){sb.onclick=async function(){
+          var i=Number(sb.getAttribute("data-hs")),inp=document.getElementById("thl").querySelector('[data-hi="'+i+'"]');
+          if(!inp.value.trim()){toast("Isi harganya dulu.",true);return;}
+          if(BUSY)return;BUSY=true;sb.disabled=true;
+          try{var rr=await api({action:"adminHarga",rows:[{kode:TH[i].kode,nama:TH[i].nama,harga:inp.value}]});toast(rr.msg||(rr.ok?"Tersimpan.":"Gagal."),!rr.ok);if(rr.ok&&!/dilewati/.test(rr.msg||"")){sb.closest("tr").style.opacity=.4;inp.disabled=true;}else sb.disabled=false;}
+          catch(e){toast("Gagal terhubung ke server.",true);sb.disabled=false;}
+          BUSY=false;};});
+      }catch(e){info.textContent="";toast("Gagal terhubung ke server.",true);}
+      b.disabled=false;
+    };
+    document.getElementById("thx").onclick=function(){stokExcelTanpaHarga(TH);};
+  }
+  if(document.getElementById("sink")){
+    document.getElementById("sink").onclick=function(){kirimAdmin(this,{action:"adminSinkron"},null);};
+    document.getElementById("rakt").onclick=function(){kirimAdmin(this,{action:"adminTarikRak"},null);};
+  }
+}
+/** Daftar barang berstok yang belum punya harga, siap diisi lalu diunggah lewat "Unggah harga satuan". */
+function stokExcelTanpaHarga(TH){
+  if(typeof XLSX==="undefined"){toast("Pembaca Excel belum termuat.",true);return;}
+  var a=[["Kode Barang","Nama Barang","Satuan","Stok","Harga"]].concat(TH.map(function(x){return [x.kode,x.nama,x.satuan,x.stok,""];}));
+  var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),"Tanpa Harga");XLSX.writeFile(wb,NB.buat("xlsx","Barang Tanpa Harga"));
+}
+/** Unduh semua stok (Excel), termasuk yang stoknya kosong. */
+async function stokUnduhSemua(b){
+  if(BUSY)return;BUSY=true;b.disabled=true;var t0=b.textContent;b.textContent="Menyiapkan...";
+  try{
+    var r=await api({action:"adminStokList",q:"",hanyaStok:false,semua:true});
+    if(!r.ok){toast(r.msg||"Gagal.",true);}
+    else{
+      var iB=(r.sumber||SUMB).indexOf("Bekas"),iM=(r.sumber||SUMB).indexOf("Moka"),iA=(r.sumber||SUMB).indexOf("Accurate");
+      var rows=[["Kode Barang","Nama Barang","Stok Moka","Stok Accurate","Stok Bekas","Total Stok"]].concat((r.data||[]).map(function(x){return [x.kode,x.nama,x.q[iM]||0,x.q[iA]||0,x.q[iB]||0,x.total];}));
+      var d=new Date(),p=function(n){return String(n).padStart(2,"0");};
+      if(unduhXlsx("stok_keseluruhan_"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+".xlsx","Stok",rows,[16,44,12,14,12,12]))toast("Unduhan siap: "+(r.data||[]).length+" barang.");
+    }
+  }catch(e){toast("Gagal terhubung ke server.",true);}
+  BUSY=false;b.disabled=false;b.textContent=t0;
+}
+function drawStok(total,q,hs){
+  pane().innerHTML=
+   STOKALAT.unggah()+STOKALAT.jenis()+STOKALAT.hitung()+STOKALAT.manual()+STOKALAT.harga()+STOKALAT.tanpa()+STOKALAT.sinkron()+
    '<div id="kform"></div>'+
    '<div class="bar"><input id="sq" placeholder="Cari kode atau nama barang..." value="'+esc(q)+'"><label><input type="checkbox" id="hs"'+(hs?" checked":"")+'> Hanya yang ada stok</label><button class="gh" id="scari">Cari</button><button class="gh" id="sx">Unduh semua stok (Excel)</button><button class="gh" id="idxseg" title="Muat ulang daftar barang dan stok dari server">Segarkan</button><span class="note" id="idxinfo"></span></div>'+
    (STOKR?'<div class="sum"><div><b>'+fmtN(STOKR.moka)+'</b><span>Stok Moka</span><br><small>Nilai '+rp(STOKR.nilaiMoka)+'</small></div><div><b>'+fmtN(STOKR.accurate)+'</b><span>Stok Accurate</span><br><small>Nilai '+rp(STOKR.nilaiAccurate)+'</small></div><div><b>'+rp(STOKR.nilaiTotal)+'</b><span>Total nilai persediaan (Moka + Accurate)</span></div><div><b>'+STOKR.tanpaHarga+'</b><span>Barang berstok belum ada harga</span><br><small>nilai belum lengkap, isi bertahap</small></div></div>':'')+
@@ -541,137 +691,14 @@ function drawStok(total,q,hs){
   document.getElementById("sgo").onclick=function(){var e=document.getElementById("sq");if(e){e.scrollIntoView({block:"center"});e.focus();}};
   pane().querySelectorAll("[data-sanl]").forEach(function(b){b.onclick=function(){var d=STOK[Number(b.getAttribute("data-sanl"))];if(d)AB.bukaDengan([{kode:d.kode,nama:d.nama}]);};});
   if(window.NS){var nsAnch=document.getElementById("jnsCard");if(nsAnch)nsAnch.insertAdjacentHTML("beforebegin",NS.kartu());NS.pasang(api,toast);}
-  var U=null,H=null;
-  jenisBind();
-  (function(){
-    var q=document.getElementById("hq"),pr=document.getElementById("hpred"),pl=document.getElementById("hpil"),hv=document.getElementById("hv"),sv=document.getElementById("hsv"),pick=null,tm=null,seq=0;
-    q.oninput=function(){pick=null;hv.disabled=sv.disabled=true;pl.textContent="";clearTimeout(tm);var t=q.value.trim();if(t.length<2){pr.hidden=true;return;}
-      tm=setTimeout(async function(){var my=++seq;try{var r=(window.IDX&&await IDX.siap()&&IDX.ada())?IDX.stokList(t,{hanyaStok:false,limit:12}):await api({action:"adminStokList",q:t,hanyaStok:false,limit:12});if(my!==seq||!r.ok)return;var L=r.data||[];
-        pr.hidden=!L.length;pr.innerHTML=L.map(function(d,i){return '<div data-p="'+i+'" style="padding:8px 10px;border-top:1px solid var(--line);cursor:pointer"><b>'+esc(d.nama)+'</b><small style="display:block;opacity:.7">'+esc(d.kode)+' · harga sekarang '+rp(d.harga)+'</small></div>';}).join("");
-        pr.querySelectorAll("[data-p]").forEach(function(e){e.onclick=function(){pick=L[Number(e.getAttribute("data-p"))];pr.hidden=true;q.value=pick.nama;pl.innerHTML='Dipilih: <b>'+esc(pick.nama)+'</b> ('+esc(pick.kode)+') · harga sekarang '+rp(pick.harga);hv.disabled=sv.disabled=false;hv.value=pick.harga?String(pick.harga):"";hv.focus();};});
-      }catch(e){}},(window.IDX&&IDX.ada()?80:250));};
-    sv.onclick=async function(){if(!pick)return;var v=String(hv.value).replace(/[^0-9,.]/g,"");if(!v){toast("Isi harga dulu.",true);return;}
-      if(!confirm("Ubah harga "+pick.nama+" menjadi "+hv.value+"?"))return;
-      await kirimAdmin(this,{action:"adminHarga",rows:[{kode:pick.kode,nama:pick.nama,harga:v}]},loadStok);};
-  })();
-  document.getElementById("uf").onchange=function(){var f=this.files[0];if(!f)return;bacaFile(f,function(a){var o=ambil(a,"stok");if(o.err){toast(o.err,true);return;}U=o.rows;document.getElementById("uinfo").textContent=U.length+" baris terbaca"+(o.adaJudul?"":" (tanpa judul kolom: urutan A=Kode, B=Nama, C=Satuan, D=Qty)")+".";document.getElementById("ugo").disabled=!U.length;});};
+  stokAlatPasang();
   try{pane().insertAdjacentHTML("beforeend",'<div id="hxbox"></div>');HX.mount(document.getElementById("hxbox"),api,toast,loadStok);}catch(e){}
   try{pane().insertAdjacentHTML("afterbegin",'<div id="hpbox"></div>');HP.mount(document.getElementById("hpbox"),api,toast,loadStok);}catch(e){}
-  document.getElementById("hf").onchange=function(){var f=this.files[0];if(!f)return;bacaFile(f,function(a){var o=ambil(a,"harga");if(o.err){toast(o.err,true);return;}H=o.rows;document.getElementById("hinfo").textContent=H.length+" baris terbaca.";document.getElementById("hgo").disabled=!H.length;});};
-  document.getElementById("ugo").onclick=async function(){
-    var sm=document.getElementById("us").value,nol=document.getElementById("unol").checked,tb=document.getElementById("utb").checked;
-    if(!confirm("Unggah "+U.length+" baris sebagai stok "+sm+"?"+(nol?"\nBarang yang tidak ada di file akan DINOLKAN untuk sumber ini.":"")))return;
-    await kirimAdmin(this,{action:"adminStokImport",sumber:sm,rows:U,nolkan:nol,tambahBarang:tb,ket:"Unggah stok "+sm+" "+new Date().toLocaleDateString("id-ID")},loadStok);
-  };
-  document.getElementById("hgo").onclick=async function(){
-    if(!confirm("Unggah "+H.length+" harga satuan?"))return;
-    await kirimAdmin(this,{action:"adminHarga",rows:H},loadStok);
-  };
-  var XR=null;
-  function xTerap(){
-    if(!XR)return;var skip0=document.getElementById("x0").checked,n0=0;
-    XR.forEach(function(x){if(x.st!==null)x.sudah=x.st;else{x.sudah=x.ada&&!(skip0&&x.hitung===0);if(x.ada&&x.hitung===0)n0++;}});
-    var sd=XR.filter(function(x){return x.sudah;}).length;
-    document.getElementById("xinfo").textContent=XR.length+" barang terbaca, "+sd+" sudah dihitung, "+(XR.length-sd)+" belum."+(n0?" ("+n0+" baris berhasil hitung 0)":"");
-  }
-  document.getElementById("x0").onchange=xTerap;
-  document.getElementById("xf").onchange=function(){
-    var f=this.files[0];if(!f)return;
-    if(typeof XLSX==="undefined"){toast("Pembaca Excel belum termuat.",true);return;}
-    var fr=new FileReader();
-    fr.onload=function(ev){try{
-      var wb=XLSX.read(new Uint8Array(ev.target.result),{type:"array"}),ws=wb.Sheets["Data Stock Opname"]||wb.Sheets[wb.SheetNames[0]];
-      if(!ws){toast("File tidak berisi sheet.",true);return;}
-      var a=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:true});
-      var AL={kode:["kode barang","kode"],nama:["nama barang","nama"],moka:["qty moka","stock moka","stok moka","moka"],acc:["qty accurate","stock accurate","stok accurate","accurate"],hit:["hasil hitung","hasil stock opname","hasil opname","hasil"],rak:["kode rak","rak"],gud:["gudang"],sat:["satuan"],st:["status hitung","status"]};
-      var hb=-1,hd=[];
-      for(var q=0;q<Math.min(a.length,10)&&hb<0;q++){var h2=(a[q]||[]).map(function(x){return String(x).trim().toLowerCase();});if(AL.kode.some(function(n){return h2.indexOf(n)>=0;})){hb=q;hd=h2;}}
-      if(hb<0){toast("Baris judul dengan kolom 'Kode Barang' tidak ditemukan.",true);return;}
-      var m={};for(var k in AL){m[k]=-1;for(var j=0;j<AL[k].length&&m[k]<0;j++)m[k]=hd.indexOf(AL[k][j]);}
-      var hilang=["kode","moka","acc","hit"].filter(function(k){return m[k]<0;});
-      if(hilang.length){toast("Kolom tidak ditemukan: "+hilang.map(function(k){return {kode:"Kode Barang",moka:"Qty Moka",acc:"Qty Accurate",hit:"Hasil Hitung"}[k];}).join(", "),true);return;}
-      function t(v){return String(v==null?"":v).trim();}
-      function num(v){var n=Number(String(v).replace(",","."));return isFinite(n)?n:0;}
-      function ada(r,c){return c>=0&&!/^(|-|–|—|n\/a|na)$/i.test(t(r[c]));}
-      XR=[];
-      for(var i=hb+1;i<a.length;i++){var r=a[i],kd=t(r[m.kode]);if(!kd)continue;
-        var moka=num(r[m.moka]),acc=num(r[m.acc]);
-        var st=m.st>=0?/^sudah$/i.test(t(r[m.st])):null;
-        XR.push({kode:kd,nama:m.nama>=0?t(r[m.nama]):"",satuan:m.sat>=0?t(r[m.sat]):"",rak:m.rak>=0?t(r[m.rak]):"",gudang:m.gud>=0?t(r[m.gud]):"",moka:moka,acc:acc,hitung:num(r[m.hit]),st:st,ada:ada(r,m.hit),sudah:false});}
-      xTerap();
-      document.getElementById("xgo").disabled=!XR.length;
-    }catch(e){toast("File tidak bisa dibaca.",true);}};
-    fr.readAsArrayBuffer(f);
-  };
-  document.getElementById("xgo").onclick=async function(){
-    xTerap();var n=Number(document.getElementById("xn").value)||0,D=n>0?XR.slice(0,n):XR,btn=this,info=document.getElementById("xinfo");
-    if(!confirm("Impor "+D.length+" barang dari Excel?\nStok Moka dan Accurate akan diisi sesuai file, lalu hasil hitung diterapkan."))return;
-    if(BUSY)return;BUSY=true;btn.disabled=true;
-    var _d=new Date(),_p=function(x){return String(x).padStart(2,"0");},SID="XLS-"+String(_d.getFullYear()).slice(2)+_p(_d.getMonth()+1)+_p(_d.getDate())+"-"+_p(_d.getHours())+_p(_d.getMinutes()),SNM="Opname Excel "+_p(_d.getDate())+"-"+_p(_d.getMonth()+1)+"-"+_d.getFullYear()+" "+_p(_d.getHours())+":"+_p(_d.getMinutes()),gagal=null;
-    async function kirim(body,rows,tahap){
-      for(var i=0;i<rows.length;i+=300){
-        info.textContent=tahap+" "+Math.min(i+300,rows.length)+" / "+rows.length+"...";
-        var b=Object.assign({},body,{rows:rows.slice(i,i+300)}),r=await api(b);
-        if(!r.ok){gagal=tahap+": "+(r.msg||"gagal");return false;}
-      }
-      return true;
-    }
-    try{
-      var ok=await kirim({action:"adminStokImport",sumber:"Moka",tambahBarang:true,tanpaSinkron:true,ket:"Impor awal Excel opname"},D.map(function(x){return {kode:x.kode,nama:x.nama,satuan:x.satuan,qty:x.moka};}),"Stok Moka");
-      if(ok)ok=await kirim({action:"adminStokImport",sumber:"Accurate",tambahBarang:true,tanpaSinkron:true,ket:"Impor awal Excel opname"},D.map(function(x){return {kode:x.kode,nama:x.nama,satuan:x.satuan,qty:x.acc};}),"Stok Accurate");
-      var S=D.filter(function(x){return x.sudah;});
-      if(ok&&S.length)ok=await kirim({action:"adminImporOpname",sesiId:SID,sesiNama:SNM,tanpaSinkron:true},S.map(function(x){return {kode:x.kode,nama:x.nama,satuan:x.satuan,rak:x.rak,hitung:x.hitung};}),"Hasil hitung");
-      if(ok)ok=await kirim({action:"adminImporCari",sesiId:SID,sesiNama:SNM,keterangan:"Impor Excel"},D.map(function(x){return {kode:x.kode,nama:x.nama,rak:x.rak,gudang:x.gudang,snapshot:x.moka+x.acc,hitung:x.hitung,dihitung:x.sudah};}),"Cari Barang");
-      if(ok){info.textContent="Menyinkronkan stok...";await api({action:"adminSinkron"});}
-    }catch(e){gagal="Gagal terhubung ke server.";}
-    BUSY=false;btn.disabled=false;
-    if(gagal){info.textContent="";toast("Berhenti di "+gagal+" Aman diulang: data yang sudah masuk tidak ganda.",true);}
-    else{info.textContent="Selesai: "+D.length+" barang diimpor.";toast("Impor selesai.");loadStok();}
-  };
-  var TH=[];
-  document.getElementById("thb").onclick=async function(){
-    var b=this;b.disabled=true;var info=document.getElementById("thi");info.textContent="Memuat...";
-    try{
-      var r=await api({action:"adminTanpaHarga"});
-      if(!r.ok){info.textContent="";toast(r.msg||"Gagal.",true);b.disabled=false;return;}
-      TH=r.data||[];info.textContent=r.total+" barang"+(r.total>TH.length?" (menampilkan "+TH.length+" pertama)":"")+" berstok tanpa harga.";
-      document.getElementById("thx").disabled=!TH.length;
-      document.getElementById("thl").innerHTML=TH.length?'<table><thead><tr><th>Barang</th><th class="nm">Stok</th><th>Harga satuan</th></tr></thead><tbody>'+TH.slice(0,100).map(function(x,i){return '<tr><td data-l="Barang"><b>'+esc(x.nama)+'</b><small>'+esc(x.kode)+' · '+esc(x.satuan||"")+'</small></td><td class="nm" data-l="Stok">'+fmtN(x.stok)+'</td><td><div class="ppi"><input inputmode="decimal" placeholder="mis. 15000" data-hi="'+i+'"><button class="sv" data-hs="'+i+'">Simpan</button></div></td></tr>';}).join("")+'</tbody></table>'+(TH.length>100?'<div class="note">Menampilkan 100 pertama. Unduh Excel untuk daftar lengkap.</div>':''):'<div class="msg">Semua barang berstok sudah punya harga.</div>';
-      document.getElementById("thl").querySelectorAll("[data-hs]").forEach(function(sb){sb.onclick=async function(){
-        var i=Number(sb.getAttribute("data-hs")),inp=document.getElementById("thl").querySelector('[data-hi="'+i+'"]');
-        if(!inp.value.trim()){toast("Isi harganya dulu.",true);return;}
-        if(BUSY)return;BUSY=true;sb.disabled=true;
-        try{var rr=await api({action:"adminHarga",rows:[{kode:TH[i].kode,nama:TH[i].nama,harga:inp.value}]});toast(rr.msg||(rr.ok?"Tersimpan.":"Gagal."),!rr.ok);if(rr.ok&&!/dilewati/.test(rr.msg||"")){sb.closest("tr").style.opacity=.4;inp.disabled=true;}else sb.disabled=false;}
-        catch(e){toast("Gagal terhubung ke server.",true);sb.disabled=false;}
-        BUSY=false;};});
-    }catch(e){info.textContent="";toast("Gagal terhubung ke server.",true);}
-    b.disabled=false;
-  };
-  document.getElementById("thx").onclick=function(){
-    if(typeof XLSX==="undefined"){toast("Pembaca Excel belum termuat.",true);return;}
-    var a=[["Kode Barang","Nama Barang","Satuan","Stok","Harga"]].concat(TH.map(function(x){return [x.kode,x.nama,x.satuan,x.stok,""];}));
-    var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),"Tanpa Harga");XLSX.writeFile(wb,NB.buat("xlsx","Barang Tanpa Harga"));
-  };
-  document.getElementById("sink").onclick=function(){kirimAdmin(this,{action:"adminSinkron"},null);};
-  document.getElementById("rakt").onclick=function(){kirimAdmin(this,{action:"adminTarikRak"},null);};
   document.getElementById("scari").onclick=loadStok;
   (function(){var sg=document.getElementById("idxseg"),ii=document.getElementById("idxinfo");
     if(ii&&window.IDX&&IDX.ada()&&IDX.waktu())ii.textContent="Data diperbarui "+new Date(IDX.waktu()).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
     if(sg)sg.onclick=async function(){sg.disabled=true;sg.textContent="Memuat...";try{await IDX.segarkan();}catch(e){}sg.disabled=false;sg.textContent="Segarkan";loadStok();};})();
-  document.getElementById("sx").onclick=async function(){
-    var b=this;if(BUSY)return;BUSY=true;b.disabled=true;var t0=b.textContent;b.textContent="Menyiapkan...";
-    try{
-      var r=await api({action:"adminStokList",q:"",hanyaStok:false,semua:true});
-      if(!r.ok){toast(r.msg||"Gagal.",true);}
-      else{
-        var iB=(r.sumber||SUMB).indexOf("Bekas"),iM=(r.sumber||SUMB).indexOf("Moka"),iA=(r.sumber||SUMB).indexOf("Accurate");
-        var rows=[["Kode Barang","Nama Barang","Stok Moka","Stok Accurate","Stok Bekas","Total Stok"]].concat((r.data||[]).map(function(x){return [x.kode,x.nama,x.q[iM]||0,x.q[iA]||0,x.q[iB]||0,x.total];}));
-        var d=new Date(),p=function(n){return String(n).padStart(2,"0");};
-        if(unduhXlsx("stok_keseluruhan_"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+".xlsx","Stok",rows,[16,44,12,14,12,12]))toast("Unduhan siap: "+(r.data||[]).length+" barang.");
-      }
-    }catch(e){toast("Gagal terhubung ke server.",true);}
-    BUSY=false;b.disabled=false;b.textContent=t0;
-  };
+  document.getElementById("sx").onclick=function(){stokUnduhSemua(this);};
   document.getElementById("sq").onkeydown=function(e){if(e.key==="Enter")loadStok();};prediksi(document.getElementById("sq"),function(){loadStok();});
   pane().querySelectorAll("[data-kor]").forEach(function(b){b.onclick=function(){formKoreksi(STOK[Number(b.getAttribute("data-kor"))]);};});
 }
@@ -2591,7 +2618,7 @@ function bindOs(){pane().querySelectorAll("[data-os]").forEach(function(b){b.onc
 <script src="swr.js?v=149"></script>
 <script src="basi.js?v=170"></script>
 <script src="tampil.js?v=147"></script>
-<script src="admin-hp.js?v=127"></script>
+<script src="admin-hp.js?v=229"></script>
 <script src="admin-pintas.js?v=127"></script><script src="admin-nav.js?v=228"></script>
 </body>
 </html>

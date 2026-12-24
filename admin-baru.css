@@ -1,10 +1,10 @@
 /* T226: gaya baru "dinding putih" untuk SEMUA tab admin (percobaan). Hanya warna, huruf, dan bentuk; susunan, isi, dan fungsi tab tidak berubah.
    - Berlaku hanya bila <html data-adb> dipasang admin-baru.js (browser mendukung sarang CSS dan pilihan bukan "Tampilan lama").
    - Hanya isi tab (#pane) dan jendela tambahan milik tab. Kepala, menu samping, baris tab, lonceng, dan bilah bawah HP tetap.
-   - Tab Mutasi punya gayanya sendiri (mutasi-baru.css): ruangnya bertanda .mtb-p dan dilewati di sini.
+   - Tab Mutasi punya gayanya sendiri (mutasi-baru.css): ruangnya bertanda .mtb-p dan dilewati di sini. Stok & Harga juga (T229), kecuali isi alat yang dibuka (.stb-alat).
    - Lencana "Order proyek / Order buffer" (.ol-*), lembar berita acara (#baPrint), dan semua cetakan tidak disentuh. */
 @media screen{
-html[data-adb] :is(#pane:not(.mtb-p),.ppov,.ppbox,.seriov,.t2ov,.mbxm,.kbi-w,.kmov,.bri-dd,.rk-md,#semod,#paumod,#bpbmod,#pau2mod,#tlhmod,#pomod,#hpSheet){
+html[data-adb] :is(#pane:not(.mtb-p),.ppov,.ppbox,.seriov,.t2ov,.mbxm,.kbi-w,.kmov,.bri-dd,.rk-md,#semod,#paumod,#bpbmod,#pau2mod,#tlhmod,#pomod,#hpSheet),#pane .stb-alat{
   --bg:#f0f2f3;--card:#fff;--ink:#1b2430;--mut:#46545f;--muted:#46545f;--line:#d5dce1;--garis:#5f6e7a;--accent:#1f4e8c;--accent-ink:#fff;--navy:#1f4e8c;--gold:#1f4e8c;--field:#fff;--zebra:transparent;--hover:#eaf1f7;--kuning:#ffc800;--bar:transparent;--bar-ink:#1b2430;
   --ok-bg:#d9eedf;--ok-t:#14532b;--warn-bg:#ffe9a6;--warn-t:#4a3700;--bad-bg:#fbe1de;--bad-t:#8a1c16;--info-bg:#d9e8f2;--info-t:#123f6d;--neu-bg:#dfe5e9;--neu-t:#33404b;--red:#a4211a;--grn:#1b6638;--blu:var(--accent);--blue:var(--accent);--acc:var(--navy);--bg2:var(--bg);--pucat:var(--bg);--soft:var(--bg);--ok:var(--ok-t);
   --beli:var(--bad-bg);--belit:var(--bad-t);--amb:var(--warn-bg);--ambt:var(--warn-t);--redbg:var(--bad-bg);--redt:var(--bad-t);--solid:#fff;--solid-ink:#1b2430;--solid-sub:#46545f;--solid-hover:#eaf1f7;
@@ -304,7 +304,7 @@ html[data-adb] :is(#pane:not(.mtb-p),.ppov,.ppbox,.seriov,.t2ov,.mbxm,.kbi-w,.km
   & .hp-chip.on{background:transparent;color:var(--ink);border-bottom-color:var(--kuning)}
   & .hp-l1,& .hp-row{font-family:"Barlow","Segoe UI",sans-serif;box-shadow:none;border-radius:0}
 }
-html[data-adb][data-tema=gelap] :is(#pane:not(.mtb-p),.ppov,.ppbox,.seriov,.t2ov,.mbxm,.kbi-w,.kmov,.bri-dd,.rk-md,#semod,#paumod,#bpbmod,#pau2mod,#tlhmod,#pomod,#hpSheet){
+html[data-adb][data-tema=gelap] :is(#pane:not(.mtb-p),.ppov,.ppbox,.seriov,.t2ov,.mbxm,.kbi-w,.kmov,.bri-dd,.rk-md,#semod,#paumod,#bpbmod,#pau2mod,#tlhmod,#pomod,#hpSheet),html[data-tema=gelap] #pane .stb-alat{
   --bg:#151d26;--card:#1e2832;--ink:#eaf0f4;--mut:#aebcc8;--muted:#aebcc8;--line:#33414d;--garis:#7b8d9b;--accent:#8fc1f0;--accent-ink:#0d1822;--navy:#24588f;--gold:#24588f;--field:#10171e;--hover:#28343f;--bar-ink:#eaf0f4;
   --ok-bg:#1d3b2a;--ok-t:#a5e6ba;--warn-bg:#4a3b10;--warn-t:#ffdf85;--bad-bg:#4a2624;--bad-t:#ffb9b2;--info-bg:#22405a;--info-t:#b5dcf7;--neu-bg:#2c3843;--neu-t:#cdd8e0;--red:#ffa79f;--grn:#93dcaa;
   --solid:#1e2832;--solid-ink:#eaf0f4;--solid-sub:#aebcc8;--solid-hover:#28343f;color-scheme:dark}

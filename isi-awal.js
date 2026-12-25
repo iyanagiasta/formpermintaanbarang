@@ -34,10 +34,11 @@
       });
       var tb = document.getElementById("rows"), tabel = tb.closest("table") || tb, info = document.createElement("div");
       info.setAttribute("role", "status");
+      var asal = new URLSearchParams(location.search).get("dari") === "utama" ? "pencarian Halaman Utama" : "Tanya Gudang";
       info.style.cssText = "margin:8px 0;padding:10px 12px;border:1px solid #2b7bd6;border-radius:10px;background:rgba(43,123,214,.12);color:inherit;font:14px/1.45 system-ui,sans-serif";
       info.textContent = ok.length
-        ? "Diisi dari Tanya Gudang: " + ok.join(", ") + ". Periksa jumlah, lalu isi departemen, nomor PPBJ, dan alasan sebelum mengirim."
-        : "Barang dari Tanya Gudang tidak ditemukan di daftar. Pilih barangnya langsung di form.";
+        ? "Diisi dari " + asal + ": " + ok.join(", ") + ". Periksa jumlah, lalu isi departemen, nomor PPBJ, dan alasan sebelum mengirim."
+        : "Barang dari " + asal + " tidak ditemukan di daftar. Pilih barangnya langsung di form.";
       if (tidak.length && ok.length) info.textContent += " Tidak ditemukan: " + tidak.join(", ") + ".";
       tabel.parentNode.insertBefore(info, tabel);
       try { history.replaceState(null, "", location.pathname + "?dari=" + encodeURIComponent(new URLSearchParams(location.search).get("dari") || "bot")); } catch (e) { /* abaikan */ }

@@ -6,18 +6,25 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Sistem Gudang SCTK</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tema.css">
-<script>try{document.documentElement.setAttribute("data-tema",localStorage.getItem("sctk_tema")==="terang"?"terang":"gelap");}catch(e){document.documentElement.setAttribute("data-tema","gelap");}
+<script>/* T231: tampilan baru (rak dus 3D: utama-baru.js, utama-baru.css) atau tampilan lama, diingat per perangkat (localStorage sctk_tampilan_utama).
+   Untuk mengembalikan SEMUA pegawai ke tampilan lama: ganti UB_BAWAAN di baris berikut menjadi "lama". */
+var UB_BAWAAN="baru";
+var UB=(function(){var p="";try{p=new URLSearchParams(location.search).get("tampilan")||"";}catch(e){}
+if(p!=="lama"&&p!=="baru"){try{p=localStorage.getItem("sctk_tampilan_utama")||"";}catch(e){p="";}}
+return (p==="lama"||p==="baru"?p:UB_BAWAAN)==="baru";})();
+/* tampilan baru gagal dimuat atau galat saat mulai: buka tampilan lama tanpa mengubah pilihan pemakai */
+function ubGagal(){if(!UB)return;UB=false;location.replace("dashboard.html?tampilan=lama");}
+function ubPilih(v){try{localStorage.setItem("sctk_tampilan_utama",v);location.replace("dashboard.html");}catch(e){location.replace("dashboard.html?tampilan="+v);}}
+document.write(UB?'<link rel="preload" href="huruf/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="utama-baru.css?v=231" onerror="ubGagal()">'
+:'<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css">');</script>
+<script>/* tampilan baru: terang bila perangkat belum pernah memilih mode; tampilan lama: gelap, seperti semula */
+(function(){var t="";try{t=localStorage.getItem("sctk_tema")||"";}catch(e){}document.documentElement.setAttribute("data-tema",UB?(t==="gelap"?"gelap":"terang"):(t==="terang"?"terang":"gelap"));})();
 (function(){var d=document.documentElement,g="",n=navigator;try{g=localStorage.getItem("sctk_gerak")||"";}catch(e){}
 var lemah=(n.hardwareConcurrency&&n.hardwareConcurrency<=3)||(n.deviceMemory&&n.deviceMemory<=2)||(n.connection&&n.connection.saveData);
 var mati=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 if(g==="kurang"||(g!=="penuh"&&(lemah||mati)))d.classList.add("reduce");
 if(g!=="penuh"&&lemah)d.classList.add("ringan");})();</script>
-<link rel="stylesheet" href="gaya-baru.css">
-<link rel="stylesheet" href="tema-wah.css?v=9">
-<link rel="stylesheet" href="laut.css?v=2">
+<script>if(!UB)document.write('<link rel="stylesheet" href="gaya-baru.css"><link rel="stylesheet" href="tema-wah.css?v=9"><link rel="stylesheet" href="laut.css?v=2">');</script>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -36,7 +43,7 @@ if(g!=="penuh"&&lemah)d.classList.add("ringan");})();</script>
         </div>
         <div><h1>Sistem Gudang</h1><small>PT Sarana Catur Tirta Kelola</small></div>
       </div>
-      <div class="aksi"><span class="pill" id="tgl"></span><button class="pill" type="button" id="tema" aria-label="Ganti tema terang atau gelap">&#9728;</button><button class="pill" type="button" id="gerak" aria-pressed="false">Kurangi gerak</button><span id="who"></span></div>
+      <div class="aksi"><span class="pill" id="tgl"></span><button class="pill" type="button" id="tema" aria-label="Ganti tema terang atau gelap">&#9728;</button><button class="pill" type="button" id="gerak" aria-pressed="false">Kurangi gerak</button><button class="pill" type="button" id="ubbaru" onclick="ubPilih('baru')">Tampilan baru</button><span id="who"></span></div>
     </div>
     <div class="hg">
       <div class="salam">
@@ -79,6 +86,7 @@ if(g!=="penuh"&&lemah)d.classList.add("ringan");})();</script>
 <div class="gm-bar"><button type="button" id="gm-buka" class="gm-btn">Main sebentar</button></div>
 <footer>PT Sarana Catur Tirta Kelola &middot; Sistem Gudang</footer>
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dj"><div class="dlg"><h3 id="dj"></h3><p id="dk"></p><input class="t" id="di" type="password" autocomplete="off"><p class="err" id="de" role="alert"></p><div class="row"><button class="sec" id="db" type="button">Batal</button><button id="dg" type="button">Masuk</button></div></div></div>
+<script>if(UB)document.write('<script src="cari-pintar.js"><\/script><script src="utama-baru.js?v=231" onerror="ubGagal()"><\/script>');</script>
 <script>
 var API_URL="https://script.google.com/macros/s/AKfycbyVPrhw3xmk8D-73kgZQlesBB_1M6-Pc6vv3IUFMpa8jZx9bZmfGhzf_IFjKe3ZuYOMVw/exec";
 var app=document.getElementById("app"),who=document.getElementById("who");
@@ -198,7 +206,7 @@ function ADM(){return !!st("sctk_admin",undefined,true);}
 var BIG_N=0;
 function big(aksi,ik,judul,ket,tag,adm,fitur){
   var d=((BIG_N++%8)*0.08+0.1).toFixed(2)+"s";
-  return '<button class="big'+(adm?" adm":"")+(fitur?" fitur":"")+'" type="button" data-aksi="'+aksi+'" style="--d:'+d+'"><span class="hd">'+ikon(ik)+'<b>'+esc(judul)+'</b></span><small>'+esc(ket)+'</small>'+(fitur?'<span class="cta">Buat permintaan <span aria-hidden="true">&gt;</span></span>':'')+(ADM()?'<span class="tag'+(adm?" a":"")+'">Akses: '+tag+'</span>':'')+'</button>';
+  return '<button class="big'+(adm?" adm":"")+(fitur?" fitur":"")+'" type="button" data-aksi="'+aksi+'" data-akses="'+esc(tag)+'" style="--d:'+d+'"><span class="hd">'+ikon(ik)+'<b>'+esc(judul)+'</b></span><small>'+esc(ket)+'</small>'+(fitur?'<span class="cta">Buat permintaan <span aria-hidden="true">&gt;</span></span>':'')+(ADM()?'<span class="tag'+(adm?" a":"")+'">Akses: '+tag+'</span>':'')+'</button>';
 }
 function kartu(){
   BIG_N=0;
@@ -322,10 +330,12 @@ async function papan(){
   }catch(e){}
 }
 function tampilAwal(){
+  if(UB){try{UTB.awal();}catch(e){if(window.console)console.error(e);ubGagal();}return;}
   app.innerHTML='<div id="adm-stat"></div>'+kartu()+'<div id="adm-box"></div>';pasangKartu();pasangRahasia();bar();papan();
   var pin=st("sctk_admin",undefined,true);if(pin)ringkasAdmin(pin);
 }
 (function(){
+  if(UB)return;   /* sapaan, tanggal, tema, dan pemandangan di bawah ini milik tampilan lama */
   var h=new Date().getHours(),w=h<11?"Selamat pagi":h<15?"Selamat siang":h<18?"Selamat sore":"Selamat malam";
   document.getElementById("wkt").textContent=w+" \u00b7 semoga harimu lancar";
   document.getElementById("tgl").textContent=new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
@@ -336,6 +346,7 @@ function tampilAwal(){
   ikTema();tb.onclick=function(){var t=document.documentElement.getAttribute("data-tema")==="terang"?"gelap":"terang";document.documentElement.setAttribute("data-tema",t);try{localStorage.setItem("sctk_tema",t);}catch(x){}ikTema();};
 })();
 (function(){
+  if(UB)return;
   var d=document.documentElement,gb=document.getElementById("gerak");
   function ik(){var k=d.classList.contains("reduce");gb.textContent=k?"Gerak: mati":"Kurangi gerak";gb.setAttribute("aria-pressed",k?"true":"false");}
   ik();gb.onclick=function(){var k=!d.classList.contains("reduce");d.classList.toggle("reduce",k);if(!k)d.classList.remove("ringan");if(window.tkSync)window.tkSync();try{localStorage.setItem("sctk_gerak",k?"kurang":"penuh");}catch(e){}ik();};

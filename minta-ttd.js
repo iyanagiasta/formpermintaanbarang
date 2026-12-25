@@ -9,6 +9,8 @@
   async function api(b) { var r = await fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(b)}); return await r.json(); }
   function lsGet(k) { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* abaikan */ } }
+  /** T234: kabar ke tampilan baru (meja-stempel.js); tidak ada di tampilan lama. */
+  function kabar(n, d) { try { if (window.TTDH) window.TTDH(n, d); } catch (e) { if (window.console) console.error(e); } }
   var TT = null;
   function toast(t, bad) { var x = $("toast"); x.textContent = t; x.className = bad ? "bad" : ""; x.style.display = "block"; clearTimeout(TT); TT = setTimeout(function () { x.style.display = "none"; }, 4500); }
   function adminPin() { try { return sessionStorage.getItem("sctk_admin") || ""; } catch (e) { return ""; } }
@@ -70,7 +72,7 @@
   $("nama").oninput = $("dept").oninput = siap;
   $("kodeAkses").oninput = function () { this.value = this.value.replace(/\D/g, "").slice(0, 3); siap(); };
   $("berkas").onchange = async function () {
-    BACA = null; FILE = this.files && this.files[0] || null; $("alasanBox").hidden = true; $("alasan").value = ""; $("hasil").innerHTML = ""; status(""); siap();
+    BACA = null; FILE = this.files && this.files[0] || null; $("alasanBox").hidden = true; $("alasan").value = ""; $("hasil").innerHTML = ""; status(""); siap(); kabar("pilih");
     if (!FILE) { $("baca").textContent = ""; return; }
     if (!/\.pdf$/i.test(FILE.name) && FILE.type !== "application/pdf") { $("baca").innerHTML = '<span class="err">Berkas harus berformat PDF.</span>'; return; }
     if (FILE.size > INFO.maksMB * 1000000) { $("baca").innerHTML = '<span class="err">Ukuran berkas ' + (FILE.size / 1e6).toFixed(1) + ' MB melebihi batas ' + INFO.maksMB + ' MB.</span>'; return; }
@@ -79,6 +81,7 @@
       var buf = await FILE.arrayBuffer(); BACA = await analisaPdf(buf, INFO.kataNama);
       if (!BACA.ok) { $("baca").innerHTML = '<span class="err">' + esc(BACA.msg) + '</span>'; }
       else $("baca").innerHTML = '<dl class="dl"><dt>No. PPBJ</dt><dd><b>' + esc(BACA.nomor) + '</b></dd><dt>Proyek</dt><dd>' + esc(BACA.proyek || "-") + '</dd><dt>Halaman</dt><dd>' + BACA.halaman + ' (kotak Bagian Gudang di halaman ' + BACA.hal + ')</dd></dl>';
+      if (BACA.ok) kabar("baca", {baca: BACA, buf: buf});
     } catch (e) { BACA = null; $("baca").innerHTML = '<span class="err">PDF tidak bisa dibaca: ' + esc(e && e.message ? e.message : e) + '</span>'; }
     siap();
   };
@@ -88,7 +91,7 @@
     if (!$("alasanBox").hidden && alasan.length < 5) { status("Isi alasan unggah ulang (minimal 5 huruf).", true); return; }
     SIBUK = true; siap(); lsSet("sctk_ttd_nama", nama); lsSet("sctk_ttd_dept", dept); $("hasil").innerHTML = "";
     try {
-      status("Menyiapkan berkas..."); var b64 = await b64Dari(FILE);
+      kabar("kirim"); status("Menyiapkan berkas..."); var b64 = await b64Dari(FILE);
       status("Mengunggah " + (FILE.size / 1e6).toFixed(1) + " MB dan membubuhkan tanda tangan. Mohon tunggu, jangan tutup halaman...");
       var r = await api({action: "ttdPpbjTanda", pdf: b64, nama: nama, dept: dept, nomor: BACA.nomor, proyek: BACA.proyek, kotak: BACA.pos, alasan: alasan, kodeAkses: $("kodeAkses").value.trim()});
       if (r && r.ok) {
@@ -98,12 +101,14 @@
         var vu = r.verUrl; $("periksa").onclick = function () { window.open(vu, "_blank", "noopener"); };
         var nf = r.namaFile; $("unduh").onclick = function () { unduhB64(r.pdf, nf); }; try { unduhB64(r.pdf, nf); } catch (e) { /* tombol tetap tersedia */ }
         $("berkas").value = ""; FILE = null; BACA = null; $("baca").textContent = ""; $("kodeAkses").value = "";   // kode lama sudah hangus
+        kabar("jadi", r);
       } else if (r && r.perluKode) {
         $("kodeAkses").value = ""; status(r.msg, true); $("kodeAkses").focus();
       } else if (r && r.perluAlasan) {
         $("alasanBox").hidden = false; $("alasanMsg").textContent = r.msg; status(alasan ? r.msg : "", !!alasan); $("alasan").focus();
       } else status((r && r.msg) || "Gagal. Coba lagi.", true);
-    } catch (e) { status("Gagal terhubung ke server. Coba lagi. (" + (e && e.message ? e.message : e) + ")", true); }
+      if (!r || !r.ok) kabar("gagal");
+    } catch (e) { status("Gagal terhubung ke server. Coba lagi. (" + (e && e.message ? e.message : e) + ")", true); kabar("gagal"); }
     SIBUK = false; siap();
   };
 

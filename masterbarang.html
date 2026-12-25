@@ -6,7 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Pengajuan Master Barang - Gudang SCTK</title>
-<style>
+<script src="halaman-baru.js?v=234"></script>
+<script>/* T234: tampilan baru atau lama, diingat per halaman (halaman-baru.js) */var BR=!!(window.HB&&HB.baru);if(BR)document.write('<link rel="stylesheet" href="halaman-baru.css?v=234" onerror="HB.gagal()"><link rel="stylesheet" href="label-dus.css?v=234" onerror="HB.gagal()">');</script>
+<style class="gl">
 :root{--navy:#17588f;--gold:var(--accent,#1a6cab);--bg:#eef3f6;--ink:#0d1f2d;--card:#fff;--line:#cfd8de;--mut:#5b7a8c}
 @media (prefers-color-scheme:dark){:root{--bg:#0f171c;--ink:#e6eef2;--card:#1a252c;--line:#33444e;--mut:#9db0bc}}
 *{box-sizing:border-box}
@@ -52,10 +54,11 @@ label{font-size:13px;margin:12px 0 4px}
 #toast{bottom:90px}
 }
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tema-halaman.css">
-<script src="nama-berkas.js"></script><script src="tema.js"></script>
-<link rel="stylesheet" href="gaya-baru.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link class="gl" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link class="gl" rel="stylesheet" href="tema-halaman.css">
+<script src="nama-berkas.js"></script><script>if(!BR)document.write('<script src="tema.js"><\/script>');</script>
+<link class="gl" rel="stylesheet" href="gaya-baru.css">
+<script>if(BR)HB.matikan();</script>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -171,7 +174,9 @@ async function saya(){
       return '<div class="it"><b>'+esc(x.nama)+'</b> <span class="tag '+c+'">'+esc(x.status)+'</span><small>'+esc(x.no)+' &middot; '+esc(x.waktu)+' &middot; '+esc(x.satuan)+' &middot; '+esc(x.jenis)+(x.kode?' &middot; Kode <b>'+esc(x.kode)+'</b>':'')+'</small>'+(x.tolak?'<small class="err">Alasan ditolak: '+esc(x.tolak)+'</small>':'')+'</div>';}).join(""):'<div class="msg">Belum ada pengajuan.</div>');
   }catch(e){toast("Gagal terhubung ke server.",true);}
 }
-(function(){var k=ls("sctk_kode");if(!k){loginView("");return;}KODE=k;api({action:"mbMeta"}).then(function(r){if(r.ok){META=r;form();}else{KODE="";loginView(r.msg||"");}}).catch(function(){KODE="";loginView("Gagal terhubung ke server.");});})();
+function mulai(){var k=ls("sctk_kode");if(!k){loginView("");return;}KODE=k;api({action:"mbMeta"}).then(function(r){if(r.ok){META=r;form();}else{KODE="";loginView(r.msg||"");}}).catch(function(){KODE="";loginView("Gagal terhubung ke server.");});}
 </script>
+<script>if(BR)document.write('<script src="label-dus.js?v=234" onerror="HB.gagal()"><\/script>');else if(window.HB)HB.pasang();</script>
+<script>mulai();</script>
 </body>
 </html>

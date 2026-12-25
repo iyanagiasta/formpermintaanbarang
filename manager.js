@@ -231,6 +231,9 @@ function isiTren(){
   return s;
 }
 var ISI={setuju:isiSetuju,lambat:isiLambat,buffer:isiBuffer,proyek:isiProyek,bpb:isiBpb,order:isiOrder,minta:isiMinta,tren:isiTren,pinjam:isiPinjam};
+/* T235: tampilan baru (manager-baru.js) mengganti gambar beberapa tab dan membuka "Menunggu saya" lebih dulu. Tanpa berkas itu semua tetap seperti semula. */
+var AWAL="buffer";
+if(window.MGRB){AWAL=MGRB.awal;MGRB.pasang(ISI,{S:S,D:function(){return D;},esc:esc,nf:nf,lamaJam:lamaJam,cari:cari,potong:potong,lagi:lagi,daftarSetuju:daftarSetuju,dipilih:dipilih,gambar:gambar});}
 var JUDUL={setuju:"Menunggu persetujuan saya",lambat:"Approval lambat",buffer:"Material buffer",proyek:"Proyek",bpb:"Progres BPB yang sedang diproses",order:"Status order barang",minta:"Permintaan barang (BPB)",tren:"Tren permintaan",pinjam:"Peminjaman di luar"};
 var PETUNJUK={setuju:"Cari No / departemen / pemohon / barang",lambat:"Cari nama / departemen / tahap",buffer:"Cari barang / kode / paket",proyek:"Cari PPBJ / proyek / barang",bpb:"Cari No BPB / nama / barang",order:"Cari barang / PPBJ / PO / vendor",minta:"Cari No BPB / departemen / pemohon",tren:"Cari barang / departemen",pinjam:"Cari peminjam / barang / No PJ"};
 var UNDUH={proyek:"buffer"};   // tab yang memakai unduhan tab lain
@@ -284,7 +287,7 @@ function perhatian(){
   $("perlu").innerHTML='<details class="blk"'+(buka?' open':'')+'><summary data-lipat="perlu">Perlu perhatian <small>'+(A.length?A.length+" hal":"")+'</small></summary>'+isi+'</details>';
 }
 function pilih(t,gulir){
-  if(!ISI[t])return;S.tab=t;st("sctk_mgr_tab",t);
+  if(!ISI[t])return;S.tab=t;st("sctk_mgr_tab",t);if(window.MGRB)MGRB.pilih(t);
   Object.keys(ISI).forEach(function(x){$("s-"+x).hidden=x!==t;});
   document.querySelectorAll("#tabs [data-tab]").forEach(function(b){b.className=b.getAttribute("data-tab")===t?"on":"";});
   $("mnbtn").textContent="Menu: "+nama(t)+"  ▾";$("side").classList.remove("buka");
@@ -331,12 +334,12 @@ function keluar(pesan){PIN="";st("sctk_mgr",null);st("sctk_mgr_keluar","1");koso
 function tampilApp(){
   $("login").hidden=true;$("app").hidden=false;buatRuang();pasangMenu();
   Object.keys(ISI).forEach(gambar);perhatian();
-  var t=st("sctk_mgr_tab");pilih(ISI[t]?t:"buffer");
+  var t=st("sctk_mgr_tab");pilih(ISI[t]?t:AWAL);
   if(D.minta)$("bln").value=BULAN||D.minta.bulan;
 }
 /** Masuk: SATU permintaan dulu (agar kode salah hanya dihitung sekali), baru bagian lain menyusul. */
 function masuk(pin){
-  kosongkan();PIN=pin;var gen=GEN,src=SUMBER[st("sctk_mgr_tab")]||"buffer";
+  kosongkan();PIN=pin;var gen=GEN,src=SUMBER[st("sctk_mgr_tab")]||SUMBER[AWAL];
   $("lerr").textContent="";$("btMasuk").disabled=true;$("btMasuk").textContent="Memeriksa...";
   api({action:"mgrRingkas",pin:PIN,bagian:src}).then(function(r){
     if(gen!==GEN)return;

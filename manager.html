@@ -5,14 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Manager Gudang - Sistem Gudang SCTK</title>
-<script>try{document.documentElement.setAttribute("data-tema",localStorage.getItem("sctk_tema")==="terang"?"terang":"gelap");}catch(e){document.documentElement.setAttribute("data-tema","gelap");}</script>
+<script src="halaman-baru.js?v=235"></script>
+<script>/* T235: tampilan baru atau lama, diingat per halaman (halaman-baru.js) */var BR=!!(window.HB&&HB.baru);if(BR){document.documentElement.removeAttribute("data-wah");document.write('<link rel="stylesheet" href="halaman-baru.css?v=235" onerror="HB.gagal()"><link rel="stylesheet" href="manager-baru.css?v=235" onerror="HB.gagal()">');}</script>
+<script>if(!BR)try{document.documentElement.setAttribute("data-tema",localStorage.getItem("sctk_tema")==="terang"?"terang":"gelap");}catch(e){document.documentElement.setAttribute("data-tema","gelap");}</script>
 <link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
-<link rel="stylesheet" href="manager.css?v=3">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="tema-halaman.css">
-<script src="cari-pintar.js"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
-<link rel="stylesheet" href="gaya-baru.css">
-<link rel="stylesheet" href="halaman-wah.css?v=2"><link rel="stylesheet" href="admin-wah.css?v=3"><script src="wah-init.js?v=1"></script>
+<link class="gl" rel="stylesheet" href="manager.css?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link class="gl" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link class="gl" rel="stylesheet" href="tema-halaman.css">
+<script src="cari-pintar.js"></script><script src="nama-berkas.js"></script><script>if(!BR)document.write('<script src="tema.js"><\/script>');</script>
+<link class="gl" rel="stylesheet" href="gaya-baru.css">
+<link class="gl" rel="stylesheet" href="halaman-wah.css?v=2"><link class="gl" rel="stylesheet" href="admin-wah.css?v=3"><script>if(BR)HB.matikan();else document.write('<script src="wah-init.js?v=1"><\/script>');</script>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" href="favicon.ico" sizes="any">
 </head>
@@ -39,6 +41,7 @@
 </div>
 <button type="button" id="smbuka" aria-label="Buka menu">&#9776; Menu</button>
 <div id="toast" role="status"></div>
-<script src="manager.js?v=3"></script>
+<script>if(BR)document.write('<script src="manager-baru.js?v=235" onerror="HB.gagal()"><\/script>');else if(window.HB)HB.pasang();</script>
+<script src="manager.js?v=235"></script>
 </body>
 </html>

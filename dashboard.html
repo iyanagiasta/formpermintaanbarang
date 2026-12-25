@@ -15,7 +15,7 @@ return (p==="lama"||p==="baru"?p:UB_BAWAAN)==="baru";})();
 /* tampilan baru gagal dimuat atau galat saat mulai: buka tampilan lama tanpa mengubah pilihan pemakai */
 function ubGagal(){if(!UB)return;UB=false;location.replace("dashboard.html?tampilan=lama");}
 function ubPilih(v){try{localStorage.setItem("sctk_tampilan_utama",v);location.replace("dashboard.html");}catch(e){location.replace("dashboard.html?tampilan="+v);}}
-document.write(UB?'<link rel="preload" href="huruf/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="utama-baru.css?v=231" onerror="ubGagal()">'
+document.write(UB?'<link rel="preload" href="huruf/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="utama-baru.css?v=232" onerror="ubGagal()">'
 :'<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="tema.css">');</script>
 <script>/* tampilan baru: terang bila perangkat belum pernah memilih mode; tampilan lama: gelap, seperti semula */
 (function(){var t="";try{t=localStorage.getItem("sctk_tema")||"";}catch(e){}document.documentElement.setAttribute("data-tema",UB?(t==="gelap"?"gelap":"terang"):(t==="terang"?"terang":"gelap"));})();
@@ -86,7 +86,7 @@ if(g!=="penuh"&&lemah)d.classList.add("ringan");})();</script>
 <div class="gm-bar"><button type="button" id="gm-buka" class="gm-btn">Main sebentar</button></div>
 <footer>PT Sarana Catur Tirta Kelola &middot; Sistem Gudang</footer>
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dj"><div class="dlg"><h3 id="dj"></h3><p id="dk"></p><input class="t" id="di" type="password" autocomplete="off"><p class="err" id="de" role="alert"></p><div class="row"><button class="sec" id="db" type="button">Batal</button><button id="dg" type="button">Masuk</button></div></div></div>
-<script>if(UB)document.write('<script src="cari-pintar.js"><\/script><script src="utama-baru.js?v=231" onerror="ubGagal()"><\/script>');</script>
+<script>if(UB)document.write('<script src="cari-pintar.js"><\/script><script src="dus-bpb.js?v=232"><\/script><script src="utama-baru.js?v=232" onerror="ubGagal()"><\/script>');</script>
 <script>
 var API_URL="https://script.google.com/macros/s/AKfycbyVPrhw3xmk8D-73kgZQlesBB_1M6-Pc6vv3IUFMpa8jZx9bZmfGhzf_IFjKe3ZuYOMVw/exec";
 var app=document.getElementById("app"),who=document.getElementById("who");

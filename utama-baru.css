@@ -58,6 +58,36 @@ main .dp,main .dp *,main .bk>i,main a.tum{pointer-events:auto}
 .bk.kosong>i{display:none}
 .bk.kosong .dp{border:3px dashed var(--t2);color:var(--tx);background:var(--dd)}.bk.kosong .pita{display:none}
 
+/* ---------- T232: dus BPB dengan empat tempat stempel ---------- */
+.bk.tolak{--c:#e08a84;--b:#b3261e}
+.dusb .sk{right:auto}
+.dusb .dk{right:10px;top:19px;bottom:auto;font-size:16px}
+.dusb .dk>span,.dusb .dk em{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.caps{position:absolute;left:12px;right:12px;bottom:10px;display:flex;gap:5px}
+.dusb.sp .lbl{bottom:42px}
+.cap{position:relative;display:flex;align-items:center;justify-content:center;flex:1 1 0;height:32px;min-width:0;border-radius:4px;font:600 14px/1 var(--ss);color:#4d3417}
+.dusb.sp .cap{height:24px}.dusb.lb .cap{font-size:13px}
+.dusb.bs .cap{height:50px;font-size:18px;border-width:3px}.dusb.bs .dk{font-size:22px;top:26px}.dusb.bs .caps{gap:12px;bottom:16px}
+.c-ok{border:2px solid #173d73;color:#173d73;transform:rotate(-3deg)}.cap:nth-child(2n).c-ok{transform:rotate(2deg)}
+.c-ok::before{content:"";width:10px;height:5px;border:solid #173d73;border-width:0 0 3px 3px;transform:rotate(-45deg) translate(1px,-2px);margin-right:5px;flex:none}
+.cap:empty::before{margin-right:0!important}
+.dusb.lb:not(.bs) .c-ok::before{margin-right:3px}
+.c-tunggu{background:#ffc800;color:#14182b;border:2px solid #14182b}
+.c-belum{border:2px dashed #7a5528}
+.putih .c-belum{border-color:#7d8a95;color:#46545f}
+.c-tolak{background:#b3261e;color:#fff;border:2px solid #b3261e;transform:rotate(-3deg)}
+.c-tolak::before{content:"";width:12px;height:12px;margin-right:5px;flex:none;background:linear-gradient(45deg,transparent 41%,#fff 41% 59%,transparent 59%),linear-gradient(-45deg,transparent 41%,#fff 41% 59%,transparent 59%)}
+.cap.baru{animation:cap .5s cubic-bezier(.3,1.4,.5,1) .5s backwards}
+@keyframes cap{0%{transform:scale(2.4) rotate(-14deg);opacity:0}60%{transform:scale(.94) rotate(-3deg);opacity:1}100%{transform:rotate(-3deg)}}
+.lagi .dp{text-align:center;font:600 17px var(--ss)}
+.krm{margin:0 0 18px!important;color:var(--tx)!important;font-weight:500}
+.thp{margin:0 0 6px;padding:0;list-style:none}
+.thp li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:center;min-height:84px;border-top:1px solid var(--gs);padding:10px 0}
+.thp .cap{height:44px;font-size:16px}
+.thp b{display:block;font-weight:600;font-size:18px}.thp span:not(.cap){display:block}.thp small{display:block;font-size:16px;color:var(--t2)}
+.thp .t-tunggu small{color:var(--tx);font-weight:600}.thp .t-tolak small{color:var(--mr);font-weight:600}
+.thp .c-belum{border-color:var(--t2);color:var(--t2)}.thp .c-ok{border-color:var(--ak);color:var(--ak)}.thp .c-ok::before{border-color:var(--ak)}
+
 /* ---------- tumpukan pekerjaan (lorong Admin): tinggi tumpukan = jumlah pekerjaan ---------- */
 .tum{display:block;transform:translateZ(1px);color:var(--tx);text-decoration:none}
 .tum .ts{position:absolute;left:0;right:0;top:4px;padding:0 4px 4px 8px;border-left:3px solid var(--gs)}

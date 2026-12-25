@@ -122,7 +122,7 @@ body.cetak .scan-fab{display:none}
 <link rel="stylesheet" href="tema-halaman.css">
 <link rel="stylesheet" href="lembar.css">
 <script src="order-info.js?v=132"></script><script src="cari-pintar.js"></script><script src="seri-meter.js?v=125"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
-<link rel="stylesheet" href="gaya-baru.css"><link rel="stylesheet" href="form-baru.css"><link rel="stylesheet" href="form-hp.css"><link rel="stylesheet" href="form-wah.css?v=1"><script src="wah-init.js?v=1"></script>
+<link rel="stylesheet" href="gaya-baru.css"><link rel="stylesheet" href="form-baru.css"><link rel="stylesheet" href="form-hp.css"><link rel="stylesheet" href="form-wah.css?v=1"><script src="wah-init.js?v=232"></script><script src="dus-bpb.js?v=232"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1146,8 +1146,9 @@ async function kirim(){
     var r=await api(muat);
     toast(r.msg||"Selesai.",!!r.ok);
     if(r.ok&&r.nomor){document.getElementById("doc").value=r.nomor;window.__sentNo=r.nomor;}
+    var idDus=r.ok?(r.id||(/Permintaan (PB-[\w-]+) terkirim/.exec(r.msg||"")||[])[1]||""):"";if(idDus&&window.DUSB)DUSB.simpan({id:idDus,nomor:r.nomor,dept:muat.dept});   /* T232: dus BPB di Halaman Utama */
     if(r.ok&&window.FOTOBPB&&FOTOBPB.ada())await FOTOBPB.unggah(r.ft||null,KODEPEG,btn);   /* T195: foto bukti (opsional); permintaan sudah tersimpan, foto selesai diunggah sebelum layar sukses */
-    if(r.ok&&r.nomor&&window.WAH_sukses)WAH_sukses(r.nomor);
+    if(r.ok&&r.nomor&&window.WAH_sukses)WAH_sukses(r.nomor,undefined,undefined,idDus);
     if(r.ok&&window.A2)A2.selesai();
   }catch(e){toast("Gagal terhubung ke server. Periksa internet lalu coba lagi.",false);if(window.A2)A2.gagal();}
   finally{btn.disabled=false;btn.textContent="Kirim Permintaan";}

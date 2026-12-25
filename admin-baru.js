@@ -36,6 +36,7 @@ var TPL=(function(){
     t=t||tab();var ada=punya(t),on=ada&&baru(t),b=D.getElementById("adbbtn");
     if(on&&bisa&&!(SUSUN[t]&&SUSUN[t].gayaSendiri))h.setAttribute("data-adb","1");else h.removeAttribute("data-adb");
     if(W.RAKA)W.RAKA.pasang(on&&bisa);   // T228: kepala, menu samping, dan angka ringkas bertema rak
+    if(W.SSN)W.SSN.pasang();   // T230: susunan baru tiap tab, atau dikembalikan ke tempat asalnya
     if(kabarTab&&kabarTab!==t)tutupKabar();
     if(!b)return;
     var tx=on?"Tampilan lama":"Tampilan baru",tt="Tab "+nama(t)+" sekarang memakai tampilan "+(on?"baru":"lama")+". Tekan untuk memakai "+tx.toLowerCase()+" di tab ini saja. Diingat di browser ini.",ds=ada?"":"none";

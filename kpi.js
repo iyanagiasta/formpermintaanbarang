@@ -103,5 +103,5 @@ labelTabel(el);
     add("Biaya Departemen",[["PEMAKAIAN PER DEPARTEMEN"],["Periode "+blnTxt(P)],[],["Departemen","Dokumen","Baris barang","Nilai"]].concat(R.biaya.departemen.map(function(x){return [x.dept,x.dokumen,x.baris,x.nilai];})),[24,10,14,16]);
     XLSX.writeFile(wb,"KPI_Gudang_"+P+".xlsx");
   }
-  return {mount:mount,muat:muat};
+  return {mount:mount,muat:muat,data:function(){return R;}};   // data: dibaca susunan baru (T230) untuk menggambar garis target
 })();

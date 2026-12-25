@@ -126,7 +126,7 @@
     var b = e.target.closest && e.target.closest('[data-olb]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
     var row = b.closest('tr,.card,li,div'), nm = '';
-    if (row) { var bb = row.querySelector('b'); if (bb && !bb.closest('[data-olb]')) nm = bb.textContent.replace(/^\d+\.\s*/, ''); }
+    if (row) { var bb = row.querySelector('b') || row.querySelector('.nmb');   /* T230: baris tab Mutasi yang baru menulis nama di .nmb */ if (bb && !bb.closest('[data-olb]')) nm = bb.textContent.replace(/^\d+\.\s*/, ''); }
     OL.buka(b.getAttribute('data-olb'), nm);
   }, true);
   // Tempat lencana yang baru digambar (tab dibuka / tabel diperbarui) langsung diisi.

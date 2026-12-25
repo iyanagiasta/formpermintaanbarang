@@ -75,7 +75,7 @@
       dv.setAttribute("data-hp", "1"); dv.setAttribute("role", "button"); dv.tabIndex = 0;
       function pergi() {
         var ket = (dv.querySelector("span") || {}).textContent || "";
-        var cards = [].slice.call(pane.querySelectorAll(".lp > .card"));
+        var cards = [].slice.call(pane.querySelectorAll(".lp .card"));
         var c = cards.filter(function (x) { var b = x.querySelector("b"); return b && b.textContent.trim().indexOf(ket.trim()) === 0; })[0];
         if (c) { try { c.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (x) { c.scrollIntoView(); } }
       }

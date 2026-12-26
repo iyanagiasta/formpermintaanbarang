@@ -1,6 +1,7 @@
 /* T148: DATA ACCURATE. Satu tempat unggah laporan Accurate (Excel atau PDF); jenis laporan dikenali dari judulnya:
    Item Requisition Detail (PPBJ, barang, PO, Ordered Qty), Purchase Order Detail (PO, tanggal, vendor, harga),
    Purchase Flow History (PO -> penerimaan RI -> faktur), Penyesuaian Stok Barang (IA; nomor yang hilang dipulihkan), Mutasi per Gudang.
+   Rincian Buku Besar akun CIP (T240, buku-besar.js), Receive Item Detail (T240, disimpan sama dengan tab BAST).
    Lalu: Status order per PPBJ, PO yang belum tertaut PPBJ, faktur tanpa penerimaan.
    Bagian murni (DACC.kenali, parse*, pulihkanIa) bisa diuji di Node. Bergantung (tampilan): mutasi-acc.js (MC: baca xlsx, Mutasi), bast.js (BA: PDF IA/PPBJ),
    harga-po.js (HP: PDF PO Detail), kb-impor.js (KBI: pdf.js). */
@@ -29,11 +30,11 @@
   /** Jenis laporan dari judul di baris-baris awal. */
   D.kenali = function (rows) {
     var teks = (rows || []).slice(0, 10).map(function (r) { return isiBaris(r).map(function (c) { return t(c.v); }).join(' '); }).join(' | ');
-    var jenis = /Item Requisition Detail/i.test(teks) ? 'ppbj' : /Purchase Order Detail/i.test(teks) ? 'po' : /Purchase Flow History/i.test(teks) ? 'alur' : /Penyesuaian Stok Barang/i.test(teks) ? 'ia' : /Mutasi per Gudang|Mutasi Gudang/i.test(teks) ? 'mutasi' : '';
+    var jenis = /Item Requisition Detail/i.test(teks) ? 'ppbj' : /Purchase Order Detail/i.test(teks) ? 'po' : /Purchase Flow History/i.test(teks) ? 'alur' : /Penyesuaian Stok Barang/i.test(teks) ? 'ia' : /Mutasi per Gudang|Mutasi Gudang/i.test(teks) ? 'mutasi' : /Rincian Buku Besar/i.test(teks) ? 'cip' : /Receive Item Detail/i.test(teks) ? 'ri' : '';
     var m = /Dari\s+(.+?)\s+s\/d\s+(.+?)(?:\s*\||$)/i.exec(teks);
     return {jenis: jenis, dari: m ? tglIso(m[1].trim()) : '', sampai: m ? tglIso(m[2].trim()) : ''};
   };
-  D.NAMA = {ppbj: 'Item Requisition Detail (PPBJ)', po: 'Purchase Order Detail (PO)', alur: 'Purchase Flow History (alur pembelian)', ia: 'Penyesuaian Stok Barang (IA)', mutasi: 'Mutasi per Gudang'};
+  D.NAMA = {ppbj: 'Item Requisition Detail (PPBJ)', po: 'Purchase Order Detail (PO)', alur: 'Purchase Flow History (alur pembelian)', ia: 'Penyesuaian Stok Barang (IA)', mutasi: 'Mutasi per Gudang', ri: 'Receive Item Detail (penerimaan)', cip: 'Rincian Buku Besar CIP'};
   function kolomJudul(rows, wajib) {
     for (var r = 0; r < Math.min(rows.length, 40); r++) {
       var m = {}; (rows[r] || []).forEach(function (v, i) { var s = t(v); if (s && m[s] == null) m[s] = i; });
@@ -175,22 +176,24 @@
     return '<br><small>' + esc(s) + '</small>';
   };
   function lbl(st, L) { return '<span class="da-s da-' + esc(st) + '">' + esc((L && L[st]) || st) + '</span>'; }
-  var JENIS_LOG = {ppbj: 'Item Requisition Detail', po: 'Purchase Order Detail', alur: 'Purchase Flow History', ia: 'Penyesuaian Stok Barang', mutasi: 'Mutasi per Gudang'};
-  var GUNA = {ppbj: 'PPBJ, barang, PO, qty yang sudah diorder', po: 'Tanggal PO, vendor, harga beli', alur: 'PO sampai penerimaan (RI) dan faktur', ia: 'IA untuk BAST dan komparasi (nomor yang hilang dipulihkan)', mutasi: 'Qty datang (RI) dan keluar (IA) per barang'};
+  var JENIS_LOG = {ppbj: 'Item Requisition Detail', po: 'Purchase Order Detail', alur: 'Purchase Flow History', ia: 'Penyesuaian Stok Barang', mutasi: 'Mutasi per Gudang', ri: 'Receive Item Detail', cip: 'Rincian Buku Besar CIP'};
+  var GUNA = {ppbj: 'PPBJ, barang, PO, qty yang sudah diorder', po: 'Tanggal PO, vendor, harga beli', alur: 'PO sampai penerimaan (RI) dan faktur', ia: 'IA untuk BAST dan komparasi (nomor yang hilang dipulihkan)', mutasi: 'Qty datang (RI) dan keluar (IA) per barang', ri: 'Rincian barang dan jasa tiap penerimaan (BAST, asal material)', cip: 'Jurnal, sisa CIP per pekerjaan, status BAST dibukukan'};
 
   D.mount = function (el, api, toast) {
     gaya();
     var S = {tab: 'unggah', q: '', st: '', hari: '', L: null, buka: {}};
     el.innerHTML = '<div class="card"><h3 style="margin-top:0">Data Accurate</h3><div class="note">Satu tempat unggah laporan Accurate. Jenis laporan dikenali otomatis dari judulnya; isi diperiksa dulu sebelum disimpan. Stok sistem gudang tidak diubah.</div>' +
-      '<div class="da-t" role="tablist"><button data-dt="unggah">Unggah</button><button data-dt="order">Status order per PPBJ</button><button data-dt="perlu">PO belum tertaut PPBJ</button><button data-dt="faktur">Faktur tanpa penerimaan</button></div><div id="daBox"></div></div>';
+      '<div class="da-t" role="tablist"><button data-dt="unggah">Unggah</button><button data-dt="cip">Buku Besar CIP</button><button data-dt="order">Status order per PPBJ</button><button data-dt="perlu">PO belum tertaut PPBJ</button><button data-dt="faktur">Faktur tanpa penerimaan</button></div><div id="daBox"></div></div>';
     el.querySelector('.da-t').onclick = function (e) { var b = e.target.closest('[data-dt]'); if (!b) return; S.tab = b.getAttribute('data-dt'); gambar(); };
     function box() { return el.querySelector('#daBox'); }
-    function gambar() { el.querySelectorAll('[data-dt]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-dt') === S.tab); }); ({unggah: tabUnggah, order: tabOrder, perlu: tabPerlu, faktur: tabFaktur})[S.tab](box()); }
+    function gambar() { el.querySelectorAll('[data-dt]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-dt') === S.tab); }); ({unggah: tabUnggah, cip: tabCip, order: tabOrder, perlu: tabPerlu, faktur: tabFaktur})[S.tab](box()); }
+
+    function tabCip(b) { b.innerHTML = '<div id="daCip"></div>'; if (root.CIPB) root.CIPB.mount(b.firstChild, api, toast); else b.textContent = 'Berkas buku-besar.js belum termuat. Muat ulang halaman (Ctrl+F5).'; }
 
     /* ---------- Unggah ---------- */
     function tabUnggah(b) {
       b.innerHTML = '<div class="fr" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="sv" id="daPilih">Unggah laporan Accurate (Excel/PDF)</button><input type="file" id="daF" accept=".xlsx,.pdf" multiple style="display:none"><span class="note" id="daInfo"></span></div>' +
-        '<div class="note">Excel: kelima laporan. PDF: Penyesuaian Stok Barang, Item Requisition Detail, Purchase Order Detail (Purchase Flow History dan Mutasi per Gudang versi PDF menyusul; pakai Excel dulu). Boleh pilih beberapa file sekaligus.</div>' +
+        '<div class="note">Excel: ketujuh laporan. PDF: Penyesuaian Stok Barang, Item Requisition Detail, Purchase Order Detail (Purchase Flow History dan Mutasi per Gudang versi PDF menyusul; pakai Excel dulu). Boleh pilih beberapa file sekaligus.</div>' +
         '<div class="da-lap" id="daLap"></div><div id="daPrev"></div><h4 style="margin:14px 0 4px">Riwayat unggah</h4><div id="daRiw" class="note">Memuat...</div>';
       b.querySelector('#daPilih').onclick = function () { b.querySelector('#daF').click(); };
       b.querySelector('#daF').onchange = function () { var fs = Array.prototype.slice.call(this.files || []); this.value = ''; antre(fs); };
@@ -217,6 +220,8 @@
       var k = D.kenali(rows), o;
       if (!k.jenis) return {err: 'Jenis laporan tidak dikenali. Yang bisa: ' + Object.keys(D.NAMA).map(function (x) { return D.NAMA[x]; }).join(', ') + '.'};
       if (k.jenis === 'mutasi') { o = MCx().parse(rows); if (o.err) return o; return {jenis: 'mutasi', dari: o.dari, sampai: o.sampai, mut: o, warn: o.warn || []}; }
+      if (k.jenis === 'cip') { o = root.CIPB ? root.CIPB.baca(rows) : {err: 'Berkas buku-besar.js belum termuat. Muat ulang halaman (Ctrl+F5).'}; if (o.err) return o; return {jenis: 'cip', dari: o.dari, sampai: o.sampai, cip: o, warn: o.warn || []}; }
+      if (k.jenis === 'ri') { o = root.BRI ? root.BRI.bacaRi(rows) : {err: 'Berkas bast-ri.js belum termuat.'}; if (o.err) return o; return {jenis: 'ri', dari: k.dari, sampai: k.sampai, ri: o.ri, warn: []}; }
       o = k.jenis === 'ppbj' ? D.parsePpbj(rows) : k.jenis === 'po' ? D.parsePo(rows) : k.jenis === 'alur' ? D.parseAlur(rows) : D.parseIa(rows);
       if (o.err) return o; o.jenis = k.jenis; o.dari = k.dari; o.sampai = k.sampai; return o;
     }
@@ -246,6 +251,8 @@
       else if (o.jenis === 'po') { var v = {}, nil = 0; o.rows.forEach(function (x) { v[x.supplier] = 1; nil += x.total || 0; }); tulis('<p><b>' + nf(o.nPo) + ' PO</b>, ' + nf(o.rows.length) + ' baris barang, ' + nf(Object.keys(v).length) + ' vendor, nilai ' + rp(nil) + '. Data PO pada periode ini diganti; periode lain tetap.</p>', true); }
       else if (o.jenis === 'alur') { tulis('<p><b>' + nf(o.rows.length) + ' baris alur</b>: ' + nf(o.st.ri) + ' dengan penerimaan barang (RI), ' + nf(o.st.belumPo) + ' PPBJ belum ada PO. Digabung per PO: PO yang ada di file diperbarui (penerimaan, faktur, pembayaran terbaru), PO lain yang sudah tersimpan tetap. Boleh unggah rentang sebulan.</p>', true); }
       else if (o.jenis === 'mutasi') { tulis('<p><b>' + nf(o.mut.rows.length) + ' transaksi</b>, ' + nf(o.mut.saldo.length) + ' saldo awal, gudang ' + esc(o.mut.gudang.join(', ')) + '. Data Mutasi Accurate pada periode ini diganti.</p>', true); }
+      else if (o.jenis === 'ri') { var nr = {}; o.ri.forEach(function (x) { nr[x.no] = 1; }); tulis('<p><b>' + nf(Object.keys(nr).length) + ' penerimaan (RI)</b>, ' + nf(o.ri.length) + ' baris barang dan jasa. RI yang ada di file diganti seluruh barisnya; RI lain tetap.</p>', true); }
+      else if (o.jenis === 'cip') { var c = o.cip; tulis('<p><b>' + nf(c.baris.length) + ' transaksi</b> akun ' + esc(c.akun) + ': masuk ' + rp(c.deb) + ', keluar ' + rp(c.kre) + ' (' + nf(c.nJurnal) + ' jurnal pemindahan), saldo akhir ' + rp(c.akhir) + '. Data buku besar pada periode ini diganti; pilihan Anda dan tanda done di BAST tetap.</p>' + (c.beda ? '<p class="da-w"><b>Jumlah transaksi berbeda ' + rp(c.beda) + ' dari saldo akhir di berkas.</b> Mungkin berkasnya terpotong. Sebaiknya unduh ulang dari Accurate.</p>' : ''), true); }
       else if (o.jenis === 'ia') {
         if (!o.tanpaNomor) tulis('<p><b>' + nf(o.ia.length) + ' IA</b>, semua bernomor.</p>', true);
         else {
@@ -267,7 +274,7 @@
         if (a === 'batal') { card.remove(); return; }
         b.disabled = true; var st = card.querySelector('[data-da="st"]'), kabar = function (m) { if (st) st.textContent = m; }; kabar('Menyimpan...');
         simpan(o, kabar).then(function (r) {
-          toast(r.msg || (r.ok ? 'Tersimpan.' : 'Gagal.'), !r.ok);
+          if (!r.ok && root.CIPB) r.msg = root.CIPB.pesanLama(r.msg); toast(r.msg || (r.ok ? 'Tersimpan.' : 'Gagal.'), !r.ok);
           if (!r.ok) { b.disabled = false; kabar(r.msg || 'Gagal.'); return; }
           card.innerHTML = '<b>' + esc(D.NAMA[o.jenis]) + ':</b> ' + esc(r.msg || 'tersimpan.'); card.style.borderColor = 'var(--ok,#1d6b35)';
           S.L = null; riwayat();
@@ -281,6 +288,8 @@
       if (o.jenis === 'ppbj') return api({action: 'adminPpbjAccImpor', ppbj: o.ppbj}).then(function (r) { return catat(r, o.nBaris, o.ppbj.length + ' PPBJ'); });
       if (o.jenis === 'po') return api({action: 'adminAccPoImpor', rows: o.rows, dari: o.dari, sampai: o.sampai});
       if (o.jenis === 'alur') return api({action: 'adminAccAlurImpor', rows: o.rows, dari: o.dari, sampai: o.sampai});
+      if (o.jenis === 'ri') return api({action: 'adminBastRiImpor', ri: o.ri}).then(function (r) { return catat(r, o.ri.length, ''); });
+      if (o.jenis === 'cip') { var c = o.cip; return api({action: 'adminCipImpor', akun: c.akun, dari: c.dari, sampai: c.sampai, awal: c.awal, akhir: c.akhir, adaStatus: c.adaStatus, paksa: !!c.beda, baris: c.baris}); }
       if (o.jenis === 'mutasi') return MCx().simpan(o.mut, api, kabar).then(function (r) { return catat(r, o.mut.rows.length, o.mut.gudang.join(', ')); });
       var L = o.simpanIa || o.ia.filter(function (x) { return x.no; });
       var bersih = L.map(function (x) { return {no: x.no, tgl: x.tgl, ket: x.ket, ppbj: x.ppbj, nilai: x.nilai, akun: x.akun, items: x.items}; });

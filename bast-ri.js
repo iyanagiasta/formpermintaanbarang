@@ -86,7 +86,7 @@
   function kotakAngka(n, t) { return '<div><b>' + n + '</b><span>' + t + '</span></div>'; }
   function gambar(pesan) {
     var d = S.d, h = '<div class="card"><h3 style="margin:0">RI jasa / barang non-persediaan</h3>' +
-      '<div class="note">Dasarnya buku besar akun CIP dari Purchasing (RI, IA, PRT). RI yang dibukukan ke CIP masuk ke BAST sesuai PPBJ-nya; yang berstatus <b>done</b> dianggap sudah di BAST dan dilewati. Nilai RI diambil dari buku besar. Unggah ulang kapan saja: nilai yang berubah ikut diperbarui.</div>';
+      '<div class="note">Dasarnya buku besar akun CIP, dari Purchasing atau langsung dari Accurate (RI, IA, PRT). RI yang dibukukan ke CIP masuk ke BAST sesuai PPBJ-nya; yang berstatus <b>done</b> dianggap sudah di BAST dan dilewati. Nilai RI diambil dari buku besar. Unggah ulang kapan saja: nilai yang berubah ikut diperbarui.</div>';
     if (d.ada) h += '<div class="bri-sum">' + kotakAngka(d.nRiBb, 'RI di buku besar') + kotakAngka(d.done, 'RI done (sudah di BAST)') + kotakAngka(d.sudah, 'RI sudah ada di BAST') + kotakAngka(d.nSiap, 'RI siap masuk') + kotakAngka(d.nTanpa, 'RI tanpa PPBJ') + (d.lewati ? kotakAngka(d.lewati, 'RI dilewati') : '') + (d.nPrt ? kotakAngka(d.nPrt, 'Retur (PRT)') : '') + '</div>';
     else h += '<div class="bri-warn">Buku besar CIP belum diunggah.</div>';
     if (d.nIaTanpa) h += '<div class="bri-warn"><b>' + d.nIaTanpa + ' IA</b> ada di buku besar tetapi belum ada di data IA sistem (belum diunggah laporan IA-nya): ' + esc(d.iaTanpa.slice(0, 8).join(', ')) + (d.nIaTanpa > 8 ? ', ...' : '') + '</div>';
@@ -191,9 +191,14 @@
   function unggahBb(file) {
     info('Membaca buku besar...');
     bacaExcel(file).then(function (rows) {
+      var c = root.CIPB ? root.CIPB.baca(rows) : null;   // T240: berkas langsung dari Accurate (sama dengan tab Data Accurate); berkas Purchasing memakai pembaca lama
+      if (c && !c.err && !c.beda) {
+        info(c.baris.length + ' transaksi terbaca. Menyimpan...');
+        return api({action: 'adminCipImpor', akun: c.akun, dari: c.dari, sampai: c.sampai, awal: c.awal, akhir: c.akhir, adaStatus: c.adaStatus, baris: c.baris}).then(function (r) { toast(r.msg || (r.ok ? 'Tersimpan.' : 'Gagal.'), !r.ok); selesai(r.msg); });
+      }
       var o = BRI.bacaBukuBesar(rows); if (o.err) { info(''); toast(o.err, true); return; }
-      info(o.nRi + ' RI, ' + o.nIa + ' IA, ' + o.nPrt + ' retur terbaca. Menyimpan...' + (o.adaStatus ? '' : ' (kolom STATUS tidak ditemukan: semua dianggap belum di BAST)'));
-      return api({action: 'adminBastBbImpor', baris: o.baris}).then(function (r) { toast(r.msg || (r.ok ? 'Tersimpan.' : 'Gagal.'), !r.ok); selesai(r.msg); });
+      info(o.nRi + ' RI, ' + o.nIa + ' IA, ' + o.nPrt + ' retur terbaca. Menyimpan...' + (o.adaStatus ? '' : ' (kolom STATUS tidak ditemukan: tanda done yang sudah tersimpan dipertahankan)'));
+      return api({action: 'adminBastBbImpor', baris: o.baris, adaStatus: o.adaStatus}).then(function (r) { toast(r.msg || (r.ok ? 'Tersimpan.' : 'Gagal.'), !r.ok); selesai(r.msg); });
     }).catch(function (e) { info(''); toast('Excel gagal dibaca: ' + (e && e.message ? e.message : e), true); });
   }
   function unggahRi(file) {

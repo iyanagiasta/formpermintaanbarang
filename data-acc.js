@@ -183,11 +183,12 @@
     gaya();
     var S = {tab: 'unggah', q: '', st: '', hari: '', L: null, buka: {}};
     el.innerHTML = '<div class="card"><h3 style="margin-top:0">Data Accurate</h3><div class="note">Satu tempat unggah laporan Accurate. Jenis laporan dikenali otomatis dari judulnya; isi diperiksa dulu sebelum disimpan. Stok sistem gudang tidak diubah.</div>' +
-      '<div class="da-t" role="tablist"><button data-dt="unggah">Unggah</button><button data-dt="cip">Buku Besar CIP</button><button data-dt="order">Status order per PPBJ</button><button data-dt="perlu">PO belum tertaut PPBJ</button><button data-dt="faktur">Faktur tanpa penerimaan</button></div><div id="daBox"></div></div>';
+      '<div class="da-t" role="tablist"><button data-dt="unggah">Unggah</button><button data-dt="cip">Buku Besar CIP</button><button data-dt="tunggu">Barang menunggu</button><button data-dt="order">Status order per PPBJ</button><button data-dt="perlu">PO belum tertaut PPBJ</button><button data-dt="faktur">Faktur tanpa penerimaan</button></div><div id="daBox"></div></div>';
     el.querySelector('.da-t').onclick = function (e) { var b = e.target.closest('[data-dt]'); if (!b) return; S.tab = b.getAttribute('data-dt'); gambar(); };
     function box() { return el.querySelector('#daBox'); }
-    function gambar() { el.querySelectorAll('[data-dt]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-dt') === S.tab); }); ({unggah: tabUnggah, cip: tabCip, order: tabOrder, perlu: tabPerlu, faktur: tabFaktur})[S.tab](box()); }
+    function gambar() { el.querySelectorAll('[data-dt]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-dt') === S.tab); }); ({unggah: tabUnggah, cip: tabCip, tunggu: tabTunggu, order: tabOrder, perlu: tabPerlu, faktur: tabFaktur})[S.tab](box()); }
 
+    function tabTunggu(b) { b.innerHTML = '<div id="daTg"></div>'; if (root.BTNG) root.BTNG.mount(b.firstChild, api, toast); else b.textContent = 'Berkas barang-tunggu.js belum termuat. Muat ulang halaman (Ctrl+F5).'; }   // T243
     function tabCip(b) { b.innerHTML = '<div id="daCip"></div>'; if (root.CIPB) root.CIPB.mount(b.firstChild, api, toast); else b.textContent = 'Berkas buku-besar.js belum termuat. Muat ulang halaman (Ctrl+F5).'; }
 
     /* ---------- Unggah ---------- */

@@ -210,6 +210,8 @@
       if (ok) toast('Excel siap.');
     }
   };
+  /** Dipakai bersama layar T241 sampai T243 (gaya, angka, tanggal). */
+  B.alat = {gaya: gaya, esc: esc, ang: ang, rp: rp, tg: tg, lama: lama};
   /** Teks status pembukuan untuk satu baris daftar BAST. s = isi adminCipBastBaca.bast[id]. */
   B.capBast = function (s) {
     if (!s) return ''; var j = (s.jur || []).map(function (x) { return x.no + ' ' + tg(x.tgl) + (x.bast ? ', BAST Accounting ' + x.bast : ''); }).join('; ');

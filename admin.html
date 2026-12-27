@@ -126,7 +126,7 @@ td small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tema-halaman.css">
 <link rel="stylesheet" href="admin-hp.css">
-<script src="cari-pintar.js"></script><script src="cari-indeks.js?v=102"></script><script src="stok-baru.js?v=229"></script><script src="susun-admin.js?v=230"></script><script src="susun-resep.js?v=230"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
+<script src="cari-pintar.js"></script><script src="cari-indeks.js?v=102"></script><script src="unduh-stok.js?v=244"></script><script src="stok-baru.js?v=244"></script><script src="susun-admin.js?v=230"></script><script src="susun-resep.js?v=230"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
 <link rel="stylesheet" href="gaya-baru.css">
 <link rel="stylesheet" href="halaman-wah.css?v=2"><link rel="stylesheet" href="admin-wah.css?v=3"><link rel="stylesheet" href="admin-baru.css?v=229"><link rel="stylesheet" href="mutasi-baru.css?v=225"><link rel="stylesheet" href="stok-baru.css?v=229"><link rel="stylesheet" href="rak-admin.css?v=230"><link rel="stylesheet" href="susun-admin.css?v=230"><script src="wah-init.js?v=1"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -661,26 +661,11 @@ function stokExcelTanpaHarga(TH){
   var a=[["Kode Barang","Nama Barang","Satuan","Stok","Harga"]].concat(TH.map(function(x){return [x.kode,x.nama,x.satuan,x.stok,""];}));
   var wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),"Tanpa Harga");XLSX.writeFile(wb,NB.buat("xlsx","Barang Tanpa Harga"));
 }
-/** Unduh semua stok (Excel), termasuk yang stoknya kosong. */
-async function stokUnduhSemua(b){
-  if(BUSY)return;BUSY=true;b.disabled=true;var t0=b.textContent;b.textContent="Menyiapkan...";
-  try{
-    var r=await api({action:"adminStokList",q:"",hanyaStok:false,semua:true});
-    if(!r.ok){toast(r.msg||"Gagal.",true);}
-    else{
-      var iB=(r.sumber||SUMB).indexOf("Bekas"),iM=(r.sumber||SUMB).indexOf("Moka"),iA=(r.sumber||SUMB).indexOf("Accurate");
-      var rows=[["Kode Barang","Nama Barang","Stok Moka","Stok Accurate","Stok Bekas","Total Stok"]].concat((r.data||[]).map(function(x){return [x.kode,x.nama,x.q[iM]||0,x.q[iA]||0,x.q[iB]||0,x.total];}));
-      var d=new Date(),p=function(n){return String(n).padStart(2,"0");};
-      if(unduhXlsx("stok_keseluruhan_"+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+".xlsx","Stok",rows,[16,44,12,14,12,12]))toast("Unduhan siap: "+(r.data||[]).length+" barang.");
-    }
-  }catch(e){toast("Gagal terhubung ke server.",true);}
-  BUSY=false;b.disabled=false;b.textContent=t0;
-}
 function drawStok(total,q,hs){
   pane().innerHTML=
    STOKALAT.unggah()+STOKALAT.jenis()+STOKALAT.hitung()+STOKALAT.manual()+STOKALAT.harga()+STOKALAT.tanpa()+STOKALAT.sinkron()+
    '<div id="kform"></div>'+
-   '<div class="bar"><input id="sq" placeholder="Cari kode atau nama barang..." value="'+esc(q)+'"><label><input type="checkbox" id="hs"'+(hs?" checked":"")+'> Hanya yang ada stok</label><button class="gh" id="scari">Cari</button><button class="gh" id="sx">Unduh semua stok (Excel)</button><button class="gh" id="idxseg" title="Muat ulang daftar barang dan stok dari server">Segarkan</button><span class="note" id="idxinfo"></span></div>'+
+   '<div class="bar"><input id="sq" placeholder="Cari kode atau nama barang..." value="'+esc(q)+'"><label><input type="checkbox" id="hs"'+(hs?" checked":"")+'> Hanya yang ada stok</label><button class="gh" id="scari">Cari</button><button class="gh" id="sx" aria-expanded="false">Unduh stok (Excel)</button><button class="gh" id="idxseg" title="Muat ulang daftar barang dan stok dari server">Segarkan</button><span class="note" id="idxinfo"></span></div><div id="udbox"></div>'+
    (STOKR?'<div class="sum"><div><b>'+fmtN(STOKR.moka)+'</b><span>Stok Moka</span><br><small>Nilai '+rp(STOKR.nilaiMoka)+'</small></div><div><b>'+fmtN(STOKR.accurate)+'</b><span>Stok Accurate</span><br><small>Nilai '+rp(STOKR.nilaiAccurate)+'</small></div><div><b>'+rp(STOKR.nilaiTotal)+'</b><span>Total nilai persediaan (Moka + Accurate)</span></div><div><b>'+STOKR.tanpaHarga+'</b><span>Barang berstok belum ada harga</span><br><small>nilai belum lengkap, isi bertahap</small></div></div>':'')+
    '<div class="note">Menampilkan '+STOK.length+' dari '+total+' barang. Ringkasan di atas mengikuti pencarian (semua hasil, bukan hanya yang tampil). Nilai = stok x harga satuan di sheet Harga (perkiraan, bukan angka resmi Accurate/Moka). Bekas tidak dinilai.</div>'+
    (STOK.length?'<table><thead><tr><th>Kode / Barang</th>'+SUMB.map(function(s){return '<th class="nm">'+esc(s)+'</th>';}).join("")+'<th class="nm">Total</th><th class="nm">Harga</th><th class="nm">Nilai Moka</th><th class="nm">Nilai Accurate</th><th>Aksi</th></tr></thead><tbody>'+
@@ -698,7 +683,7 @@ function drawStok(total,q,hs){
   (function(){var sg=document.getElementById("idxseg"),ii=document.getElementById("idxinfo");
     if(ii&&window.IDX&&IDX.ada()&&IDX.waktu())ii.textContent="Data diperbarui "+new Date(IDX.waktu()).toLocaleTimeString("id-ID",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
     if(sg)sg.onclick=async function(){sg.disabled=true;sg.textContent="Memuat...";try{await IDX.segarkan();}catch(e){}sg.disabled=false;sg.textContent="Segarkan";loadStok();};})();
-  document.getElementById("sx").onclick=function(){stokUnduhSemua(this);};
+  document.getElementById("sx").onclick=function(){var k=document.getElementById("udbox"),b=!!k.firstChild;this.setAttribute("aria-expanded",!b);if(b){k.innerHTML="";return;}UDS.mount(k,api,toast,{q:document.getElementById("sq").value,judul:true});k.scrollIntoView({block:"nearest"});};   /* T244: unduh-stok.js */
   document.getElementById("sq").onkeydown=function(e){if(e.key==="Enter")loadStok();};prediksi(document.getElementById("sq"),function(){loadStok();});
   pane().querySelectorAll("[data-kor]").forEach(function(b){b.onclick=function(){formKoreksi(STOK[Number(b.getAttribute("data-kor"))]);};});
 }

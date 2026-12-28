@@ -1181,6 +1181,7 @@ async function kirim(){
       addRow();var tr=document.querySelector("#rows tr:last-child");
       tr.querySelector(".nama").value=it.nama;tr.querySelector(".kode").value=(it.kode==="BARU"?"":it.kode);tr.querySelector(".sat").value=it.satuan;tr.querySelector(".jml").value=it.jumlah;
       if(it.semula!=null){var sm=document.createElement("div");sm.className="semula";sm.style.cssText="font-size:6pt;line-height:1.1;text-align:center;color:#5b6b75";sm.textContent="semula "+String(it.semula).replace(".",",");var jm=tr.querySelector(".jml");jm.style.height="4.6mm";jm.parentNode.insertBefore(sm,jm.nextSibling);sm.style.paddingBottom=".6mm";}   // T245
+      if(it.kembali>0){var kb=document.createElement("div");kb.className="semula";kb.style.cssText="font-size:6pt;line-height:1.1;text-align:center;color:#5b6b75;padding-bottom:.6mm";kb.textContent="kembali "+String(it.kembali).replace(".",",");var jk=tr.querySelector(".jml");jk.style.height="4.6mm";jk.parentNode.appendChild(kb);}   // T249
       if(it.meter&&window.SERI){var w=tr.querySelector(".seriwrap");if(w)w.innerHTML=SERI.baris(it);}
     });
     if((d.barangKembali||[]).length){   // T245

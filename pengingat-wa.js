@@ -15,8 +15,10 @@ var PWX=(function(){
     if(!k)return "";
     return " "+(k===items.length?(items.length===1?(items[0].jenis==="Pengembalian"?"Pengembalian ini":"Permintaan ini"):"Seluruhnya"):k+" di antaranya")+" telah melewati batas waktu persetujuan ("+B+" hari)."+(kk?" Mohon kiranya dapat diprioritaskan.":"");
   }
+  /* T247: harga satuan (beli terakhir) hanya ada pada barang pesan PPBJ. undefined = pesan lain atau server lama, null = belum ada harga */
+  function harga(h){if(h===undefined)return "";if(h===null)return " @ harga belum ada";var p=(Math.round(h*100)/100).toFixed(2).split(".");return " @ Rp "+p[0].replace(/\B(?=(\d{3})+$)/g,".")+(p[1]==="00"?"":","+p[1]);}
   function barang(list,n,M){
-    var t=(list||[]).slice(0,M).map(function(b){return "   - "+b.kode+" - "+b.nama+" - "+(Math.round(Number(b.jml)*100)/100)+" "+b.sat;});
+    var t=(list||[]).slice(0,M).map(function(b){return "   - "+b.kode+" - "+b.nama+" - "+(Math.round(Number(b.jml)*100)/100)+" "+b.sat+harga(b.hrg);});
     if(n>M)t.push("   - +"+(n-M)+" barang lainnya (lengkapnya di tautan)");
     return t.join("\n");
   }

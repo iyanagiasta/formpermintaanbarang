@@ -67,7 +67,7 @@ var PAU2=(function(){
   function barangKembali(){
     var M=!!ST.r.multi;   /* T219: proyek per baris bila dokumen memuat beberapa proyek */
     var rows=ST.items.map(function(x,i){return '<tr><td><b>'+esc(x.nama)+'</b> <small>'+esc(x.kode)+' · '+esc(x.satuan||"")+'</small></td><td>'+x.jumlah+'</td><td><input type="number" min="0" max="'+x.jumlah+'" step="any" data-i="'+i+'" data-f="jt" value="'+esc(x.jt)+'" style="width:90px"></td>'+(M?'<td><input data-i="'+i+'" data-f="ppbj" data-t="1" list="pu2dl" value="'+esc(x.ppbj)+'" style="min-width:170px" aria-label="Proyek baris ini"></td>':'')+'</tr>';}).join("");
-    return '<div class="note" style="margin-top:8px"><b>Jumlah diterima gudang</b> (stok Accurate ikut disesuaikan; tidak boleh melebihi yang diajukan)</div><table><thead><tr><th>Barang</th><th>Diajukan</th><th>Diterima</th>'+(M?'<th>Proyek</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table>';
+    return '<div class="note" style="margin-top:8px"><b>Jumlah diterima gudang</b> (stok asalnya ikut disesuaikan; tidak boleh melebihi yang diajukan)</div><table><thead><tr><th>Barang</th><th>Diajukan</th><th>Diterima</th>'+(M?'<th>Proyek</th>':'')+'</tr></thead><tbody>'+rows+'</tbody></table>';
   }
   function riwayat(){
     var L=ST.r.riwayat||[];if(!L.length)return "";

@@ -8,7 +8,7 @@
    - Setelah ada aksi tulis yang berhasil, indeks ditandai kotor dan dimuat ulang (versi sama = tanpa kirim ulang data). */
 var IDX=(function(){
   var KEY="sctk_idx_v1",KAKI="sctk_idx_akhir",L=[],ver="",wkt="",sumber=["Bekas","Moka","Accurate"],tUp=0,sedang=null,perlu=false,kotorF=false,dengar=[],apiFn=null,ok=false;
-  var MENULIS=/^(adminStokImport|adminKoreksi|adminHarga|adminSerah|adminSerahRevisi|adminSerahSemua|adminHargaAccTerapkan|adminOrderTerima|adminOrderBuat|adminJenisImport|adminJenisSet|adminOpnameProses|adminImporOpname|adminKembaliTerima|adminLamaImpor|adminLamaBatal|adminMbAcc|adminMbAccurate|adminIdBarcodeIsi|labelRakSimpan|adminTarikRak|adminSinkron|kbSimpan|plTerima)$/;
+  var MENULIS=/^(adminStokImport|adminKoreksi|adminHarga|adminSerah|adminSerahRevisi|adminSerahSemua|adminHargaAccTerapkan|adminOrderTerima|adminOrderBuat|adminJenisImport|adminJenisSet|adminOpnameProses|adminImporOpname|adminKembaliTerima|adminKbtPindahAsal|adminLamaImpor|adminLamaBatal|adminMbAcc|adminMbAccurate|adminIdBarcodeIsi|labelRakSimpan|adminTarikRak|adminSinkron|kbSimpan|plTerima)$/;
   function r3(x){return Math.round(x*1000)/1000;}
   function teks(b){return b.nama+" "+b.kode;}
   function kk(s){return String(s==null?"":s).trim().toLowerCase().replace(/[^a-z0-9]/g,"");}

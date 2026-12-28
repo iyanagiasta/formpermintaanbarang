@@ -124,7 +124,7 @@
         var nm = it ? wrap(F, 8.5, it.nama || "", cols[2] - 3) : [""];
         if (it && kembali && d.multi && it.proyek) nm = nm.concat(wrap(F, 8.5, "Proyek: " + it.proyek, cols[2] - 3));   // T219
         if (it && it.meter) nm = nm.concat(wrap(F, 8.5, "No seri: " + ((it.seri && it.seri.length) ? it.seri.join(", ") : "-") + (it.seriKurang > 0 ? " (belum lengkap, kurang " + it.seriKurang + ")" : ""), cols[2] - 3));   // T124
-        var sml = it && it.semula != null, h = Math.max(sml ? 7.6 : 5.4, nm.length * 3.75 + 1.6), xx = X0;   // T245: "semula" di bawah jumlah
+        var sml = it && it.semula != null, kbl = it && it.kembali > 0, h = Math.max(5.4 + (sml ? 2.2 : 0) + (kbl ? 2.2 : 0), nm.length * 3.75 + 1.6), xx = X0;   // T245: "semula" di bawah jumlah
         G(X0, y, X0 + CW, y, .15, SOFT);
         cols.forEach(function (c, i) { if (i > 0) G(xx, y, xx, y + h, .15, SOFT); xx += c; });
         if (it) {
@@ -137,6 +137,7 @@
             xx += cols[i];
           });
           if (sml) T("semula " + fmtN(it.semula), X0 + cols[0] + cols[1] + cols[2] + cols[3], base + 2.6, 5.8, F, MUT, { al: "c", w: cols[4] });
+          if (kbl) T("kembali " + fmtN(it.kembali), X0 + cols[0] + cols[1] + cols[2] + cols[3], base + (sml ? 4.8 : 2.6), 5.8, F, MUT, { al: "c", w: cols[4] });   // T249: kembali, qty tetap karena IA memakai qty semula
         } else { T(String(k + 1), X0, mid(y, 5.4, 8.5), 8.5, F, INK, { al: "c", w: cols[0] }); }
         y += h;
       });

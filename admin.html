@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex,nofollow">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-<script src="pdfbukti.js?v=219"></script><script src="seri-meter.js?v=222"></script><script src="tera-meter.js?v=222"></script><script src="meter-air.js?v=222"></script><script src="efisiensi.js?v=221"></script>
+<script src="pdfbukti.js?v=245"></script><script src="kembali-bpb.js?v=245"></script><script src="seri-meter.js?v=222"></script><script src="tera-meter.js?v=222"></script><script src="meter-air.js?v=222"></script><script src="efisiensi.js?v=221"></script>
 <script src="mb-excel.js?v=38"></script>
 <script src="laporan.js"></script>
 <script src="pengingat-wa.js?v=224"></script><script src="admin-kerja.js?v=224"></script><script src="nilai-stok.js?v=221"></script>
@@ -19,8 +19,8 @@
 <script src="buffer-unduh.js?v=1"></script>
 <script src="kb-impor.js"></script>
 <script src="serah-edit.js"></script>
-<script src="accurate-ubah.js?v=45"></script>
-<script src="bpb-detail.js?v=131"></script>
+<script src="accurate-ubah.js?v=245"></script>
+<script src="bpb-detail.js?v=245"></script>
 <script src="notif-bell.js?v=147"></script>
 <script src="accurate-ubah2.js?v=219"></script>
 <script src="accurate-terima.js?v=163"></script>
@@ -1609,7 +1609,7 @@ async function loadAccurate(segar){
   try{
     var r=await api(segar===true?{action:"adminPaList",segar:1}:{action:"adminPaList"});
     if(!r.ok){toast(r.msg||"Gagal.",true);return;}
-    PA.rows=r.rows||[];PA.ring=r.ringkas;PA.rowsT=r.rowsT||[];PA.ringT=r.ringkasT||null;drawAccurate();
+    PA.rows=r.rows||[];PA.ring=r.ringkas;PA.rowsT=r.rowsT||[];PA.ringT=r.ringkasT||null;PA.kbPeriksa=r.kbPeriksa||[];PA.kbLama=r.kbLama||[];drawAccurate();
   }catch(e){toast("Gagal terhubung ke server.",true);}
 }
 function paTampil(){
@@ -1634,8 +1634,8 @@ function drawAccurate(){
   var body=vis.slice(0,500).map(function(x){
     var merah=x.status==="Belum"&&x.umur>R.batas;
     return '<tr><td><input type="checkbox" data-pk="'+esc(x.key)+'"'+(PAS[x.key]?" checked":"")+'></td><td data-l="Tanggal">'+esc(x.tgl)+'</td><td data-l="Dokumen"><b>'+esc(x.doc)+'</b><small>'+esc(x.jenis)+'</small></td>'+
-      '<td data-l="No PPBJ">'+(x.ppbj?'<b>'+esc(x.ppbj)+'</b>':'<span class="bd w">belum ada</span>')+'</td><td data-l="Proyek">'+esc(x.proyek||"-")+'</td><td class="nm" data-l="Barang / Qty">'+x.n+' / '+fmtN(x.qty)+'</td><td data-l="Sumber stok">'+esc(x.sumber||"-")+'</td>'+
-      '<td data-l="Status">'+(x.status==="Sudah"?'<span class="bd d">Sudah</span><small>'+esc(x.noTrans)+'</small><small>'+esc(x.tglIn)+(x.oleh?" - "+esc(x.oleh):"")+'</small>':'<span class="bd '+(merah?"b":"w")+'">Belum</span><small>'+x.umur+' hari</small>'+(x.tahan?'<span class="bd b" title="Belum bisa diinput ke Accurate">Tertahan</span><small style="color:var(--red,#a82424)">'+esc(x.tahan)+(x.lintas?' &middot; <b>lintas bulan</b>':"")+'</small>':'<span class="bd d">Siap diinput</span>')+(x.nilai!=null?'<small>Rp '+fmtN(x.nilai)+'</small>':""))+'</td></tr>';
+      '<td data-l="No PPBJ">'+(x.ppbj?'<b>'+esc(x.ppbj)+'</b>':'<span class="bd w">belum ada</span>')+'</td><td data-l="Proyek">'+esc(x.proyek||"-")+'</td><td class="nm" data-l="Barang / Qty">'+x.n+' / '+fmtN(x.qty)+(x.semula!=null?'<small>semula '+fmtN(x.semula)+'</small>':'')+'</td><td data-l="Sumber stok">'+esc(x.sumber||"-")+'</td>'+
+      '<td data-l="Status">'+(x.termasuk?'<span class="bd d">'+(x.jenis==="Barang Keluar"?"Sudah kembali semua":"Termasuk di BPB")+'</span><small>tidak perlu diinput</small>':x.status==="Sudah"?'<span class="bd d">Sudah</span><small>'+esc(x.noTrans)+'</small><small>'+esc(x.tglIn)+(x.oleh?" - "+esc(x.oleh):"")+'</small>':'<span class="bd '+(merah?"b":"w")+'">Belum</span><small>'+x.umur+' hari</small>'+(x.tahan?'<span class="bd b" title="Belum bisa diinput ke Accurate">Tertahan</span><small style="color:var(--red,#a82424)">'+esc(x.tahan)+(x.lintas?' &middot; <b>lintas bulan</b>':"")+'</small>':'<span class="bd d">Siap diinput</span>')+(x.nilai!=null?'<small>Rp '+fmtN(x.nilai)+'</small>':""))+'</td></tr>';
   }).join("");
   var jenisOp=["","Barang Keluar","Pengembalian Masuk","Selisih Opname"].map(function(j){return '<option value="'+esc(j)+'"'+(PAF.jenis===j?" selected":"")+'>'+(j||"Semua jenis")+'</option>';}).join("");
   var ppSet={};PA.rows.forEach(function(x){if(x.ppbj)ppSet[x.ppbj]=1;});
@@ -1644,7 +1644,7 @@ function drawAccurate(){
    '<div class="sum"><div><b'+(R.belum?' style="color:'+(R.lewatBatas?"var(--red,#a82424)":"var(--warn-t,#6b4300)")+'"':"")+'>'+R.belum+'</b><span>Belum disesuaikan ke Accurate</span></div><div><b>'+R.tertua+' hari</b><span>Dokumen tertua yang belum</span></div><div><b'+(R.lewatBatas?' style="color:var(--red,#c0392b)"':"")+'>'+R.lewatBatas+'</b><span>Lewat batas '+R.batas+' hari</span></div><div><b>'+R.sudah+'</b><span>Sudah diinput</span></div></div>'+
    '<div class="bar"><span class="note" style="margin:0">Kesiapan:</span>'+[["","Semua"],["siap","Siap diinput ("+(R.siap==null?0:R.siap)+")"],["tahan","Tertahan ("+(R.tertahan||0)+")"]].map(function(o){return '<button class="chip'+(PAF.tahan===o[0]?" on":"")+'" data-pt="'+o[0]+'">'+o[1]+'</button>';}).join("")+'<button class="gh" id="pajb" title="Barang yang membuat stok Accurate di sistem berbeda dengan Accurate asli">Penjelas selisih stok Accurate</button><button class="gh" id="pakp" title="Lengkapi No PPBJ lewat pengingat">Buka Kotak Pengingat PPBJ</button></div>'+
    (R.tertahan?'<div class="note" style="border-left:3px solid var(--red,#a82424);padding-left:8px">'+R.tertahan+' dokumen belum bisa diinput ke Accurate karena No PPBJ belum ada atau belum terdaftar di sheet Proyek'+(R.tertahanLintasBulan?'; <b>'+R.tertahanLintasBulan+'</b> di antaranya dari bulan sebelumnya (akan terlambat masuk pembukuan bulan itu)':"")+'. Lengkapi lewat Kotak Pengingat PPBJ.</div>':"")+
-   '<div id="lxjb"></div>'+
+   '<div id="lxjb"></div>'+(window.KBPB?KBPB.panel(PA.kbPeriksa,PA.kbLama):"")+
    '<div class="bar" id="pastab" role="group" aria-label="Status input Accurate">'+[["Belum","Belum diinput ("+R.belum+")"],["Sudah","Sudah diinput ("+R.sudah+")"],["","Semua"]].map(function(o){return '<button class="chip'+(PAF.status===o[0]?" on":"")+'" data-ps="'+o[0]+'">'+o[1]+'</button>';}).join("")+'</div>'+
    '<div class="bar"><select id="paj">'+jenisOp+'</select><select id="pap" style="max-width:240px">'+ppOp+'</select><label class="fl">Dari <input type="date" id="pad" value="'+esc(PAF.dari)+'"></label><label class="fl">Sampai <input type="date" id="paz" value="'+esc(PAF.sampai)+'"></label>'+
    '<input id="paq" placeholder="Cari dokumen / proyek / No transaksi" value="'+esc(PAF.q)+'"><label class="fl"><input type="checkbox" id="paa"'+(PAF.acc?" checked":"")+'> hanya yang ada bagian dari stok Accurate</label><button class="gh" id="par">Segarkan</button></div>'+
@@ -1666,6 +1666,7 @@ function drawAccurate(){
   paBadge();if(window.PAT)PAT.pasangBar();
   $("pat").onclick=function(){paTandai(this,"sudah");};$("pab").onclick=function(){paTandai(this,"belum");};$("pah").onclick=function(){paHapus(this);};
   if(window.PAU)PAU.pasang();
+  if(window.KBPB)KBPB.pasang();
   if(window.PAU2)PAU2.pasang();
 }
 /** Nama berkas PDF bukti: "No BPB-Nama Proyek" (karakter terlarang di nama berkas diganti spasi; bila tanpa nama proyek, hanya nomor). */
@@ -2223,7 +2224,7 @@ function drawTerima(){
   var lab={siap:"Siap diterima ("+grp.siap.length+")",proses:"Dalam persetujuan ("+grp.proses.length+")",selesai:"Selesai / ditolak ("+grp.selesai.length+")"};
   var L=grp[KFIL]||[];
   pane().innerHTML='<div class="bar">'+Object.keys(lab).map(function(k){return '<button class="chip'+(KFIL===k?" on":"")+'" data-kf="'+k+'">'+lab[k]+'</button>';}).join("")+'<button class="gh" id="kref">Segarkan</button></div>'+
-   '<div class="note">Pengembalian barang sisa proyek. Stok <b>Accurate</b> bertambah saat Anda menekan <b>Terima</b>, setelah barang benar-benar ada di gudang.</div>'+
+   '<div class="note">Pengembalian barang sisa proyek. Stok <b>Accurate</b> bertambah saat Anda menekan <b>Terima</b>, setelah barang benar-benar ada di gudang. Qty BPB proyeknya ikut berkurang.</div>'+
    (KFIL==="proses"?'<div id="kb_k"></div><div id="pw_o"></div>':'')+
    (L.length?L.map(function(d,ix){
      var rows=d.items.map(function(it){return '<tr><td data-l="Barang"><b>'+esc(it.nama)+'</b><small>'+esc(it.kode)+' · '+esc(it.satuan||"")+(d.multi&&it.proyek?' · proyek '+esc(it.proyek):'')+'</small>'+OLH(it.kode)+'</td><td class="nm" data-l="Diajukan">'+fmtN(it.jumlah)+'</td>'+
@@ -2242,14 +2243,19 @@ function drawTerima(){
     var card=b.closest(".card"),items=[],bad=false;
     card.querySelectorAll(".kq").forEach(function(i){var v=i.value.trim().replace(",",".");if(v===""||isNaN(Number(v))||Number(v)<0)bad=true;items.push({no:Number(i.getAttribute("data-no")),jumlah:v});});
     if(bad){toast("Jumlah diterima harus angka 0 atau lebih.",true);return;}
-    if(!confirm("Terima barang ini secara fisik dan tambahkan ke stok Accurate?"))return;
     var bodyK={action:"adminKembaliTerima",id:b.getAttribute("data-kt"),items:items};   /* T124: meter air wajib nomor seri */
-    if(BUSY)return;BUSY=true;b.disabled=true;
+    /* T245: pratinjau BPB yang berkurang. Server lama tanpa pratinjau: konfirmasi seperti dulu. */
+    var simpanK=async function(bpb){
+    if(BUSY)return;if(bpb&&bpb.length)bodyK.bpb=bpb;BUSY=true;b.disabled=true;
     try{var rK=await api(bodyK);
-      if(!rK.ok&&rK.perluSeri){BUSY=false;b.disabled=false;toast(rK.msg,true);SERI.edit(api,rK.ref||bodyK.id,{toast:toast,selesai:function(){b.click();}});return;}
+      if(!rK.ok&&rK.perluSeri){BUSY=false;b.disabled=false;toast(rK.msg,true);SERI.edit(api,rK.ref||bodyK.id,{toast:toast,selesai:function(){simpanK(bpb);}});return;}
       toast(rK.msg||(rK.ok?"Berhasil.":"Gagal."),!rK.ok);if(rK.ok)await loadTerima();}
     catch(e){toast("Gagal terhubung ke server.",true);}
     BUSY=false;b.disabled=false;
+    };
+    if(BUSY)return;
+    if(window.KBPB&&await KBPB.pratinjau(card,{id:bodyK.id,items:items},simpanK))return;
+    if(confirm("Terima barang ini secara fisik dan tambahkan ke stok Accurate?"))await simpanK();
   };});
   pane().querySelectorAll("[data-kp]").forEach(function(b){b.onclick=function(){kirimAdmin(b,{action:"adminRemind",jenis:"persetujuan",id:b.getAttribute("data-kp")},loadTerima);};});
   if(KFIL==="proses"&&L.length)kbPengingat();

@@ -1180,8 +1180,13 @@ async function kirim(){
     d.items.forEach(function(it){
       addRow();var tr=document.querySelector("#rows tr:last-child");
       tr.querySelector(".nama").value=it.nama;tr.querySelector(".kode").value=(it.kode==="BARU"?"":it.kode);tr.querySelector(".sat").value=it.satuan;tr.querySelector(".jml").value=it.jumlah;
+      if(it.semula!=null){var sm=document.createElement("div");sm.className="semula";sm.style.cssText="font-size:6pt;line-height:1.1;text-align:center;color:#5b6b75";sm.textContent="semula "+String(it.semula).replace(".",",");var jm=tr.querySelector(".jml");jm.style.height="4.6mm";jm.parentNode.insertBefore(sm,jm.nextSibling);sm.style.paddingBottom=".6mm";}   // T245
       if(it.meter&&window.SERI){var w=tr.querySelector(".seriwrap");if(w)w.innerHTML=SERI.baris(it);}
     });
+    if((d.barangKembali||[]).length){   // T245
+      var bk=document.createElement("div");bk.className="reason";bk.id="bkbox";bk.style.cssText="border-bottom:.3mm solid var(--rule,#7f97a6);padding-bottom:.8mm";bk.innerHTML='<label>Barang kembali</label>'+d.barangKembali.map(function(b){return '<div style="font-size:8.5pt;line-height:1.35;padding:0 .6mm">'+esc2(b.nama)+": "+esc2(String(b.qty).replace(".",","))+(b.satuan?" "+esc2(b.satuan):"")+", "+esc2(b.bpk)+(b.tgl?", diterima "+esc2(b.tgl):"")+'</div>';}).join("");
+      var cbx=document.getElementById("catbox");cbx.parentNode.insertBefore(bk,cbx);
+    }
     for(var k=d.items.length;k<5;k++)addRow();
     number();
     set("peminta",pic.nama||d.by);set("atasan",d.atasan.nama);set("staff",d.staff.nama);set("mgrg",d.manager.nama);

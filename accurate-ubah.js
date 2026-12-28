@@ -16,6 +16,7 @@ var PAU=(function(){
     }).join("");
     o.firstChild.innerHTML='<b>Ubah barang keluar '+esc(ST.doc)+'</b>'+
       (ST.status==="Sudah"?'<div class="note" style="border-left:3px solid var(--red,#a82424);padding-left:8px">Dokumen ini sudah ditandai diinput ke Accurate. Setelah disimpan, sesuaikan juga di Accurate.</div>':'')+
+      ST.catatan.map(function(t){return '<div class="note">'+esc(t)+'</div>';}).join("")+
       '<div class="note">Stok Bekas/Moka/Accurate dan riwayat Mutasi ikut disesuaikan otomatis. Kolom "Di luar stok" tidak memengaruhi stok.</div>'+
       '<table><thead><tr><th>Barang</th><th>Bekas</th><th>Moka</th><th>Accurate</th><th>Di luar stok</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>'+
       '<div style="margin-top:8px"><input type="text" id="pau-q" placeholder="Tambah barang: cari kode atau nama..." style="width:100%"><div id="pau-h" class="note"></div></div>'+
@@ -62,7 +63,7 @@ var PAU=(function(){
   async function buka(key){
     var r=await api({action:"adminPaKeluarRinci",key:key});
     if(!r.ok){toast(r.msg||"Gagal.",true);return;}
-    ST={key:key,doc:r.doc,status:r.status,items:r.items.map(function(x){return {no:x.no,kode:x.kode,nama:x.nama,q:x.q.slice(),lain:x.lain||0,stok:x.stok,asal:{q:x.q.slice(),lain:x.lain||0}};})};
+    ST={key:key,catatan:r.catatan||[],doc:r.doc,status:r.status,items:r.items.map(function(x){return {no:x.no,kode:x.kode,nama:x.nama,q:x.q.slice(),lain:x.lain||0,stok:x.stok,asal:{q:x.q.slice(),lain:x.lain||0}};})};
     modal("");gambar();
   }
   function pasang(){

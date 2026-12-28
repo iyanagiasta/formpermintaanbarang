@@ -738,6 +738,7 @@ async function kirim(){
     var tr_=d.terima&&d.terima.waktu;
     if(d.status==="Selesai Diterima"||tr_){var nt=document.createElement("div");nt.style.cssText="margin:8px 0 0;font-size:12px;color:#17588f;border-top:1px dashed #9db0bc;padding-top:6px";
       nt.textContent="Barang diterima gudang"+(d.terima&&d.terima.nama?" oleh "+d.terima.nama:"")+(d.terima&&d.terima.waktu?" pada "+d.terima.waktu:"")+". Jumlah diterima: "+d.items.map(function(it,ix){return (ix+1)+") "+(it.diterima===""||it.diterima==null?it.jumlah:it.diterima);}).join(", ")+".";
+      if((d.kurangBpb||[]).length)nt.textContent+=" Mengurangi "+d.kurangBpb.map(function(b){return b.doc+": "+b.nama+" "+String(b.qty).replace(".",",");}).join("; ")+".";   // T245
       document.querySelector("#sheet .body").appendChild(nt);}
     var miss=d.ttdWhy||[];
     info((d.status==="Ditolak"?"Bukti PENGEMBALIAN DITOLAK ":"Bukti ")+d.id+" siap dicetak. Klik Simpan PDF."+(miss.length?" TTD belum tampil → "+miss.join("; "):""));

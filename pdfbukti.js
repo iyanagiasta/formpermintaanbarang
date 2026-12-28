@@ -124,7 +124,7 @@
         var nm = it ? wrap(F, 8.5, it.nama || "", cols[2] - 3) : [""];
         if (it && kembali && d.multi && it.proyek) nm = nm.concat(wrap(F, 8.5, "Proyek: " + it.proyek, cols[2] - 3));   // T219
         if (it && it.meter) nm = nm.concat(wrap(F, 8.5, "No seri: " + ((it.seri && it.seri.length) ? it.seri.join(", ") : "-") + (it.seriKurang > 0 ? " (belum lengkap, kurang " + it.seriKurang + ")" : ""), cols[2] - 3));   // T124
-        var h = Math.max(5.4, nm.length * 3.75 + 1.6), xx = X0;
+        var sml = it && it.semula != null, h = Math.max(sml ? 7.6 : 5.4, nm.length * 3.75 + 1.6), xx = X0;   // T245: "semula" di bawah jumlah
         G(X0, y, X0 + CW, y, .15, SOFT);
         cols.forEach(function (c, i) { if (i > 0) G(xx, y, xx, y + h, .15, SOFT); xx += c; });
         if (it) {
@@ -136,6 +136,7 @@
             else { var s = asc(v); while (s.length > 1 && lebar(F, 8.5, s) / MM > cols[i] - 2) s = s.slice(0, -1); T(s, xx + (i === 1 ? 1.5 : 0), base, 8.5, F, INK, i === 1 ? {} : { al: "c", w: cols[i] }); }
             xx += cols[i];
           });
+          if (sml) T("semula " + fmtN(it.semula), X0 + cols[0] + cols[1] + cols[2] + cols[3], base + 2.6, 5.8, F, MUT, { al: "c", w: cols[4] });
         } else { T(String(k + 1), X0, mid(y, 5.4, 8.5), 8.5, F, INK, { al: "c", w: cols[0] }); }
         y += h;
       });
@@ -149,6 +150,9 @@
         G(X0, y + h - .15, X0 + CW, y + h - .15, .3, RULE); y += h;
       }
       kotakTeks(pinj ? "Keperluan Peminjaman" : kembali ? "Keterangan (sisa proyek apa, kondisi barang)" : "Alasan Permintaan", [(d.alasan || "") + (pinj && d.ppbj ? " (No PPBJ: " + d.ppbj + ")" : "")]);
+      // T245: barang yang kembali (BPB) dan BPB yang dikurangi (BPK)
+      if (!kembali && !pinj && (d.barangKembali || []).length) kotakTeks("Barang kembali", d.barangKembali.map(function (b) { return b.nama + ": " + fmtN(b.qty) + (b.satuan ? " " + b.satuan : "") + ", " + b.bpk + (b.tgl ? ", diterima " + b.tgl : ""); }));
+      if (kembali && (d.kurangBpb || []).length) kotakTeks("Mengurangi BPB", d.kurangBpb.map(function (b) { return b.doc + ": " + b.nama + " " + fmtN(b.qty) + (b.satuan ? " " + b.satuan : ""); }));
       if (pinj && (d.kembali || []).length) {   // T188: riwayat pengembalian
         var rl = (d.kembali || []).map(function (ev) {
           if (ev.tolak) return (ev.w || "") + ": ajuan pengembalian" + (ev.pic ? " oleh PIC " + ev.pic : "") + " ditolak Gudang (" + (ev.oleh || "-") + "): " + (ev.ket || "-") + ".";

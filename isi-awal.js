@@ -20,6 +20,7 @@
     try {
       var byKode = {};
       DB.forEach(function (v) { var k = String(v.kode || "").trim().toUpperCase(); if (k && !byKode[k]) byKode[k] = v; });
+      DB.forEach(function (v) { (v.lama || []).forEach(function (k) { if (!byKode[k]) byKode[k] = v; }); });   // T246: kode lama
       var ok = [], tidak = [];
       d.forEach(function (x) {
         var it = byKode[x.kode]; if (!it) { tidak.push(x.kode); return; }

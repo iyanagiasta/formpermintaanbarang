@@ -101,7 +101,7 @@ table th:nth-child(6),table td:nth-child(6),colgroup col:nth-child(6){display:no
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tema-halaman.css">
 <link rel="stylesheet" href="lembar.css">
-<script src="cari-pintar.js"></script><script src="kembali-usul.js?v=3"></script><script src="seri-meter.js?v=125"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
+<script src="cari-pintar.js"></script><script src="kembali-usul.js?v=252"></script><script src="seri-meter.js?v=125"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
 <link rel="stylesheet" href="gaya-baru.css"><link rel="stylesheet" href="form-baru.css"><link rel="stylesheet" href="form-hp.css"><link rel="stylesheet" href="form-wah.css?v=1"><script src="wah-init.js?v=1"></script><link rel="stylesheet" href="form-wah.css?v=1">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -212,7 +212,7 @@ function addRow(){
 function proyOpts(q){var out=[];CARI.proyek(PROYEK,q,30).hasil.forEach(function(p){out.push({label:p.ppbj+" — "+p.ket,sub:(p.dept?p.dept+" · ":"")+p.status,value:p.ppbj,p:p});});return out;}
 /* T219: kolom proyek dokumen (tersembunyi) = proyek baris pertama; kompatibel dengan server lama */
 function sinkronPpbj(){var v="";document.querySelectorAll("#rows tr .proy").forEach(function(i){if(!v&&i.value.trim())v=i.value.trim();});document.getElementById("ppbj").value=v;}
-function proyUbah(tr){sinkronPpbj();if(window.KUSUL){KUSUL.baris(tr);KUSUL.ringkas();KUSUL.peringatan();}}
+function proyUbah(tr){sinkronPpbj();if(window.KUSUL){if(KUSUL.bpb)KUSUL.bpb();KUSUL.baris(tr);KUSUL.ringkas();KUSUL.peringatan();}}
 function samakanProyek(){
   var R=document.querySelectorAll("#rows tr"),v=R.length?R[0].querySelector(".proy").value.trim():"";
   if(!v){toast("Isi dulu proyek di baris 1.",false);return;}

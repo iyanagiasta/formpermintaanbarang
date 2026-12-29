@@ -36,6 +36,7 @@
       ".usul .ubr{flex:1;min-width:110px;max-width:200px;height:6px;border-radius:3px;background:#dbe6ee;overflow:hidden}.usul .ubr i{display:block;height:100%;background:#1a6cab}.usul .ubr i.lb{background:#c98a00}" +
       ".usul .uk{padding:12px;color:#4a5b66;font-size:12.5px}" +
       ".proinfo{font-size:10.5px;line-height:1.35;padding:1px 4px 3px;color:#1f3a4d}.proinfo:empty{display:none}.proinfo .bd{font-size:10px;line-height:1;padding:2px 5px;border-radius:5px;white-space:nowrap;background:#e4eef6;color:#17588f;display:inline-block;margin-top:2px}" +
+      ".bpbinfo{font-size:10.5px;line-height:1.35;padding:1px 4px 3px;color:#1f3a4d}.bpbinfo:empty{display:none}.bpbinfo b{white-space:nowrap}.bpbinfo .uw{display:block;margin-top:2px;padding:2px 5px;border-radius:5px;background:#fff0c9;color:#6b4300}" +
       ".proinfo .bd.wr{background:#fff0c9;color:#6b4300}.proinfo .uw{display:block;margin-top:2px;padding:2px 5px;border-radius:5px;background:#fff0c9;color:#6b4300}.proinfo .uq{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:2px}" +
       ".proinfo .ubr{flex:1;min-width:50px;max-width:90px;height:4px;border-radius:2px;background:#dbe6ee;overflow:hidden}.proinfo .ubr i{display:block;height:100%;background:#1a6cab}.proinfo .ubr i.lb{background:#c98a00}" +
       "#ringkas{margin:2mm 0 0;font-size:12.5px;color:#0d1f2d}#ringkas .rh{color:#4a5b66;margin-bottom:4px}#ringkas .rc{display:inline-block;border:1px solid #b6cad6;border-radius:7px;padding:3px 9px;margin:0 6px 5px 0;background:#f5fafc}";
@@ -177,10 +178,10 @@
       if (tok !== S.tok) return;
       if (!r || !r.ok) { pesan((r && r.msg) || "Daftar proyek belum bisa dimuat. Isi proyek secara manual."); S.data = []; return; }
       S.data = r.data || []; S.dari = r.dari || 1; S.total = r.total || S.data.length; gambar();
-      tr._usul = S.data; tr._usulSat = S.sat; infoBaris(tr);
+      tr._usul = S.data; tr._usulSat = S.sat; infoBaris(tr); bpb();
     }).catch(function () { if (tok === S.tok) { pesan("Daftar proyek belum bisa dimuat. Isi proyek secara manual."); S.data = []; } });
   }
-  function reset() { S.tok++; S.cache = {}; S.tr = null; S.last = ""; sembunyi(); }
+  function reset() { B.key = ""; B.seq++; document.querySelectorAll("#rows .bpbinfo").forEach(function (c) { c.innerHTML = ""; }); S.tok++; S.cache = {}; S.tr = null; S.last = ""; sembunyi(); }
   function pasang() {
     var rows = document.getElementById("rows");
     if (rows) {
@@ -188,14 +189,40 @@
         var t = e.target, tr = t && t.closest ? t.closest("tr") : null; if (!tr) return;
         if (t.classList.contains("jml")) { if (tr === S.tr) peringatan(); infoBaris(tr); }
         if (t.classList.contains("nama")) ringkas();
+        if (t.matches(".jml,.nama,.proy")) bpb();
       });
+      rows.addEventListener("change", function (e) { if (e.target && e.target.matches && e.target.matches(".jml,.nama,.proy")) bpb(); });   // T252
       rows.addEventListener("focusin", function (e) {   // pindah baris: panel usulan mengikuti baris yang sedang diisi
         var t = e.target, tr = t && t.closest ? t.closest("tr") : null;
         if (tr && tr !== S.tr && t.classList && t.classList.contains("proy") && (tr.querySelector(".kode").value || "").trim()) muat(tr);
       });
     }
   }
-  function hapus(tr) { if (S.tr === tr) reset(); ringkas(); }
-  window.KUSUL = {muat: muat, reset: reset, hapus: hapus, peringatan: peringatan, baris: infoBaris, ringkas: ringkas};
+  /* T252: BPB mana yang akan berkurang, dihitung server untuk semua baris sekaligus (BPB yang sama tidak dipakai dua kali). Pembuat BPK hanya melihat; yang bisa mengganti hanya admin saat menerima. */
+  var B = {tm: null, seq: 0, key: "", mati: false};
+  function kotakBpb(tr) { var c = tr.querySelector(".bpbinfo"); if (!c) { var p = tr.querySelector(".proinfo"); if (!p) return null; css(); c = el("div", "bpbinfo nop"); c.setAttribute("aria-live", "polite"); p.parentNode.appendChild(c); } return c; }
+  function barisBpb() {
+    var L = []; document.querySelectorAll("#rows tr").forEach(function (tr) {
+      var k = ((tr.querySelector(".kode") || {}).value || "").trim(), p = ((tr.querySelector(".proy") || {}).value || "").trim(), q = Number(String((tr.querySelector(".jml") || {}).value || "").replace(",", ".")) || 0;
+      if (k && k !== "BARU" && p && q > 0) L.push({tr: tr, kode: k, proyek: p, jumlah: q}); else { var c = tr.querySelector(".bpbinfo"); if (c) c.innerHTML = ""; }
+    }); return L;
+  }
+  function bpb() { clearTimeout(B.tm); B.tm = setTimeout(muatBpb, 600); }
+  function muatBpb() {
+    var kp = (typeof KODEPEG !== "undefined") ? KODEPEG : ""; if (!kp || B.mati || document.body.classList.contains("cetak")) return;
+    var L = barisBpb(), key = JSON.stringify(L.map(function (x) { return [x.kode, x.proyek, x.jumlah]; })); if (!L.length) { B.key = ""; B.seq++; return; } if (key === B.key && L.every(function (x) { return (x.tr.querySelector(".bpbinfo") || {}).innerHTML; })) return;
+    B.key = key; var my = ++B.seq; L.forEach(function (x) { var c = kotakBpb(x.tr); if (c) { c.innerHTML = ""; c.appendChild(el("div", "", "Mencari BPB...")); } });
+    function kosong() { if (my !== B.seq) return; B.key = ""; L.forEach(function (x) { var c = x.tr.querySelector(".bpbinfo"); if (c) c.innerHTML = ""; }); }
+    api({action: "kembaliBpbBaca", kode: kp, items: L.map(function (x, i) { return {no: i + 1, kode: x.kode, proyek: x.proyek, jumlah: x.jumlah}; })}).then(function (r) {
+      if (my !== B.seq) return; if (!r || !r.ok) { if (r && /tidak dikenal/i.test(r.msg || "")) B.mati = true; kosong(); return; }   // server lama: form tetap seperti dulu
+      L.forEach(function (x, i) {
+        var c = kotakBpb(x.tr), b = (r.baris || []).filter(function (z) { return z.no === i + 1; })[0]; if (!c) return; c.innerHTML = ""; if (!b) return;
+        b.alok.forEach(function (a) { var d = el("div", "bpbk"); d.appendChild(document.createTextNode("Mengurangi ")); d.appendChild(el("b", "", a.doc)); d.appendChild(document.createTextNode(": " + fq(a.dari) + " menjadi " + fq(a.ke))); c.appendChild(d); });
+        if (b.sisa > 0 && !x.tr.querySelector(".proinfo .uw")) c.appendChild(el("span", "uw", b.alok.length ? fq(b.sisa) + " sisanya tidak ada BPB-nya, tetap boleh dikirim" : "Tidak ada BPB yang cocok, tetap boleh dikirim"));
+      });
+    }).catch(kosong);
+  }
+  function hapus(tr) { if (S.tr === tr) reset(); ringkas(); bpb(); }
+  window.KUSUL = {muat: muat, reset: reset, hapus: hapus, peringatan: peringatan, baris: infoBaris, ringkas: ringkas, bpb: bpb};
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", pasang); else pasang();
 })();

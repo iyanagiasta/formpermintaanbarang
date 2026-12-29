@@ -76,7 +76,7 @@ function render(){
    '<div class="mut">Centang dokumen yang mau disetujui, lalu tekan tombol di bawah. Menolak dilakukan per dokumen dengan alasan.</div>'+
    '<input class="cat" id="ca" maxlength="300" placeholder="Catatan untuk yang dipilih (opsional)"><div class="btns"><button class="ok" id="all"'+(k?'':' disabled')+'>Setujui yang dipilih ('+k+')</button></div></div>';
   D.items.forEach(function(x,i){
-    var rows=x.items.map(function(b,k){return '<tr><td>'+(k+1)+'</td><td>'+esc(b.kode)+'</td><td>'+esc(b.nama)+'</td><td>'+esc(b.sat)+'</td><td>'+fq(b.jml)+'</td></tr>';}).join("");
+    var rows=x.items.map(function(b,k){return '<tr><td>'+(k+1)+'</td><td>'+esc(b.kode)+'</td><td>'+esc(b.nama)+(b.bpb||[]).map(function(z){return '<br><small>Mengurangi '+esc(z.doc)+': '+fq(z.dari)+' menjadi '+fq(z.ke)+'</small>';}).join("")+'</td><td>'+esc(b.sat)+'</td><td>'+fq(b.jml)+'</td></tr>';}).join("");
     h+='<div class="card'+(SEL[x.id]?' on':'')+'" data-i="'+i+'"><label class="pil"><input type="checkbox" data-p="'+i+'"'+(SEL[x.id]?' checked':'')+'> Pilih</label><div><span class="tag">'+esc(x.jenis)+'</span><span class="tag w">menunggu '+esc(x.lama)+'</span></div>'+
      '<div class="row"><b>Dokumen</b><span><strong>'+esc(x.doc)+'</strong></span></div><div class="row"><b>Pemohon</b><span>'+esc(x.pemohon)+'</span></div><div class="row"><b>Departemen</b><span>'+esc(x.dept)+'</span></div>'+
      '<div class="row"><b>No PPBJ</b><span>'+esc(x.ppbj||"-")+'</span></div><div class="row"><b>Alasan</b><span>'+esc(x.alasan||"-")+'</span></div><div class="row"><b>Dikirim</b><span>'+esc(x.kirim)+'</span></div>'+

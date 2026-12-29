@@ -227,7 +227,7 @@
   function excel(btn) {
     btn.disabled = true; toast("Menyusun Excel...");
     var L = lembar(), nama = W.NB && W.NB.buat ? W.NB.buat("xlsx", "Efisiensi Gudang", ST.ppbj || ST.dept || "Semua Proyek", new Date().toISOString().slice(0, 10)) : "Efisiensi Gudang.xlsx";
-    Promise.all([muatSkrip("ekspor-xlsx.js?v=251", function () { return W.EKSX; }), muatSkrip("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js", function () { return W.JSZip; })]).then(function () {
+    Promise.all([muatSkrip("ekspor-xlsx.js?v=255", function () { return W.EKSX; }), muatSkrip("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js", function () { return W.JSZip; })]).then(function () {
       var wb = new W.EKSX.Buku(W.JSZip); L.forEach(function (l) { wb.sheet(l.n).tambah(l.rows); }); return wb.hasil();
     }).then(function (u) {
       var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([u], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})); a.download = nama; document.body.appendChild(a); a.click();

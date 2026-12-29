@@ -7,11 +7,11 @@
 <meta name="robots" content="noindex,nofollow">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-<script src="pdfbukti.js?v=249"></script><script src="kembali-bpb.js?v=254"></script><script src="seri-meter.js?v=222"></script><script src="tera-meter.js?v=222"></script><script src="meter-air.js?v=222"></script><script src="efisiensi.js?v=251"></script>
+<script src="pdfbukti.js?v=249"></script><script src="kembali-bpb.js?v=255"></script><script src="seri-meter.js?v=222"></script><script src="tera-meter.js?v=222"></script><script src="meter-air.js?v=222"></script><script src="efisiensi.js?v=255"></script>
 <script src="mb-excel.js?v=38"></script>
 <script src="laporan.js"></script>
-<script src="pengingat-wa.js?v=247"></script><script src="admin-kerja.js?v=250"></script><script src="nilai-stok.js?v=221"></script>
-<script src="rak-admin.js?v=230"></script><script src="admin-baru.js?v=230"></script><script src="admin-mutasi.js?v=227"></script><script src="mutasi-baru.js?v=251"></script><script src="mutasi-sumber.js?v=251"></script><script src="bpb-belum.js?v=253"></script>
+<script src="pengingat-wa.js?v=255"></script><script src="admin-kerja.js?v=250"></script><script src="nilai-stok.js?v=221"></script>
+<script src="rak-admin.js?v=230"></script><script src="admin-baru.js?v=230"></script><script src="admin-mutasi.js?v=227"></script><script src="mutasi-baru.js?v=251"></script><script src="mutasi-sumber.js?v=251"></script><script src="bpb-belum.js?v=255"></script>
 <script src="admin-laporan2.js?v=127"></script>
 <script src="admin-proyek2.js?v=165b"></script>
 <script src="ppbj-ganti.js?v=1"></script>
@@ -1235,7 +1235,7 @@ function bfAlasanData(L,r){
 }
 function bfMuatSkrip(src,cek){if(cek())return Promise.resolve();return new Promise(function(ok,no){var s0=document.createElement("script");s0.src=src;s0.onload=ok;s0.onerror=function(){no(new Error("Gagal memuat "+src));};document.head.appendChild(s0);});}
 function bfBuatXlsx(lembar){
-  return Promise.all([bfMuatSkrip("ekspor-xlsx.js?v=251",function(){return window.EKSX;}),bfMuatSkrip("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",function(){return window.JSZip;})]).then(function(){
+  return Promise.all([bfMuatSkrip("ekspor-xlsx.js?v=255",function(){return window.EKSX;}),bfMuatSkrip("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",function(){return window.JSZip;})]).then(function(){
     var wb=new window.EKSX.Buku(window.JSZip);lembar.forEach(function(l){wb.sheet(l.n,l.o).tambah(l.rows);});return wb.hasil();
   });
 }
@@ -1642,7 +1642,7 @@ function drawAccurate(){
     var merah=x.status==="Belum"&&x.umur>R.batas;
     return '<tr><td><input type="checkbox" data-pk="'+esc(x.key)+'"'+(PAS[x.key]?" checked":"")+'></td><td data-l="Tanggal">'+esc(x.tgl)+'</td><td data-l="Dokumen"><b>'+esc(x.doc)+'</b><small>'+esc(x.jenis)+'</small></td>'+
       '<td data-l="No PPBJ">'+(x.ppbj?'<b>'+esc(x.ppbj)+'</b>':'<span class="bd w">belum ada</span>')+'</td><td data-l="Proyek">'+esc(x.proyek||"-")+'</td><td class="nm" data-l="Barang / Qty">'+x.n+' / '+fmtN(x.qty)+(x.semula!=null?'<small>semula '+fmtN(x.semula)+'</small>':'')+(x.kbSendiri?'<small>kembali '+fmtN(x.kbSendiri)+' lewat BPK</small>':'')+'</td><td data-l="Sumber stok">'+esc(x.sumber||"-")+'</td>'+
-      '<td data-l="Status">'+(x.termasuk?'<span class="bd d">'+(x.jenis==="Barang Keluar"?"Sudah kembali semua":"Termasuk di BPB")+'</span><small>tidak perlu diinput</small>':x.status==="Sudah"?'<span class="bd d">Sudah</span>'+(x.jenis==="Barang Keluar"&&korB[x.doc]?' <span class="bd w">IA perlu dikoreksi</span>':'')+'<small>'+esc(x.noTrans)+'</small><small>'+esc(x.tglIn)+(x.oleh?" - "+esc(x.oleh):"")+'</small>':'<span class="bd '+(merah?"b":"w")+'">Belum</span><small>'+x.umur+' hari</small>'+(x.tahan?'<span class="bd b" title="Belum bisa diinput ke Accurate">Tertahan</span><small style="color:var(--red,#a82424)">'+esc(x.tahan)+(x.lintas?' &middot; <b>lintas bulan</b>':"")+'</small>':'<span class="bd d">Siap diinput</span>')+(x.nilai!=null?'<small>Rp '+fmtN(x.nilai)+'</small>':""))+'</td></tr>';
+      '<td data-l="Status">'+(x.termasuk?'<span class="bd d">'+(x.jenis==="Barang Keluar"?"Sudah kembali semua":"Termasuk di BPB")+'</span><small>tidak perlu diinput</small>':x.status==="Sudah"?'<span class="bd d">Sudah</span>'+(x.jenis==="Barang Keluar"&&korB[x.doc]?' <span class="bd w">IA perlu dikoreksi</span>':'')+'<small>'+esc(x.noTrans)+'</small><small>'+esc(x.tglIn)+(x.oleh?" - "+esc(x.oleh):"")+'</small>':'<span class="bd '+(merah?"b":"w")+'">Belum</span><small>'+x.umur+' hari</small>'+(x.tahan?'<span class="bd b" title="Belum bisa diinput ke Accurate">Tertahan</span><small style="color:var(--red,#a82424)">'+esc(x.tahan)+(x.lintas?' &middot; <b>lintas bulan</b>':"")+'</small>':'<span class="bd d">Siap diinput</span>')+(x.nilai!=null?'<small>'+rp(x.nilai)+(x.nilaiKira?' (perkiraan)':'')+'</small>':""))+'</td></tr>';
   }).join("");
   var jenisOp=["","Barang Keluar","Pengembalian Masuk","Selisih Opname"].map(function(j){return '<option value="'+esc(j)+'"'+(PAF.jenis===j?" selected":"")+'>'+(j||"Semua jenis")+'</option>';}).join("");
   var ppSet={};PA.rows.forEach(function(x){if(x.ppbj)ppSet[x.ppbj]=1;});

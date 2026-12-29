@@ -272,6 +272,7 @@ var MTB=(function(){
     var h='<div class="ang pok">'+A.map(function(a){return '<button type="button" class="'+(a[3]?"on":"")+'" data-a="kartu" data-v="'+a[0]+'" aria-pressed="'+a[3]+'"><b>'+lipat(a[1])+'</b>'+a[2]+'</button>';}).join("")+'</div>';
     var J=Object.keys(r.ringkas||{}).sort(function(a,b){var x=JN.indexOf(a),y=JN.indexOf(b);return (x<0?99:x)-(y<0?99:y);});
     h+='<div class="jns">'+J.map(function(j){return '<button type="button" class="lnk'+(F.jenis===j?" on":"")+'" data-a="jenis" data-v="'+esc(j)+'">'+esc(jl(j))+" "+nf(r.ringkas[j].n)+'</button>';}).join("")+'</div>';
+    h+='<div class="unds"><button type="button" class="tb" data-a="sumber" data-v="Moka">Unduh Mutasi Moka</button><button type="button" class="tb" data-a="sumber" data-v="Accurate">Unduh Mutasi Accurate</button><span>Mengikuti waktu yang dipilih saja, saringan lain tidak dipakai.</span></div>';   // T251
     if(S.pilih<0||L.indexOf(S.pilih)<0)S.pilih=S.kl==="w1"&&L.length?L[0]:-1;
     h+='<div class="dua'+(rinci?"":" satu")+'"><div><div class="lht" role="group" aria-label="Cara melihat">'+LIHAT.map(function(x){var on=MVIEW===x[0];return '<button type="button" class="ps'+(on?" on":"")+'" data-a="lihat" data-v="'+x[0]+'" aria-pressed="'+on+'">'+(sempit(S)?x[2]:x[1])+'</button>';}).join("")+'</div>'+
       '<div class="hit" role="status">'+hHitung(S,L)+'</div>'+(rinci?hRinci(S,L):hKelompok(S))+
@@ -496,6 +497,7 @@ var MTB=(function(){
       var on=v==="keluar"?MF.jenis==="Serah"&&MF.arah==="keluar":v==="masuk"?!MF.jenis&&MF.arah==="masuk":false;S.kart="";MVIEW="rinci";
       if(v==="keluar"&&!on){MF.jenis="Serah";MF.arah="keluar";}else if(v==="masuk"&&!on){MF.jenis="";MF.arah="masuk";}else{MF.jenis="";MF.arah="";}muatUtama(S);},
     jenis:function(S,b,v){MF.jenis=MF.jenis===v?"":v;S.kart="";muatUtama(S);},
+    sumber:function(S,b,v){var f=fd(S);MSB.unduh(v,f.dari,f.sampai,b);},
     lihat:function(S,b,v){MVIEW=v;if(v!=="rinci")S.kart="";S.sheet=false;gambarPita(S);gambarIsi(S);},
     kelompok:function(S,b,v){
       if(v.charAt(0)==="("){toast("Catatan ini tidak punya "+(MVIEW==="dept"?"departemen":"proyek")+", jadi tidak bisa disaring.",true);return;}

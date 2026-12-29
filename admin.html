@@ -7,11 +7,11 @@
 <meta name="robots" content="noindex,nofollow">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
-<script src="pdfbukti.js?v=249"></script><script src="kembali-bpb.js?v=249"></script><script src="seri-meter.js?v=222"></script><script src="tera-meter.js?v=222"></script><script src="meter-air.js?v=222"></script><script src="efisiensi.js?v=221"></script>
+<script src="pdfbukti.js?v=249"></script><script src="kembali-bpb.js?v=249"></script><script src="seri-meter.js?v=222"></script><script src="tera-meter.js?v=222"></script><script src="meter-air.js?v=222"></script><script src="efisiensi.js?v=251"></script>
 <script src="mb-excel.js?v=38"></script>
 <script src="laporan.js"></script>
-<script src="pengingat-wa.js?v=247"></script><script src="admin-kerja.js?v=224"></script><script src="nilai-stok.js?v=221"></script>
-<script src="rak-admin.js?v=230"></script><script src="admin-baru.js?v=230"></script><script src="admin-mutasi.js?v=227"></script><script src="mutasi-baru.js?v=229"></script>
+<script src="pengingat-wa.js?v=247"></script><script src="admin-kerja.js?v=250"></script><script src="nilai-stok.js?v=221"></script>
+<script src="rak-admin.js?v=230"></script><script src="admin-baru.js?v=230"></script><script src="admin-mutasi.js?v=227"></script><script src="mutasi-baru.js?v=251"></script><script src="mutasi-sumber.js?v=251"></script>
 <script src="admin-laporan2.js?v=127"></script>
 <script src="admin-proyek2.js?v=165b"></script>
 <script src="ppbj-ganti.js?v=1"></script>
@@ -20,7 +20,8 @@
 <script src="kb-impor.js"></script>
 <script src="serah-edit.js"></script>
 <script src="accurate-ubah.js?v=245"></script>
-<script src="bpb-detail.js?v=245"></script>
+<script src="bpb-detail.js?v=250"></script>
+<script src="tolak-kembali.js?v=250"></script>
 <script src="notif-bell.js?v=147"></script>
 <script src="accurate-ubah2.js?v=249"></script>
 <script src="accurate-terima.js?v=163"></script>
@@ -128,7 +129,7 @@ td small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 <link rel="stylesheet" href="admin-hp.css">
 <script src="cari-pintar.js"></script><script src="cari-indeks.js?v=249"></script><script src="unduh-stok.js?v=244"></script><script src="stok-baru.js?v=244"></script><script src="susun-admin.js?v=230"></script><script src="susun-resep.js?v=230"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
 <link rel="stylesheet" href="gaya-baru.css">
-<link rel="stylesheet" href="halaman-wah.css?v=2"><link rel="stylesheet" href="admin-wah.css?v=3"><link rel="stylesheet" href="admin-baru.css?v=229"><link rel="stylesheet" href="mutasi-baru.css?v=225"><link rel="stylesheet" href="stok-baru.css?v=229"><link rel="stylesheet" href="rak-admin.css?v=230"><link rel="stylesheet" href="susun-admin.css?v=230"><script src="wah-init.js?v=1"></script>
+<link rel="stylesheet" href="halaman-wah.css?v=2"><link rel="stylesheet" href="admin-wah.css?v=3"><link rel="stylesheet" href="admin-baru.css?v=229"><link rel="stylesheet" href="mutasi-baru.css?v=251"><link rel="stylesheet" href="stok-baru.css?v=229"><link rel="stylesheet" href="rak-admin.css?v=230"><link rel="stylesheet" href="susun-admin.css?v=230"><script src="wah-init.js?v=1"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -245,6 +246,8 @@ function drawRows(){
       :(d.ditolak?'<small>-</small>':'<b>'+esc(d.ppbj)+'</b>'+(SEMUA?'<small><a href="#" data-act="ubah" data-id="'+esc(d.id)+'">ubah</a></small>':''));
     var last=[];if(d.follow)last.push("Persetujuan: "+esc(d.follow));if(d.pingatPpbj)last.push("PPBJ: "+esc(d.pingatPpbj));
     var acts='<button class="gh" data-act="detail" data-id="'+esc(d.id)+'">Detail barang</button>';
+    if(d.sisaKeluar>0)acts+='<button class="sv" data-act="kembali" data-id="'+esc(d.id)+'">Barang sudah kembali</button>';   /* T250 */
+    if(d.sudahKembali)acts+='<small>Sudah kembali '+esc(d.sudahKembali.tgl)+'</small><button class="gh" data-act="kembaliurung" data-id="'+esc(d.id)+'">Urungkan</button>';
     if(d.seriKurang>0)acts+='<button class="sv" data-act="seri" data-id="'+esc(d.id)+'">Isi no seri</button>';
     if(d.menunggu)acts+='<button class="rm" data-act="remind" data-jenis="persetujuan" data-id="'+esc(d.id)+'">Kirim pengingat persetujuan</button>';
     if(d.ppbjBelum)acts+='<button class="rm" data-act="remind" data-jenis="ppbj" data-id="'+esc(d.id)+'">Kirim pengingat PPBJ</button>';
@@ -327,6 +330,8 @@ async function onAct(b){
   if(BUSY)return;
   var act=b.getAttribute("data-act"),id=b.getAttribute("data-id"),d=DATA.filter(function(x){return x.id===id;})[0]||{},body;
   if(act==="detail"){BPBD.buka(id);return;}
+  if(act==="kembali"){TKB.buka(id,function(){load(false);});return;}
+  if(act==="kembaliurung"){TKB.urungkan(d.sudahKembali.id,d.doc||id,function(){load(false);});return;}
   if(act==="seri"){SERI.edit(api,id,{toast:toast,selesai:function(){load(false);}});return;}
   if(act==="serahkan"){SERAH_FOKUS=id;goTab("serah");return;}
   if(act==="remind"){
@@ -1230,8 +1235,8 @@ function bfAlasanData(L,r){
 }
 function bfMuatSkrip(src,cek){if(cek())return Promise.resolve();return new Promise(function(ok,no){var s0=document.createElement("script");s0.src=src;s0.onload=ok;s0.onerror=function(){no(new Error("Gagal memuat "+src));};document.head.appendChild(s0);});}
 function bfBuatXlsx(lembar){
-  return Promise.all([bfMuatSkrip("ekspor-xlsx.js?v=184",function(){return window.EKSX;}),bfMuatSkrip("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",function(){return window.JSZip;})]).then(function(){
-    var wb=new window.EKSX.Buku(window.JSZip);lembar.forEach(function(l){wb.sheet(l.n).tambah(l.rows);});return wb.hasil();
+  return Promise.all([bfMuatSkrip("ekspor-xlsx.js?v=251",function(){return window.EKSX;}),bfMuatSkrip("https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js",function(){return window.JSZip;})]).then(function(){
+    var wb=new window.EKSX.Buku(window.JSZip);lembar.forEach(function(l){wb.sheet(l.n,l.o).tambah(l.rows);});return wb.hasil();
   });
 }
 function bfExcelAlasan(btn){
@@ -2114,10 +2119,12 @@ function drawMutasi(){
    '<div class="bar"><select id="mdp" title="Departemen">'+op([""].concat((r.opsi||{}).dept||[]),MF.dept,{"":"Semua departemen"})+'</select>'+
    '<input id="mpy" list="mpyl" placeholder="Proyek / No PPBJ" value="'+esc(MF.proyek)+'"><datalist id="mpyl">'+(((r.opsi||{}).proyek)||[]).map(function(x){return '<option value="'+esc(x)+'">';}).join("")+'</datalist>'+
    '<div style="position:relative;flex:1;min-width:200px"><input id="mq" autocomplete="off" placeholder="Kode, nama barang, No dokumen, PPBJ, keterangan (Enter = cari semua baris)" value="'+esc(MF.q)+'" style="width:100%"></div>'+
-   '<button class="sv" id="mgo">Tampilkan</button><button class="gh" id="mrs">Reset</button><button class="gh" id="mcsv"'+(MUT.length?"":" disabled")+'>Unduh Excel (sesuai filter)</button></div></div>'+
+   '<button class="sv" id="mgo">Tampilkan</button><button class="gh" id="mrs">Reset</button><button class="gh" id="mcsv"'+(MUT.length?"":" disabled")+'>Unduh Excel (sesuai filter)</button></div>'+
+   '<div class="bar"><button class="gh" data-msb="Moka">Unduh Mutasi Moka</button><button class="gh" data-msb="Accurate">Unduh Mutasi Accurate</button><span class="note" style="margin:0">Mengikuti tanggal Dari dan Sampai saja.</span></div></div>'+
    kartu+(window.MX?MX.bar():"")+'<div class="bar">'+vbtn+'</div>'+(ring?'<div class="note">'+ring+'</div>':'')+
    '<div class="note">'+(MVIEW==="rinci"?'Menampilkan '+MUT.length+' dari '+r.total+' catatan (terbaru dulu). Harga = harga saat transaksi; tanda &asymp; = transaksi lama, memakai harga saat ini sebagai perkiraan.':'Rekap dihitung dari seluruh '+r.total+' catatan sesuai filter.')+'</div>'+isi;
   if(window.MX)MX.pasang();
+  pane().querySelectorAll("[data-msb]").forEach(function(b){b.onclick=function(){mfBaca();MSB.unduh(b.getAttribute("data-msb"),MF.dari,MF.sampai,b);};});   /* T251 */
   document.getElementById("mgo").onclick=function(){loadMutasi();};
   document.getElementById("mrs").onclick=function(){if(window.MX)MX.catatan="";MF={dari:"",sampai:"",jenis:"",sumber:"",arah:"",dept:"",proyek:"",q:""};loadMutasi(true);};
   document.getElementById("mps").onclick=mfSimpanPreset;

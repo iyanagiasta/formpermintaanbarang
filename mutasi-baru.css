@@ -93,6 +93,9 @@ html[data-tema=gelap] #pane .mtb input.is{color-scheme:dark}
 #pane .mtb .ang button.on{border-top-color:var(--ku)}
 #pane .mtb .ang b{display:block;font:700 30px/1 "Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;margin-bottom:3px;overflow-wrap:anywhere}
 #pane .mtb .jns{display:flex;flex-wrap:wrap;gap:2px 20px;margin-bottom:12px}
+#pane .mtb .unds{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:16px}
+#pane .mtb .unds span{font-size:15px;color:var(--t2)}
+#pane .mtb.w3 .unds .tb{flex:1 1 140px;padding:0 8px;font-size:15px}
 
 /* ---------- daftar dan label kardus ---------- */
 #pane .mtb .dua{display:grid;grid-template-columns:minmax(0,1fr) 312px;gap:20px;align-items:start}

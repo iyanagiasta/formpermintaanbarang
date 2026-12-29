@@ -11,7 +11,7 @@
 <script src="mb-excel.js?v=38"></script>
 <script src="laporan.js"></script>
 <script src="pengingat-wa.js?v=247"></script><script src="admin-kerja.js?v=250"></script><script src="nilai-stok.js?v=221"></script>
-<script src="rak-admin.js?v=230"></script><script src="admin-baru.js?v=230"></script><script src="admin-mutasi.js?v=227"></script><script src="mutasi-baru.js?v=251"></script><script src="mutasi-sumber.js?v=251"></script>
+<script src="rak-admin.js?v=230"></script><script src="admin-baru.js?v=230"></script><script src="admin-mutasi.js?v=227"></script><script src="mutasi-baru.js?v=251"></script><script src="mutasi-sumber.js?v=251"></script><script src="bpb-belum.js?v=253"></script>
 <script src="admin-laporan2.js?v=127"></script>
 <script src="admin-proyek2.js?v=165b"></script>
 <script src="ppbj-ganti.js?v=1"></script>
@@ -127,7 +127,7 @@ td small{display:block;color:var(--mut);font-size:12px;margin-top:2px}
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tema-halaman.css">
 <link rel="stylesheet" href="admin-hp.css">
-<script src="cari-pintar.js"></script><script src="cari-indeks.js?v=249"></script><script src="unduh-stok.js?v=244"></script><script src="stok-baru.js?v=244"></script><script src="susun-admin.js?v=230"></script><script src="susun-resep.js?v=230"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
+<script src="cari-pintar.js"></script><script src="cari-indeks.js?v=249"></script><script src="unduh-stok.js?v=244"></script><script src="stok-baru.js?v=244"></script><script src="susun-admin.js?v=230"></script><script src="susun-resep.js?v=253"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
 <link rel="stylesheet" href="gaya-baru.css">
 <link rel="stylesheet" href="halaman-wah.css?v=2"><link rel="stylesheet" href="admin-wah.css?v=3"><link rel="stylesheet" href="admin-baru.css?v=229"><link rel="stylesheet" href="mutasi-baru.css?v=251"><link rel="stylesheet" href="stok-baru.css?v=229"><link rel="stylesheet" href="rak-admin.css?v=230"><link rel="stylesheet" href="susun-admin.css?v=230"><script src="wah-init.js?v=1"></script>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -1617,17 +1617,18 @@ async function loadAccurate(segar){
     PA.rows=r.rows||[];PA.ring=r.ringkas;PA.rowsT=r.rowsT||[];PA.ringT=r.ringkasT||null;PA.kbPeriksa=r.kbPeriksa||[];PA.kbLama=r.kbLama||[];PA.kbPilihan=r.kbPilihan||[];PA.kbPindah=r.kbPindah||[];PA.kbKoreksi=r.kbKoreksi||[];PA.kbAdj=r.kbAdj||[];drawAccurate();
   }catch(e){toast("Gagal terhubung ke server.",true);}
 }
-function paTampil(){
-  var q=PAF.q.trim().toLowerCase();
+/** f (boleh kosong, T253): saringan pengganti PAF. */
+function paTampil(f){
+  f=f||PAF;var q=f.q.trim().toLowerCase();
   return PA.rows.filter(function(x){
-    if(PAF.status&&x.status!==PAF.status)return false;
-    if(PAF.jenis&&x.jenis!==PAF.jenis)return false;
-    if(PAF.ppbj==="__kosong"?!!x.ppbj:(PAF.ppbj&&x.ppbj!==PAF.ppbj))return false;
-    if(PAF.dari&&x.tgl<PAF.dari)return false;
-    if(PAF.sampai&&x.tgl>PAF.sampai)return false;
-    if(PAF.acc&&!(x.qacc>0))return false;
-    if(PAF.tahan==="siap"&&!x.siap)return false;
-    if(PAF.tahan==="tahan"&&!x.tahan)return false;
+    if(f.status&&x.status!==f.status)return false;
+    if(f.jenis&&x.jenis!==f.jenis)return false;
+    if(f.ppbj==="__kosong"?!!x.ppbj:(f.ppbj&&x.ppbj!==f.ppbj))return false;
+    if(f.dari&&x.tgl<f.dari)return false;
+    if(f.sampai&&x.tgl>f.sampai)return false;
+    if(f.acc&&!(x.qacc>0))return false;
+    if(f.tahan==="siap"&&!x.siap)return false;
+    if(f.tahan==="tahan"&&!x.tahan)return false;
     if(q&&!cocokQ(x.doc+" "+x.proyek+" "+x.ppbj+" "+x.noTrans+" "+x.jenis,q))return false;
     return true;
   });
@@ -1653,7 +1654,7 @@ function drawAccurate(){
    '<div id="lxjb"></div>'+(window.KBPB?KBPB.panel(PA.kbPeriksa,PA.kbLama,PA.kbPilihan,PA.kbPindah,PA.kbKoreksi,PA.kbAdj):"")+
    '<div class="bar" id="pastab" role="group" aria-label="Status input Accurate">'+[["Belum","Belum diinput ("+R.belum+")"],["Sudah","Sudah diinput ("+R.sudah+")"],["","Semua"]].map(function(o){return '<button class="chip'+(PAF.status===o[0]?" on":"")+'" data-ps="'+o[0]+'">'+o[1]+'</button>';}).join("")+'</div>'+
    '<div class="bar"><select id="paj">'+jenisOp+'</select><select id="pap" style="max-width:240px">'+ppOp+'</select><label class="fl">Dari <input type="date" id="pad" value="'+esc(PAF.dari)+'"></label><label class="fl">Sampai <input type="date" id="paz" value="'+esc(PAF.sampai)+'"></label>'+
-   '<input id="paq" placeholder="Cari dokumen / proyek / No transaksi" value="'+esc(PAF.q)+'"><label class="fl"><input type="checkbox" id="paa"'+(PAF.acc?" checked":"")+'> hanya yang ada bagian dari stok Accurate</label><button class="gh" id="par">Segarkan</button></div>'+
+   '<input id="paq" placeholder="Cari dokumen / proyek / No transaksi" value="'+esc(PAF.q)+'"><label class="fl"><input type="checkbox" id="paa"'+(PAF.acc?" checked":"")+'> hanya yang ada bagian dari stok Accurate</label><button class="gh" id="par">Segarkan</button>'+(window.BBU?BBU.tombol():"")+'</div>'+
    '<div class="bar"><label class="fl"><input type="checkbox" id="pall"'+(vis.length&&nSelVis===Math.min(vis.length,500)?" checked":"")+'> Pilih semua yang tampil</label><b id="pasel">'+sel.length+' dokumen dipilih</b>'+
    '<button class="gh" id="pax">Unduh Excel rincian</button><button class="gh" id="pag">Unduh PDF gabungan</button><button class="gh" id="paz2">Unduh ZIP (1 PDF per dokumen)</button></div>'+
    '<div class="bar"><input id="pano" placeholder="No transaksi penyesuaian di Accurate" maxlength="80"><input id="pact" placeholder="Catatan (opsional)" maxlength="200"><button class="sv" id="pat">Tandai sudah diinput</button><button class="gh" id="pab">Kembalikan ke Belum</button><button class="rm bahaya" id="pah" title="Khusus dokumen hasil input barang keluar lama yang salah unggah">Hapus input lama terpilih</button></div>'+
@@ -1671,6 +1672,7 @@ function drawAccurate(){
   $("pax").onclick=function(){paExcel(this);};$("pag").onclick=function(){paPdf(this,false);};$("paz2").onclick=function(){paPdf(this,true);};
   paBadge();if(window.PAT)PAT.pasangBar();
   $("pat").onclick=function(){paTandai(this,"sudah");};$("pab").onclick=function(){paTandai(this,"belum");};$("pah").onclick=function(){paHapus(this);};
+  if(window.BBU)BBU.pasang();
   if(window.PAU)PAU.pasang();
   if(window.KBPB)KBPB.pasang();
   if(window.PAU2)PAU2.pasang();

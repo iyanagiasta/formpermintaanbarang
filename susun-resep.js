@@ -136,7 +136,7 @@
   }});
   R("accurate",{susun:function(k){
     if(k.q("#paq")){
-      k.utama("#paq","cari");k.saring("#pastab");k.alat("#par");k.isian("#pasub");k.kelas("#pasub","sn-ssi");var kb=k.q("[data-pt]"),kp=kb&&kb.parentNode;if(kp)k.isian(kp);
+      k.utama("#paq","cari");k.saring("#pastab");k.alat("#par","#pabb");k.isian("#pasub");k.kelas("#pasub","sn-ssi");var kb=k.q("[data-pt]"),kp=kb&&kb.parentNode;if(kp)k.isian(kp);
       k.isian("#paj","#pap",k.q("#pad").closest("label"),k.q("#paz").closest("label"),k.q("#paa").closest("label"));k.rak(".sum");
       var ps=k.q("#pasel"),pl=k.q("#pall").closest("label");
       k.dus("Dokumen dipilih",[ps,pl,"#pano","#pact","#pat","#pab","#pah"],{buka:true,kelas:"tmp dpl"});k.dus("Unduh yang dipilih",["#pax","#pag","#paz2"],{kelas:"tmp"});

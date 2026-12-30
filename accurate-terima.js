@@ -29,12 +29,19 @@ var PAT=(function(){
     return h+'</div>';
   }
   function vendorTeks(x){return x.vend?'<small>Vendor: <b>'+esc(x.vend)+'</b></small>':'<small style="color:var(--warn-t,#8a5200);font-weight:700">Vendor belum diisi</small>';}
+  /* T256: keadaan surat jalan tiap penerimaan (x.sj dari server; server lama tidak mengirimnya, jadi tanpa tanda) */
+  function sjTeks(x){
+    var s=x.sj;if(!s||s.n)return "";
+    if(s.b)return '<small>Surat jalan dari foto barang ('+s.b+')</small>';
+    if(s.a)return '<small>Tanpa surat jalan: '+esc(s.a)+'</small>';
+    return '<small style="color:var(--red,#a82424);font-weight:700">Surat jalan belum ada</small>';
+  }
   function terpilih(){return PA.rowsT.filter(function(x){return S[x.key];});}
   function draw(){
     var R=PA.ringT||{belum:0,sudah:0,tertua:0,lewatBatas:0,batas:3},vis=tampil(),sel=terpilih(),nSel=vis.filter(function(x){return S[x.key];}).length;
     var body=vis.slice(0,500).map(function(x){
       var merah=x.status==="Belum"&&x.umur>R.batas;
-      return '<tr><td><input type="checkbox" data-tk="'+esc(x.key)+'"'+(S[x.key]?" checked":"")+'></td><td data-l="Tanggal">'+esc(x.tgl)+'</td><td data-l="Penerimaan"><b>'+esc(x.doc)+'</b><small>'+esc(x.sumber||"")+'</small>'+vendorTeks(x)+(x.poNo?'<small>PO '+esc(x.poNo)+': '+(x.poLengkap?'<b style="color:var(--ok,#14612b)">PO lengkap, siap diinput</b>':'PO belum lengkap')+'</small>':'')+'</td><td data-l="No PPBJ">'+(x.ppbj?'<b>'+esc(x.ppbj)+'</b>':'<span class="bd w">tanpa PPBJ</span>')+'</td><td data-l="Proyek">'+esc(x.proyek||"-")+'</td><td class="nm" data-l="Barang / Jumlah">'+x.n+' / '+fmtN(x.qty)+'<div><button class="gh" data-tpn="'+esc(x.key)+'" aria-expanded="'+(OPEN[x.key]?"true":"false")+'" aria-label="Tampilkan nama dan jumlah barang" title="Tampilkan nama dan jumlah barang" style="margin-top:4px;min-width:36px">'+(OPEN[x.key]?"&#9652;":"&#9662;")+'</button> <button class="gh" data-tlh="'+esc(x.key)+'" style="margin-top:4px">Lihat barang</button></div>'+rinci(x)+'</td>'+
+      return '<tr><td><input type="checkbox" data-tk="'+esc(x.key)+'"'+(S[x.key]?" checked":"")+'></td><td data-l="Tanggal">'+esc(x.tgl)+'</td><td data-l="Penerimaan"><b>'+esc(x.doc)+'</b><small>'+esc(x.sumber||"")+'</small>'+vendorTeks(x)+sjTeks(x)+(x.poNo?'<small>PO '+esc(x.poNo)+': '+(x.poLengkap?'<b style="color:var(--ok,#14612b)">PO lengkap, siap diinput</b>':'PO belum lengkap')+'</small>':'')+'</td><td data-l="No PPBJ">'+(x.ppbj?'<b>'+esc(x.ppbj)+'</b>':'<span class="bd w">tanpa PPBJ</span>')+'</td><td data-l="Proyek">'+esc(x.proyek||"-")+'</td><td class="nm" data-l="Barang / Jumlah">'+x.n+' / '+fmtN(x.qty)+'<div><button class="gh" data-tpn="'+esc(x.key)+'" aria-expanded="'+(OPEN[x.key]?"true":"false")+'" aria-label="Tampilkan nama dan jumlah barang" title="Tampilkan nama dan jumlah barang" style="margin-top:4px;min-width:36px">'+(OPEN[x.key]?"&#9652;":"&#9662;")+'</button> <button class="gh" data-tlh="'+esc(x.key)+'" style="margin-top:4px">Lihat barang</button></div>'+rinci(x)+'</td>'+
         '<td data-l="Status">'+(x.status==="Sudah"?'<span class="bd d">Sudah</span><small>'+esc(x.noTrans)+'</small><small>'+esc(x.tglIn)+(x.oleh?" - "+esc(x.oleh):"")+'</small>':'<span class="bd '+(merah?"b":"w")+'">Belum</span><small'+(merah?' style="color:var(--red,#a82424);font-weight:700"':"")+'>'+x.umur+' hari'+(merah?' &middot; lewat '+R.batas+' hari':"")+'</small>')+(x.cat?'<small>'+esc(x.cat)+'</small>':"")+'</td></tr>';
     }).join("");
     pane().innerHTML=bar()+
@@ -71,7 +78,7 @@ var PAT=(function(){
       var r=await api({action:"adminTerimaLihat",key:key});
       if(!r.ok){toast(r.msg||"Gagal memuat.",true);return;}
       var d=r.doc,p=r.proyek,adaRab=p&&p.terdaftar&&p.adaRab,h='<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b style="font-size:16px">'+esc(d.nomor)+'</b> <span class="note">'+esc(d.jenis)+'</span></div><button class="gh" id="tlh-x">Tutup</button></div>';
-      h+='<div class="note" style="margin:6px 0">'+esc(d.waktu)+' &middot; diterima oleh <b>'+esc(d.oleh||"-")+'</b>'+(d.peran?" ("+esc(d.peran)+")":"")+(d.sumber?" &middot; "+esc(d.sumber):"")+(d.po?" &middot; PO "+esc(d.po):"")+(d.supplier?" &middot; "+esc(d.supplier):"")+(d.foto?" &middot; "+d.foto+" foto surat jalan":(d.alasanTanpaFoto?" &middot; tanpa foto: "+esc(d.alasanTanpaFoto):""))+'</div>';
+      h+='<div class="note" style="margin:6px 0">'+esc(d.waktu)+' &middot; diterima oleh <b>'+esc(d.oleh||"-")+'</b>'+(d.peran?" ("+esc(d.peran)+")":"")+(d.sumber?" &middot; "+esc(d.sumber):"")+(d.po?" &middot; PO "+esc(d.po):"")+(d.supplier?" &middot; "+esc(d.supplier):"")+(d.foto?" &middot; "+d.foto+" foto surat jalan":(d.alasanTanpaFoto?" &middot; tanpa surat jalan: "+esc(d.alasanTanpaFoto):(d.sjBarang?" &middot; surat jalan dari foto barang ("+d.sjBarang+")":" &middot; <b>surat jalan belum ada</b>")))+'</div>';
       h+='<div class="note" style="margin:4px 0">Accurate: '+(d.statusAcc==="Sudah"?'<span class="bd d">Sudah diinput</span> '+esc(d.noTrans||"")+(d.tglInput?" &middot; "+esc(d.tglInput):""):'<span class="bd w">Belum diinput</span>')+(d.stokNaik?"":' &middot; <b>stok tidak ditambah</b>')+'</div>';
       if(d.batal)h+='<div class="card msg" style="margin:6px 0;color:var(--red,#a82424)"><b>DIBATALKAN.</b> '+esc(d.batalInfo)+'</div>';
       if(d.catatan)h+='<div class="note" style="margin:4px 0">Catatan: '+esc(d.catatan)+'</div>';
@@ -144,7 +151,8 @@ var PAT=(function(){
         var nm=paNamaGabungan(docs,stamp);if(/^Bukti Accurate - /.test(nm))nm=NB.buat("","Surat Jalan Penerimaan",docs.length+" penerimaan");
         paSimpan(h2.bytes,nm+".pdf","application/pdf");
       }
-      toast("Unduhan siap: "+docs.length+" penerimaan."+(lewat.length?" Dilewati "+lewat.length+": "+lewat.slice(0,3).join("; ")+(lewat.length>3?" ...":""):""));
+      var nb=docs.filter(function(d){return d.asal==="barang";}).length;
+      toast("Unduhan siap: "+docs.length+" penerimaan."+(nb?" "+nb+" memakai foto dari kotak Foto barang.":"")+(lewat.length?" Dilewati "+lewat.length+": "+lewat.slice(0,3).join("; ")+(lewat.length>3?" ...":""):""));
     }catch(e){toast("Gagal membuat PDF: "+(e&&e.message?e.message:"coba lagi"),true);}
     btn.disabled=false;btn.textContent=tek;
   }

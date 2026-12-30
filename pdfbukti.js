@@ -278,7 +278,7 @@
       var d = docs[i], fl = d.files || [], cap0 = asc(d.doc + (d.proyek ? " - " + d.proyek : ""));
       if (onProgress) onProgress(i + 1, docs.length);
       for (var j = 0; j < fl.length; j++) {
-        var f = fl[j], cap = cap0.slice(0, 110) + "  (" + (j + 1) + "/" + fl.length + ")";
+        var f = fl[j], cap = (d.asal === "barang" ? cap0.slice(0, 88) + "  [dari Foto barang diterima]" : cap0.slice(0, 110)) + "  (" + (j + 1) + "/" + fl.length + ")";
         try {
           var by = b64Bytes(f.data);
           if (f.mime === "application/pdf") {

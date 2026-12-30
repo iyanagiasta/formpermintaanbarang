@@ -164,9 +164,11 @@
       return { ok: ok, gagal: gagal, total: total };
     }
 
+    /* T256: mengeluarkan foto nomor tertentu (mulai 0) dari kotak ini, dipakai saat foto dipindah ke kotak lain. */
+    function lepas(L) { F = F.filter(function (f, i) { if (L.indexOf(i) < 0) return true; try { URL.revokeObjectURL(f.url); } catch (e) { /* abaikan */ } return false; }); gambar(); }
     function kosongkan() { F.forEach(function (f) { try { URL.revokeObjectURL(f.url); } catch (e) { /* abaikan */ } }); F = []; gambar(); }
 
-    return { pasang: pasang, ada: function () { return F.length > 0; }, jumlah: function () { return F.length; }, unggah: unggah, kosongkan: kosongkan, tambah: tambah, MAKS: MAKS, beri: beri, sibuk: function () { return sibuk; }, _: { html: html } };
+    return { pasang: pasang, ada: function () { return F.length > 0; }, jumlah: function () { return F.length; }, isi: function () { return F.map(function (f) { return { blob: f.blob, url: f.url }; }); }, lepas: lepas, unggah: unggah, kosongkan: kosongkan, tambah: tambah, MAKS: MAKS, beri: beri, sibuk: function () { return sibuk; }, _: { html: html } };
   }
 
   W.FOTOUMUM = { buat: buat, tautanArsip: tautanArsip, matriksQr: matriksQr, esc: esc };

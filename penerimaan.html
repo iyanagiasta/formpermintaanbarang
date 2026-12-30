@@ -46,9 +46,11 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;colo
 .ci.bb{grid-template-columns:1fr 96px 34px}.ci.bb .sat{margin-top:4px}
 .tabs button{padding:9px 6px;font-size:13px}
 .pita table{margin-top:6px}.pita .fr{margin:6px 0 0}.pita button{padding:7px 10px;font-size:12px}
+.sjp{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.sjp button{position:relative;width:104px;height:104px;padding:0!important;overflow:hidden;background:var(--bg)!important;border:3px solid var(--line)!important;border-radius:6px}.sjp img{width:100%;height:100%;object-fit:cover;display:block;opacity:.6}
+.sjp button[aria-pressed=true]{border-color:#1b7a35!important}.sjp button[aria-pressed=true] img{opacity:1}.sjp button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}.sjp span{position:absolute;left:0;right:0;bottom:0;font-size:11px;line-height:20px;background:#3d4c55;color:#fff}.sjp button[aria-pressed=true] span{background:#1b7a35}
 </style>
 <link rel="stylesheet" href="tema-halaman.css">
-<script src="nama-berkas.js"></script><script src="tema.js"></script><script src="seri-meter.js?v=125"></script><script src="kompres.js?v=59"></script><script src="foto-umum.js?v=196"></script>
+<script src="nama-berkas.js"></script><script src="tema.js"></script><script src="seri-meter.js?v=125"></script><script src="kompres.js?v=59"></script><script src="foto-umum.js?v=256"></script>
 <link rel="stylesheet" href="gaya-baru.css">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -63,8 +65,8 @@ var SATU=false,KODE="",PINADM="",ADMIN=false,NAMA="",PES=[],PROY=[],BARANG=[],FI
 try{PINADM=sessionStorage.getItem("sctk_admin")||"";KODE=localStorage.getItem("sctk_pic")||"";}catch(e){}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 /* T196: foto barang diterima (opsional, maksimal 5). Diunggah setelah penerimaan tersimpan; pita: nomor penerimaan, PO, tanggal-jam server, penerima, PPBJ/proyek (tanpa vendor). */
-var FOTOTRM=window.FOTOUMUM?FOTOUMUM.buat({judul:"Foto barang diterima",kata:"Penerimaan",maks:5,awalan:"ft",galatBenar:true,
-  hint:"Foto barang yang datang (kondisi, jumlah, kemasan) sebagai bukti pendukung internal. Setelah penerimaan tersimpan, foto diberi keterangan otomatis: nomor penerimaan, PO, tanggal dan jam, nama penerima, PPBJ/proyek.",
+var FOTOTRM=window.FOTOUMUM?FOTOUMUM.buat({judul:"Foto barang (bukan surat jalan)",kata:"Penerimaan",maks:5,awalan:"ft",galatBenar:true,
+  hint:"Khusus foto barangnya: kondisi, jumlah, kemasan. Surat jalan, nota, dan delivery order masuk ke kotak Foto surat jalan di atas. Setelah penerimaan tersimpan, foto diberi keterangan otomatis: nomor penerimaan, PO, tanggal dan jam, nama penerima, PPBJ/proyek.",
   baris:function(i,n,t){var a=["Penerimaan "+i.doc+(i.po?"  |  PO "+i.po:"")+"  |  "+i.waktu+"  |  Foto "+n+" dari "+t,"Penerima: "+i.by];if(i.ppbj)a.push("PPBJ "+i.ppbj+(i.proyek?" - "+i.proyek:""));else if(i.proyek)a.push("Proyek: "+i.proyek);return a;}}):null;
 function fotoTrmPasang(){if(FOTOTRM){var b=document.getElementById("fotoTrmBox");if(b)FOTOTRM.pasang(b);}}
 async function fotoTrmUnggah(r){if(!FOTOTRM||!FOTOTRM.ada())return;await FOTOTRM.unggah(r&&r.ft?r.ft:null,{});if(FOTOTRM.ada())FOTOTRM.kosongkan();}
@@ -114,7 +116,7 @@ function tampil(){
   if(TAB==="baru")formBaru();else if(TAB==="catat")formCatat();else riwayat();
   gambarPita();muatPita();
 }
-function pindah(t){if(TAB!==t){FILES=[];KUNCI="";if(FOTOTRM)FOTOTRM.kosongkan();}TAB=t;tampil();}
+function pindah(t){if(TAB!==t){FILES=[];KUNCI="";CT.alasan="";if(FOTOTRM)FOTOTRM.kosongkan();}TAB=t;tampil();}
 /* ===== pita: barang keluar melebihi stok ===== */
 var UTANG=null,PITA_BUKA=false;
 async function muatPita(){try{var r=await api({action:"utangDaftar"});if(r&&r.ok){UTANG=r;gambarPita();}}catch(e){}}
@@ -261,7 +263,7 @@ async function tambahFile(list){
       else toast("File "+f.name+" harus foto atau PDF.",true);
     }catch(e){toast(e.message||"Gagal membaca file.",true);}
   }
-  gambarFoto();
+  gambarFoto();if(FILES.length&&document.getElementById("sjtanya"))periksaCatat();   /* T256: file dipilih dari pertanyaan surat jalan */
 }
 function gambarFoto(){
   var t=document.getElementById("th");if(!t)return;
@@ -328,7 +330,7 @@ function pasangSaran(inp,ambil,pilih){
   inp.addEventListener("input",tampilkan);inp.addEventListener("focus",tampilkan);inp.addEventListener("blur",function(){setTimeout(function(){if(SINP===inp)tutupSaran();},250);});
 }
 /* ===== Catat barang masuk (Tambahan 82) ===== */
-var CT={items:[],tgl:"",po:"",vendor:"",cat:"",ppbj:"",src:"po",poAcc:""},VEND=null,BO=null;
+var CT={items:[],tgl:"",po:"",vendor:"",cat:"",ppbj:"",src:"po",poAcc:"",alasan:""},VEND=null,BO=null;
 /* Tambahan 119: PPBJ buffer (keterangan proyek "buffer stock") + PPBJ tujuan pada Catat barang masuk */
 function proyPP(pp){var k=String(pp||"").trim().toLowerCase();return k?PROY.filter(function(z){return String(z.ppbj).toLowerCase()===k;})[0]||null:null;}
 function isBufPP(pp,ket){var p=proyPP(pp);return !!(p&&p.buffer)||/buffer\s*-?\s*sto(c)?k/i.test(String(ket||(p&&p.ket)||""));}
@@ -364,13 +366,13 @@ function gambarCt(){
 }
 function formCatat(){
   var el=document.getElementById("isi");if(!CT.tgl)CT.tgl=hariIni();
-  var h='<div class="card"><h3>Catat barang masuk</h3><div class="note">Catatan cepat untuk barang yang datang. Stok Accurate langsung bertambah. No PO, vendor, dan foto surat jalan boleh dikosongkan.</div>';
+  var h='<div class="card"><h3>Catat barang masuk</h3><div class="note">Catatan cepat untuk barang yang datang. Stok Accurate langsung bertambah. No PO dan vendor boleh dikosongkan.</div>';
   h+='<label class="l">Sumber</label><div class="fr pa-src" style="margin:0 0 6px">'+[["po","PO Accurate"],["pp","PPBJ"],["manual","Manual"]].map(function(c){return '<button type="button" class="'+(CT.src===c[0]?"":"gh")+'" data-src="'+c[0]+'" style="flex:1">'+c[1]+'</button>';}).join("")+'</div><div id="pabox"></div>';
   h+='<label class="l">Barang yang masuk</label><div id="cdaftar"></div><input id="cb" placeholder="Cari nama atau kode barang..." autocomplete="off"><button type="button" class="gh" id="cbebas" style="margin-top:6px;width:100%">+ Barang belum terdaftar</button>';
   h+='<div class="fr"><div><label class="l">Tanggal kedatangan</label><input type="date" id="ctgl" value="'+esc(CT.tgl)+'" max="'+hariIni()+'"></div><div><label class="l">No PO (opsional)</label><input id="cpo" value="'+esc(CT.po)+'" placeholder="mis. PO-123" autocomplete="off"></div></div>';
   h+='<label class="l">Untuk PPBJ / proyek (opsional)</label><input id="cpp" value="'+esc(CT.ppbj)+'" placeholder="Cari No PPBJ atau nama proyek, atau ketik manual" autocomplete="off"><div class="note" id="cppn"></div>';
   h+='<label class="l">Vendor / supplier (opsional)</label><input id="cv" value="'+esc(CT.vendor)+'" placeholder="Cari dari daftar atau ketik bebas" autocomplete="off">';
-  h+='<label class="l">Foto surat jalan (opsional, boleh banyak)</label><div class="fr"><button type="button" id="kam">Ambil foto</button><button type="button" class="gh" id="gal">Pilih dari galeri / PDF</button></div><input type="file" id="fk" accept="image/*" capture="environment" style="display:none"><input type="file" id="fg" accept="image/*,application/pdf" multiple style="display:none"><div class="th" id="th"></div><div class="note" id="fn"></div><div id="fotoTrmBox"></div>';
+  h+='<label class="l">Foto surat jalan, nota, atau delivery order (wajib, boleh banyak)</label><div class="fr"><button type="button" id="kam">Ambil foto</button><button type="button" class="gh" id="gal">Pilih dari galeri / PDF</button></div><input type="file" id="fk" accept="image/*" capture="environment" style="display:none"><input type="file" id="fg" accept="image/*,application/pdf" multiple style="display:none"><div class="th" id="th"></div><div class="note" id="fn"></div><div id="fotoTrmBox"></div>';
   h+='<label class="l">Catatan (opsional)</label><input id="ccat" value="'+esc(CT.cat)+'" placeholder="mis. dari sisa proyek lama" autocomplete="off"></div>';
   h+='<button class="sv" id="cc" style="width:100%;padding:14px">Periksa dan lihat ringkasan</button><div id="cring"></div><div id="pacocok"></div>';
   el.innerHTML=h;gambarCt();gambarFoto();fotoTrmPasang();paMuat();gambarPa();gambarCocok();
@@ -398,6 +400,7 @@ function kirimCt(){return CT.items.filter(function(x){return numIn(x.qty)>0&&(x.
 async function periksaCatat(){
   if(BUSY)return;simpanCt();var it=kirimCt();
   if(!it.length){toast("Pilih barang dan isi jumlahnya.",true);return;}
+  if(perluSJ()){tanyaSJ();return;}
   CT.items=CT.items.filter(function(x){return numIn(x.qty)>0&&(x.kode||String(x.nama||"").trim());});gambarCt();
   BUSY=true;var b=document.getElementById("cc");b.disabled=true;b.textContent="Memeriksa...";
   try{
@@ -409,21 +412,50 @@ async function periksaCatat(){
 function tglId(iso){var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||""));return m?m[3]+"/"+m[2]+"/"+m[1]:"";}
 function ringkasanCatat(r){
   var el=document.getElementById("cring");KUNCI=KUNCI||rid();
-  var h='<div class="card" style="border:2px solid var(--gold);margin-top:12px"><h3>Ringkasan sebelum disimpan</h3><div class="box">Datang: <b>'+esc(tglId(CT.tgl)||"hari ini")+'</b>'+(CT.vendor?' · Vendor: <b>'+esc(CT.vendor)+'</b>':'')+(CT.po?' · PO: <b>'+esc(CT.po)+'</b>':'')+' · '+(FILES.length?FILES.length+' foto/berkas':'tanpa foto')+'</div>'+
+  var h='<div class="card" style="border:2px solid var(--gold);margin-top:12px"><h3>Ringkasan sebelum disimpan</h3><div class="box">Datang: <b>'+esc(tglId(CT.tgl)||"hari ini")+'</b>'+(CT.vendor?' · Vendor: <b>'+esc(CT.vendor)+'</b>':'')+(CT.po?' · PO: <b>'+esc(CT.po)+'</b>':'')+(FILES.length?' · '+FILES.length+' foto/berkas surat jalan':'')+'</div>'+
+    (FILES.length?'':'<div class="box w">Tanpa surat jalan: <b>'+esc(CT.alasan)+'</b> · <a href="#" id="sjubah" style="color:inherit">ubah</a></div>')+
     (CT.ppbj.trim()?'<div class="box">Untuk PPBJ: <b>'+esc(r.proyek&&r.proyek.ppbj||CT.ppbj)+'</b>'+(r.proyek&&r.proyek.terdaftar?' · '+esc(r.proyek.proyek)+(r.proyek.buffer?' <span class="tag w">Buffer</span>':''):' <span class="tag">tidak terdaftar, hanya keterangan</span>')+'</div>':'');
   h+='<table><tr><th>Barang</th><th class="nm">Masuk</th><th class="nm">Stok '+esc(r.sumber)+'</th></tr>'+r.items.map(function(x){
     return '<tr><td><b>'+esc(x.nama)+'</b><small style="display:block;color:var(--mut)">'+esc(x.kode||"belum terdaftar")+'</small>'+(x.kebutuhan&&x.kebutuhan.length?'<small style="display:block;color:var(--mut)">Dibutuhkan: '+x.kebutuhan.map(function(z){return esc(z.ppbj)+(z.kurang>0?' (kurang '+fq(z.kurang)+')':'');}).join(", ")+'</small>':'')+'</td><td class="nm">+'+fq(x.qty)+' '+esc(x.satuan)+'</td><td class="nm">'+(x.daftar?'<span class="tag w">tidak bertambah</span>':fq(x.sebelum)+' → <b>'+fq(x.sesudah)+'</b>')+'</td></tr>';}).join("")+'</table>';
   (r.peringatan||[]).forEach(function(w){h+='<div class="box w">⚠ '+esc(w)+'</div>';});
   h+='<div class="fr"><button type="button" class="gh" id="ckb">Kembali ubah</button><button type="button" class="sv" id="csm">Simpan catatan masuk</button></div><div class="note">Stok langsung bertambah saat disimpan. Pembatalan hanya bisa oleh admin.</div></div>';
   el.innerHTML=h;el.scrollIntoView({behavior:"smooth"});
-  document.getElementById("ckb").onclick=function(){el.innerHTML="";};document.getElementById("csm").onclick=simpanCatat;
+  document.getElementById("ckb").onclick=function(){el.innerHTML="";};document.getElementById("csm").onclick=simpanCatat;var su=document.getElementById("sjubah");if(su)su.onclick=function(e){e.preventDefault();tanyaSJ();};
+}
+/* ===== T256: surat jalan wajib. Kotaknya kosong: foto dari kotak Foto barang bisa dipindah sekali tekan; bila memang tidak ada, alasannya ditulis ===== */
+function perluSJ(){return !FILES.length&&!String(CT.alasan||"").trim();}
+function tanyaSJ(){
+  var el=document.getElementById("cring");if(!el)return;
+  var f=FOTOTRM?FOTOTRM.isi():[],pl=f.map(function(){return true;});
+  var h='<div class="card" id="sjtanya" style="border:2px solid #d9a400;margin-top:12px"><h3>'+(f.length?'Mana foto surat jalannya?':'Foto surat jalan belum ada')+'</h3>';
+  if(f.length)h+='<div class="note">Kotak Foto surat jalan masih kosong, tetapi ada '+f.length+' foto di kotak Foto barang. Yang bertanda hijau akan dipindah ke Foto surat jalan. Sentuh foto yang bukan surat jalan untuk melepas tandanya.</div><div class="sjp">'+f.map(function(x,i){return '<button type="button" data-sj="'+i+'" aria-pressed="true"><img src="'+x.url+'" alt="Foto '+(i+1)+'"><span>Surat jalan</span></button>';}).join("")+'</div><button type="button" class="sv" id="sjpindah" style="width:100%"></button>';
+  else h+='<div class="note">PDF surat jalan dilampirkan ke Accurate, jadi foto ini diperlukan.</div><div class="fr"><button type="button" id="sjkam">Ambil foto</button><button type="button" class="gh" id="sjgal">Pilih dari galeri / PDF</button></div>';
+  h+='<label class="l" for="calasan" style="margin-top:14px">'+(f.length?'Semuanya foto barang dan surat jalannya tidak ada? Tulis alasannya':'Memang tidak ada? Tulis alasannya')+'</label><input id="calasan" maxlength="200" autocomplete="off" value="'+esc(CT.alasan||"")+'" placeholder="mis. surat jalan menyusul"><div class="fr" style="margin-top:6px">'+["Surat jalan menyusul","Vendor tidak memberi surat jalan"].map(function(t){return '<button type="button" class="gh" data-sja="'+t+'" style="padding:8px 10px;font-size:12px">'+t+'</button>';}).join("")+'</div><button type="button" class="gh" id="sjtanpa" style="width:100%">Lanjut tanpa surat jalan</button></div>';
+  el.innerHTML=h;el.scrollIntoView({behavior:"smooth"});
+  var al=document.getElementById("calasan"),bp=document.getElementById("sjpindah"),pilihan=function(){return pl.map(function(v,i){return v?i:-1;}).filter(function(i){return i>=0;});};
+  function tombol(){var n=pilihan().length;bp.disabled=!n;bp.textContent=n?"Pindahkan "+n+" foto ke surat jalan, lalu lanjut":"Belum ada foto yang ditandai";}
+  if(bp){tombol();
+    el.querySelectorAll("[data-sj]").forEach(function(b){b.onclick=function(){var i=+b.getAttribute("data-sj");pl[i]=!pl[i];b.setAttribute("aria-pressed",pl[i]?"true":"false");b.querySelector("span").textContent=pl[i]?"Surat jalan":"Foto barang";tombol();};});
+    bp.onclick=async function(){
+      var L=pilihan();if(BUSY||!L.length)return;bp.disabled=true;bp.textContent="Memindahkan...";
+      try{
+        var baru=[];for(var k=0;k<L.length;k++){var b=f[L[k]].blob;if(b.type==="image/jpeg"){var d=await bacaB64(b);baru.push({nama:"surat jalan "+(k+1)+".jpg",mime:"image/jpeg",data:d,url:"data:image/jpeg;base64,"+d});}else baru.push(await kecilkan(b));}
+        FILES=FILES.concat(baru);FOTOTRM.lepas(L);gambarFoto();
+      }catch(e){toast("Foto gagal dipindah. Unggah lewat kotak Foto surat jalan.",true);tombol();return;}
+      periksaCatat();
+    };
+  }
+  if(document.getElementById("sjkam")){document.getElementById("sjkam").onclick=function(){document.getElementById("fk").click();};document.getElementById("sjgal").onclick=function(){document.getElementById("fg").click();};}
+  el.querySelectorAll("[data-sja]").forEach(function(b){b.onclick=function(){al.value=b.getAttribute("data-sja");al.focus();};});
+  document.getElementById("sjtanpa").onclick=function(){var t=al.value.replace(/\s+/g," ").trim();if(t.length<5){toast("Tulis alasannya dulu, misalnya surat jalan menyusul.",true);al.focus();return;}CT.alasan=t;periksaCatat();};
 }
 async function simpanCatat(){
-  if(BUSY)return;BUSY=true;var b=document.getElementById("csm");b.disabled=true;b.textContent="Menyimpan...";
+  if(BUSY)return;if(perluSJ()){tanyaSJ();return;}
+  BUSY=true;var b=document.getElementById("csm");b.disabled=true;b.textContent="Menyimpan...";
   try{
-    var r=await api({action:"terimaSimpan",mode:"catat",kunciKirim:KUNCI,items:kirimCt(),po:CT.po,poAcc:paPoKirim(),tgl:CT.tgl,vendor:CT.vendor,ppbj:CT.ppbj,catatan:CT.cat,files:FILES.map(function(x){return {nama:x.nama,mime:x.mime,data:x.data};})});
+    var r=await api({action:"terimaSimpan",mode:"catat",kunciKirim:KUNCI,items:kirimCt(),po:CT.po,poAcc:paPoKirim(),tgl:CT.tgl,vendor:CT.vendor,ppbj:CT.ppbj,catatan:CT.cat,alasanTanpaFoto:FILES.length?"":CT.alasan,files:FILES.map(function(x){return {nama:x.nama,mime:x.mime,data:x.data};})});
     if(!r.ok){toast(r.msg||"Gagal menyimpan.",true);return;}
-    catatTulisT(r);var ppT=CT.ppbj.trim();toast(r.msg+(ppT?" Kabari PIC lewat tombol Salin pesan di kartu penerimaan ini.":""));await fotoTrmUnggah(r);CT={items:[],tgl:"",po:"",vendor:"",cat:"",ppbj:"",src:CT.src,poAcc:""};FILES=[];KUNCI="";TAB="riwayat";VEND=null;PA.d=null;PA.idx=null;PA.pp="";
+    catatTulisT(r);var ppT=CT.ppbj.trim();toast(r.msg+(ppT?" Kabari PIC lewat tombol Salin pesan di kartu penerimaan ini.":""));await fotoTrmUnggah(r);CT={items:[],tgl:"",po:"",vendor:"",cat:"",ppbj:"",src:CT.src,poAcc:"",alasan:""};FILES=[];KUNCI="";TAB="riwayat";VEND=null;PA.d=null;PA.idx=null;PA.pp="";
     try{sessionStorage.removeItem("sctk_idx_v1");}catch(e){}
     await mulai();
   }catch(e){toast("Koneksi terputus. Cek Riwayat sebelum menyimpan ulang — jika tercatat, jangan kirim lagi.",true);}finally{BUSY=false;}
@@ -607,7 +639,7 @@ function rwKartu(x){
     ((x.proyek||x.ppbj)?'<div style="margin-top:4px">Untuk proyek: <b>'+esc(x.proyek||x.ppbj)+'</b>'+(x.proyek&&x.ppbj?' ('+esc(x.ppbj)+')':'')+tagBuf(x.ppbj,x.proyek)+(x.pic?' · PIC: '+esc(x.pic):'')+'</div>':'')+
     '<div style="margin-top:6px;font-size:13px">'+x.items.map(function(i){return esc(i.nama)+' <b>'+fq(i.qty)+'</b> '+esc(i.satuan)+(i.daftar?' <span class="tag w">perlu didaftarkan</span>':'')+(i.luar?' <span class="tag">di luar pesanan</span>':'')+(i.meter&&window.SERI?SERI.baris(i):'');}).join('<br>')+'</div>'+
     (x.ppbj&&!x.batal?'<div class="fr" style="margin-top:6px"><button type="button" class="gh" data-psn="'+esc(x.nomor)+'">Salin pesan untuk PIC</button></div>':'')+
-    '<div class="note" style="margin-top:6px">'+(x.foto?x.foto+' foto surat jalan':(x.alasanFoto?'Tanpa foto: '+esc(x.alasanFoto):'Tanpa foto'))+(x.nfoto?' · <b>'+x.nfoto+' foto barang diterima</b>':'')+(x.cat?' · '+esc(x.cat):'')+'</div>'+(x.nfoto&&RW.admin?'<div class="fr"><button type="button" class="gh" data-fb="'+esc(x.nomor)+'">Lihat foto barang ('+x.nfoto+')</button></div>':'')+
+    '<div class="note" style="margin-top:6px">'+(x.foto?x.foto+' foto surat jalan':(x.alasanFoto?'Tanpa surat jalan: '+esc(x.alasanFoto):(x.nfoto?'Surat jalan diambil dari foto barang':'<b class="err">Surat jalan belum ada</b>')))+(x.nfoto?' · <b>'+x.nfoto+' foto barang diterima</b>':'')+(x.cat?' · '+esc(x.cat):'')+'</div>'+(x.nfoto&&RW.admin?'<div class="fr"><button type="button" class="gh" data-fb="'+esc(x.nomor)+'">Lihat foto barang ('+x.nfoto+')</button></div>':'')+
     (x.batal?'<div class="box r">Dibatalkan oleh '+esc(x.batalOleh)+': '+esc(x.batalAlasan)+'</div>':(RW.admin?'<div class="fr">'+(x.items.some(function(i){return i.meter;})?'<button class="gh" data-sre="'+esc(x.nomor)+'">'+(x.seriKurang>0?'Lengkapi no seri':'Ubah no seri')+'</button>':'')+'<button class="rd" data-b="'+esc(x.nomor)+'">Batalkan penerimaan</button></div>':''))+'</div>';
 }
 function rwChip(grup,nilai,label){var on=RW[grup]===nilai;return '<button type="button" class="'+(on?"":"gh")+'" data-rw="'+grup+'" data-v="'+nilai+'" style="padding:6px 11px;font-size:12px;flex:none">'+label+'</button>';}

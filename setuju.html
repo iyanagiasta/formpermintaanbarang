@@ -48,11 +48,18 @@ html[data-tema=terang] .k-merah{background:#fde8e8;color:#8a1c28}html[data-tema=
 tr.kd td{border-bottom:1px solid var(--line);padding:2px 6px 10px}
 tr.kd+tr td,tr.it td{border-top:0}
 .nilai{margin-top:8px;font-size:15px}
+/* T257: halaman langsung tampil */
+.nodok{font-size:26px;font-weight:700;line-height:1.15;margin:2px 0 12px;overflow-wrap:anywhere}.kcl{font-size:14px;color:var(--mut,#4a5b68);margin:0}
+#kabar{text-align:left}#kabar h2{margin:0 0 6px;font-size:22px;line-height:1.2}#kabar p{margin:6px 0 0;line-height:1.5}#kabar button{width:100%;margin-top:14px}
+.garis{border-left:6px solid #1f4e8c}.garis.ok{border-left-color:#1b8a3a}.garis.err{border-left-color:#c0392b}
 @media (min-width:900px){.wrap{max-width:1000px;padding:20px 24px}.row b{flex:0 0 170px}}   /* T170: lebar untuk komputer */
+/* T257: Setujui dan Tolak tidak boleh sewarna */
+.btns button.ok{background:#1b7a35!important;border-color:#1b7a35!important;color:#fff!important}.btns button.no{background:#fff!important;border:2px solid #a32121!important;color:#a32121!important}
+#serimsg:empty{display:none}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="tema-halaman.css">
-<script src="seri-meter.js?v=125"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
+<script src="seri-meter.js?v=125"></script><script src="setuju-kirim.js?v=257"></script><script src="nama-berkas.js"></script><script src="tema.js"></script>
 <link rel="stylesheet" href="gaya-baru.css">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="icon" href="favicon.ico" sizes="any">
@@ -120,15 +127,51 @@ function kartuKeputusan(k){
   var pr=k.proyek?'<div class="nilai" style="font-size:13px">Proyek: <b>'+esc(k.proyek.ket||k.proyek.ppbj)+'</b> ('+esc(k.proyek.ppbj)+', '+esc(k.proyek.status)+')</div>':"";
   return '<div class="card kk"><h2>Kartu keputusan</h2><ul>'+li+'</ul>'+nilai+pr+'<div class="note" style="margin-top:10px">Ini bantuan membaca data, bukan pengganti penilaian Anda. Data stok, RAB, dan riwayat diambil dari sistem saat halaman ini dibuka.</div></div>';
 }
+/* ===== T257: halaman langsung tampil, putusan dikirim di latar belakang ===== */
+var DOK=q.get("d")||"",KIL=!!DOK,TERKIRIM=false,KUNCI="S|"+q.get("id")+"|"+q.get("t");
+function kartuAksi(CAD){
+  var aksi=act==="reject"?"TOLAK":"SETUJUI";
+  return '<label for="cat"><b>Catatan Anda</b> (opsional)</label><textarea id="cat" maxlength="1000" placeholder="'+(act==="reject"?"Alasan penolakan atau informasi untuk pihak berikutnya":"Informasi tambahan untuk pihak berikutnya")+'"></textarea><div class="cnt" id="cnt">0 / 1000</div>'+
+   '<div class="btns"><button class="'+(act==="reject"?"no":"ok")+'" id="go">Ya, '+aksi+'</button>'+
+   (CAD?'':'<button class="'+(act==="reject"?"ok":"no")+'" id="alt">'+(act==="reject"?"Setujui saja":"Tolak saja")+'</button>')+'</div>';
+}
+function pasangAksi(){
+  var ta=document.getElementById("cat");ta.oninput=function(){document.getElementById("cnt").textContent=ta.value.length+" / 1000";};
+  document.getElementById("go").onclick=function(){send(act);};
+  var alt=document.getElementById("alt");if(alt)alt.onclick=function(){send(act==="reject"?"approve":"reject");};
+}
+/* Tombol di ATAS rincian: rincian yang datang belakangan tidak boleh menggeser tombol di bawah jari. */
+function renderKilat(){
+  app.innerHTML='<div class="card"><p class="kcl">Dokumen yang menunggu persetujuan Anda</p><div class="nodok">'+esc(DOK)+'</div>'+kartuAksi(false)+'</div><div id="rinci"><div class="card kcl">Memuat rincian dan pemeriksaan stok. Daftar barangnya juga ada di email.</div></div>';
+  pasangAksi();
+}
+function kabar(cls,judul,teks,ulang){
+  app.innerHTML='<div class="card garis '+cls+'" id="kabar" role="status"><h2>'+esc(judul)+'</h2>'+(DOK?'<p><b>'+esc(DOK)+'</b></p>':'')+'<p>'+esc(teks)+'</p>'+(ulang?'<button class="ok" id="ulang">Kirim ulang</button>':'')+'</div>';
+  if(ulang)document.getElementById("ulang").onclick=ulang;
+}
+function sudah(r){kabar(r.tolak?"err":"ok",r.tolak?"Sudah ditolak":"Sudah disetujui",r.msg);}
+async function kirimLatar(body){
+  TERKIRIM=true;var tolak=body.act==="reject",kata=tolak?"Penolakan":"Persetujuan";
+  kabar("",kata+" dikirim","Halaman ini boleh ditutup. Pencatatannya selesai sendiri dalam beberapa detik.");window.scrollTo(0,0);
+  try{
+    var r=await SKR.kirim(API_URL,KUNCI,body,function(){kabar("",kata+" sedang dikirim ulang","Koneksi sempat terputus. Sebaiknya halaman ini dibiarkan terbuka sebentar.");});
+    if(r.perluSeri){var u=new URLSearchParams(location.search);u.delete("d");u.set("a","approve");location.replace("setuju.html?"+u.toString());return;}
+    if(r.ok)kabar(tolak?"err":"ok",tolak?"Penolakan tercatat":"Persetujuan tercatat",r.msg||"Selesai.");
+    else if(r.sudah)sudah(r);
+    else if(r._coba>1&&/sudah dipakai|sudah berstatus/i.test(r.msg||""))kabar("ok","Dokumen ini sudah diputuskan","Kemungkinan besar kiriman pertama sudah tercatat. Bila ragu, tanyakan ke Staff Gudang.");
+    else kabar("err",kata+" tidak tercatat",r.msg||"Server menolak kiriman ini.");
+  }catch(e){kabar("err",kata+" belum tercatat","Server belum bisa dihubungi. Kirim ulang sekarang, atau buka lagi link ini nanti di perangkat yang sama: sistem akan mengirimkannya sendiri.",function(){kirimLatar(body);});}
+}
 function render(r){
-  var CAD=!!r.cadangan; if(CAD)act="approve";
-  var d=r.data,aksi=act==="reject"?"TOLAK":"SETUJUI";
+  var CAD=!!r.cadangan; if(CAD)act="approve";var kil=!!document.getElementById("rinci");
+  var d=r.data;
   var cat=(d.cat||[]).map(function(x){return "\n\n"+esc(x.peran+(x.nama?" ("+x.nama+(x.waktu?", "+x.waktu:"")+")":"")+": "+x.teks);}).join("");
   var K=r.keputusan||null;
   var STF=r.tahap==="Menunggu Staff Gudang"&&d.jenis!=="Pengembalian"&&d.jenis!=="Peminjaman"&&act!=="reject"&&window.SERI;window.__stf=STF;window.__items=d.items;
   var seriSel=function(i,n){if(!i.meter||!window.SERI)return "";if(STF)return '<div data-sk="'+n+'">'+SERI.kotak("seri",(i.seri||[]).join("\n"),true)+'</div>';return SERI.baris(i);};
   var rows=d.items.map(function(i,n){return "<tr class=\"it\"><td>"+(n+1)+"</td><td>"+(i.kode==="BARU"?"<b style=\"color:var(--ambt,#6b4300)\">BARU</b> (belum ada kode)":esc(i.kode))+"</td><td>"+esc(i.nama)+seriSel(i,n)+(d.multi&&i.proyek?"<br><small style=\"color:var(--muted,#5b6b75)\">Proyek: "+esc(i.proyek)+"</small>":"")+(d.rencanaBpb||[]).filter(function(b){return b.no===n+1;}).map(function(b){return "<br><small style=\"color:var(--muted,#5b6b75)\">Mengurangi "+esc(b.doc)+": "+fqB(b.dari)+" menjadi "+fqB(b.ke)+"</small>";}).join("")+"</td><td>"+esc(i.satuan)+"</td><td>"+esc(i.jumlah)+"</td></tr>"+(K&&K.items&&K.items[n]?"<tr class=\"kd\"><td></td><td colspan=\"4\"><div class=\"kchips\">"+chipsItem(K,K.items[n])+"</div></td></tr>":"");}).join("");
-  app.innerHTML=
+  var wadah=kil?document.getElementById("rinci"):app;
+  wadah.innerHTML=
    '<div class="card"><span class="tag">'+esc(r.tahap)+'</span>'+
    (CAD?'<p style="margin:10px 0 4px">Halo <b>'+esc(r.cadangan)+'</b>, Anda penyetuju cadangan untuk <b>'+esc(r.approver)+'</b>. Persetujuan tercatat atas nama '+esc(r.approver)+', dan klik Anda dicatat sebagai pembantu. Mohon periksa ':'<p style="margin:10px 0 4px">Halo <b>'+esc(r.approver)+'</b>, mohon periksa ')+(d.jenis==='Peminjaman'?'peminjaman barang':d.jenis==='Pengembalian'?'pengembalian barang sisa proyek':'permintaan')+' berikut.</p>'+
    '<div class="row"><b>No</b><span>'+esc(d.id)+'</span></div>'+
@@ -143,21 +186,19 @@ function render(r){
    kartuKeputusan(K)+
    (STF&&d.items.some(function(i){return i.meter;})?'<div class="card note" style="border-left:4px solid var(--ambt,#b7791f)"><b>Meter air:</b> isi nomor seri tiap meter air (satu per baris) sebelum menyetujui. Jumlah nomor seri harus sama dengan jumlah barang.</div>':"")+
    '<div class="card" style="overflow-x:auto"><table><tr><th>No</th><th>Kode</th><th>Nama Barang</th><th>Sat</th><th>Jml</th></tr>'+rows+'</table></div><div id="serimsg" class="note" style="color:var(--bad-t,#a01c28);font-weight:600"></div>'+
-   '<div class="card"><label for="cat"><b>Catatan Anda</b> (opsional)</label><textarea id="cat" maxlength="1000" placeholder="'+(act==="reject"?"Alasan penolakan atau informasi untuk pihak berikutnya":"Informasi tambahan untuk pihak berikutnya")+'"></textarea><div class="cnt" id="cnt">0 / 1000</div>'+
-   '<div class="btns"><button class="'+(act==="reject"?"no":"ok")+'" id="go">Ya, '+aksi+'</button>'+
-   (CAD?'':'<button class="'+(act==="reject"?"ok":"no")+'" id="alt">'+(act==="reject"?"Setujui saja":"Tolak saja")+'</button>')+'</div></div>';
-  var ta=document.getElementById("cat");ta.oninput=function(){document.getElementById("cnt").textContent=ta.value.length+" / 1000";};
+   (kil?'':'<div class="card">'+kartuAksi(CAD)+'</div>');
+  if(!kil)pasangAksi();
   document.querySelectorAll("[data-sk]").forEach(function(b){var it=d.items[+b.getAttribute("data-sk")];SERI.hitung(b,it.jumlah);b.addEventListener("input",function(){SERI.hitung(b,it.jumlah);});});
-  document.getElementById("go").onclick=function(){send(act);};
-  var alt=document.getElementById("alt");if(alt)alt.onclick=function(){send(act==="reject"?"approve":"reject");};
 }
 async function send(a){
+  if(TERKIRIM)return;
   var seri=null,sm=document.getElementById("serimsg");
   if(a!=="reject"&&window.__stf){
     seri={};var salah="";
     document.querySelectorAll("[data-sk]").forEach(function(b){var it=window.__items[+b.getAttribute("data-sk")],t=b.querySelector("textarea").value,x=SERI.info(t,it.jumlah);seri[it.kode]=SERI.parse(t);if(!x.pas&&!salah)salah=it.nama+": "+x.teks;});
     if(salah){if(sm)sm.textContent="Nomor seri belum sesuai. "+salah+".";var t0=document.querySelector("[data-sk] textarea");if(t0)t0.focus();return;}
   }
+  if(a==="reject"||!document.querySelector("[data-sk]")){var cE=document.getElementById("cat");kirimLatar({action:"decide",id:q.get("id"),t:q.get("t"),act:a,cat:cE?cE.value:""});return;}
   document.querySelectorAll("button").forEach(function(b){b.disabled=true;});
   try{
     var cEl=document.getElementById("cat"),body={action:"decide",id:q.get("id"),t:q.get("t"),act:a,cat:cEl?cEl.value:""};if(seri)body.seri=seri;
@@ -167,13 +208,20 @@ async function send(a){
   }catch(e){show("Gagal terhubung ke server. Coba lagi.","err");document.querySelectorAll("button").forEach(function(b){b.disabled=false;});}
 }
 (async function(){
-  if(API_URL.indexOf("PASTE_")===0){show("API_URL belum diisi di file setuju.html.","err");return;}
   if(!q.get("id")||!q.get("t")){show("Link tidak lengkap.","err");return;}
+  SKR.sisa(API_URL,KUNCI);
+  var antre=SKR.ada(KUNCI);if(antre){kirimLatar(antre);return;}   /* putusan dari link ini dulu belum sempat terkirim */
+  if(KIL)renderKilat();
   try{
     var r=await api({action:"info",kind:"approve",id:q.get("id"),t:q.get("t")});
-    if(!r.ok){show(r.msg||"Link tidak valid.","err");return;}
+    if(TERKIRIM)return;
+    if(!r.ok){if(r.sudah)sudah(r);else show(r.msg||"Link tidak valid.","err");return;}
     render(r);
-  }catch(e){show("Gagal terhubung ke server. Periksa internet lalu muat ulang.","err");}
+  }catch(e){
+    if(TERKIRIM)return;var el=document.getElementById("rinci");
+    if(el)el.innerHTML='<div class="card kcl">Rincian tidak bisa dimuat. Daftar barangnya ada di email, dan tombol di atas tetap bisa dipakai.</div>';
+    else show("Gagal terhubung ke server. Periksa internet lalu muat ulang.","err");
+  }
 })();
 </script>
 </body>

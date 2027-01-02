@@ -2,7 +2,7 @@
 <html lang="id">
 <head><link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <meta charset="utf-8">
-<script src="ukur.js?v=60"></script>
+<script src="ukur.js?v=60"></script><script src="setuju-kirim.js?v=257"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Persetujuan Gabungan - SCTK</title>
@@ -47,6 +47,10 @@ button.ok{background:#1b8a3a}button.no{background:#c0392b}button:disabled{opacit
 @media (min-width:900px){.wrap{max-width:1150px;padding:20px 24px}.row b{flex:0 0 130px}
  #app{display:grid;grid-template-columns:1fr 1fr;gap:0 16px;align-items:start}#app>*{margin-bottom:16px}#app>:not(.card[data-i]){grid-column:1/-1}
  .all .btns button{max-width:360px}}
+#kabar{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#1f4e8c;color:#fff;padding:12px 16px;font-size:15px;line-height:1.45;white-space:pre-line;overflow-wrap:anywhere;max-height:45vh;overflow-y:auto}#kabar.ok{background:#14602f}#kabar.g{background:#8a1c28}#kabar button{flex:none;width:auto;margin:10px 0 0;padding:9px 16px;background:#fff;color:#14182b;border:0;border-radius:6px;font-size:14px}
+/* T257: Setujui dan Tolak tidak boleh sewarna */
+.btns button.ok{background:#1b7a35!important;border-color:#1b7a35!important;color:#fff!important}.btns button.no{background:#fff!important;border:2px solid #a32121!important;color:#a32121!important}
+#serimsg:empty{display:none}
 </style>
 <link rel="stylesheet" href="tema-halaman.css">
 <script src="nama-berkas.js"></script><script src="tema.js"></script>
@@ -58,16 +62,25 @@ button.ok{background:#1b8a3a}button.no{background:#c0392b}button:disabled{opacit
 <body>
 <div class="top"><h1>PERSETUJUAN GABUNGAN</h1><div>PT SARANA CATUR TIRTA KELOLA</div></div>
 <div class="wrap" id="app"><div class="msg">Memuat daftar persetujuan...</div></div>
+<div id="kabar" role="status" hidden></div>
 <script>
 var API_URL="https://script.google.com/macros/s/AKfycbyVPrhw3xmk8D-73kgZQlesBB_1M6-Pc6vv3IUFMpa8jZx9bZmfGhzf_IFjKe3ZuYOMVw/exec";
-var q=new URLSearchParams(location.search),T=(q.get("t")||"").trim(),app=document.getElementById("app"),D=null,NOTE="",SEL={};
+var q=new URLSearchParams(location.search),T=(q.get("t")||"").trim(),app=document.getElementById("app"),D=null,SEL={},PROSES={},JALAN=[],HASIL={ok:0,gagal:[]};
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
 function fq(n){return String(Math.round(Number(n)*100)/100).replace(".",",");}
 async function api(b){var maks=/Info$|^info$/i.test(b.action)?3:1,gal=null;for(var i=0;i<maks;i++){try{var r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(b)});return await r.json();}catch(e){gal=e;if(i<maks-1)await new Promise(function(ok){setTimeout(ok,700*(i+1));});}}throw gal;}
-function kunci(b){document.querySelectorAll("button,input").forEach(function(x){x.disabled=b;});}
+/* T257: yang diputuskan langsung hilang dari daftar dan dikirim di latar belakang. Tulisan dan pilihan yang sedang diisi tidak ikut hilang. */
+function saring(L){return L.filter(function(x){return !PROSES[x.id];});}
 function render(){
+  var isi={},fok=document.activeElement,fid=fok&&fok.getAttribute&&fok.getAttribute("data-cid"),ca=(document.getElementById("ca")||{}).value||"";
+  app.querySelectorAll("input[data-cid]").forEach(function(c){if(c.value)isi[c.getAttribute("data-cid")]=c.value;});
+  render0();
+  app.querySelectorAll("input[data-cid]").forEach(function(c){var k=c.getAttribute("data-cid");if(isi[k])c.value=isi[k];if(k===fid)c.focus({preventScroll:true});});
+  if(ca&&document.getElementById("ca"))document.getElementById("ca").value=ca;
+}
+function render0(){
   var n=D.items.length,h="";
-  if(NOTE)h+=NOTE;
+  if(!n&&JALAN.length){app.innerHTML='<div class="card msg">Semua sudah Anda putuskan. Pencatatannya sedang berjalan.</div>';return;}
   if(!n){app.innerHTML=h+'<div class="card msg good">Tidak ada lagi permintaan yang menunggu '+esc(D.sapaan)+' '+esc(D.nama)+'.<br>Terima kasih.</div>';return;}
   h+='<div class="card"><b>Yth. '+esc(D.sapaan)+' '+esc(D.nama)+'</b><div class="mut">'+esc(D.peran)+' &middot; '+n+(D.lingkup==="Pengembalian"?' pengembalian':' permintaan')+' menunggu persetujuan &middot; tautan berlaku sampai '+esc(D.berlaku)+'</div></div>';
   Object.keys(SEL).forEach(function(id){if(!D.items.some(function(x){return x.id===id;}))delete SEL[id];});
@@ -81,7 +94,7 @@ function render(){
      '<div class="row"><b>Dokumen</b><span><strong>'+esc(x.doc)+'</strong></span></div><div class="row"><b>Pemohon</b><span>'+esc(x.pemohon)+'</span></div><div class="row"><b>Departemen</b><span>'+esc(x.dept)+'</span></div>'+
      '<div class="row"><b>No PPBJ</b><span>'+esc(x.ppbj||"-")+'</span></div><div class="row"><b>Alasan</b><span>'+esc(x.alasan||"-")+'</span></div><div class="row"><b>Dikirim</b><span>'+esc(x.kirim)+'</span></div>'+
      '<details><summary>Lihat barang ('+x.items.length+')</summary><div style="overflow-x:auto"><table><tr><th>No</th><th>Kode</th><th>Nama Barang</th><th>Sat</th><th>Jml</th></tr>'+rows+'</table></div></details>'+
-     '<input class="cat" maxlength="300" placeholder="Catatan (wajib diisi bila menolak)" data-c="'+i+'"><div class="btns"><button class="ok" data-a="approve" data-i="'+i+'">Setujui</button><button class="no" data-a="reject" data-i="'+i+'">Tolak</button></div></div>';
+     '<input class="cat" maxlength="300" placeholder="Catatan (wajib diisi bila menolak)" data-c="'+i+'" data-cid="'+esc(x.id)+'"><div class="btns"><button class="ok" data-a="approve" data-i="'+i+'">Setujui</button><button class="no" data-a="reject" data-i="'+i+'">Tolak</button></div></div>';
   });
   app.innerHTML=h;
   function upd(){var k2=Object.keys(SEL).length,bt=document.getElementById("all");bt.textContent="Setujui yang dipilih ("+k2+")";bt.disabled=!k2;document.getElementById("semua").checked=k2===D.items.length;
@@ -92,51 +105,55 @@ function render(){
     var ids=Object.keys(SEL);if(!ids.length)return;
     var docs=D.items.filter(function(x){return SEL[x.id];}).map(function(x){return x.doc;});
     if(!confirm("Setujui "+ids.length+" dokumen?\n"+docs.slice(0,10).join("\n")+(docs.length>10?"\n+"+(docs.length-10)+" lainnya":"")))return;
-    kirimPilih(ids,document.getElementById("ca").value);};
+    var cb=document.getElementById("ca"),cv=cb.value;cb.value="";kirimPilih(ids,cv);};
   app.querySelectorAll("button[data-a]").forEach(function(b){b.onclick=function(){
     var i=Number(b.getAttribute("data-i")),x=D.items[i],a=b.getAttribute("data-a"),c=app.querySelector('input[data-c="'+i+'"]').value;
     if(a==="reject"){var ci=app.querySelector('input[data-c="'+i+'"]');if(c.replace(/\s+/g,"").length<3){ci.classList.add("req");ci.focus();alert("Isi alasan penolakan dulu di kolom catatan. Pemohon akan membacanya.");return;}
       if(!confirm("Tolak "+x.doc+"? Pemohon akan diberi tahu."))return;}
     kirim({mode:"satu",id:x.id,act:a,cat:c});};});
 }
-/* T154: setujui yang dipilih, diproses per 3 dokumen dengan kemajuan di layar. */
-async function kirimPilih(ids,cat){
-  kunci(true);var ok=0,gagal=[],putus=false,el=document.getElementById("all"),total=ids.length,sisa=ids.slice();
-  try{
-    while(sisa.length){
-      var ambil=sisa.splice(0,3);
-      if(el)el.textContent="Menyetujui "+Math.min(total,ok+gagal.length+ambil.length)+" / "+total+"...";
-      var r=await api({action:"setujuGabAksi",t:T,mode:"pilih",ids:ambil,cat:cat,batas:3});
-      if(!r.ok){gagal.push({doc:"",msg:r.msg||"Gagal."});continue;}
-      ok+=r.berhasil;(r.hasil||[]).forEach(function(h){if(!h.ok)gagal.push(h);});D.items=r.items;
-    }
-  }catch(e){putus=true;}
-  try{var i=await api({action:"setujuGabInfo",t:T});if(i.ok)D.items=i.items;}catch(e2){}
-  SEL={};
-  var s=ok+" dokumen disetujui."+(D.items.length?" "+D.items.length+" dokumen masih menunggu.":"");
-  if(putus)s+=" Koneksi terputus di tengah proses; daftar di bawah sudah diperbarui, yang sudah disetujui tidak tampil lagi.";
-  if(gagal.length)s+="\n"+gagal.map(function(h){return (h.doc?h.doc+": ":"")+h.msg;}).join("\n");
-  NOTE='<div class="hasil'+(gagal.length||putus?' g':'')+'">'+esc(s)+'</div>';
-  render();window.scrollTo({top:0,behavior:"smooth"});
+/* Bilah kabar di bawah layar: tidak menggeser daftar yang sedang dibaca. */
+function kabar(){
+  var el=document.getElementById("kabar"),n=JALAN.reduce(function(a,j){return a+j.ids.length;},0),t="",ul=JALAN.some(function(j){return j.ulang;}),mg=JALAN.some(function(j){return j.macet;});
+  if(n)t=mg?n+" dokumen belum terkirim. Server belum bisa dihubungi.":n+" dokumen sedang dicatat. "+(ul||n>15?"Biarkan halaman ini terbuka sampai selesai.":"Halaman ini boleh ditutup.");
+  if(HASIL.ok)t+=(t?"\n":"")+HASIL.ok+" dokumen sudah tercatat.";
+  if(HASIL.gagal.length)t+=(t?"\n":"")+HASIL.gagal.map(function(h){return (h.doc?h.doc+": ":"")+h.msg;}).join("\n");
+  el.hidden=!t;el.className=HASIL.gagal.length||mg?"g":n?"":"ok";el.textContent=t;document.body.style.paddingBottom=t?(el.offsetHeight+12)+"px":"";
+  if(mg){var b=document.createElement("button");b.textContent="Kirim ulang";b.onclick=function(){JALAN.filter(function(j){return j.macet;}).forEach(function(j){j.macet=false;jalankan(j);});kabar();};el.appendChild(document.createElement("br"));el.appendChild(b);}
 }
-async function kirim(p){
-  kunci(true);p.action="setujuGabAksi";p.t=T;
-  try{
-    var r=await api(p);
-    if(!r.ok){NOTE='<div class="hasil g">'+esc(r.msg||"Gagal.")+'</div>';
-      var i=await api({action:"setujuGabInfo",t:T});if(i.ok)D.items=i.items;}
-    else{D.items=r.items;var s=r.msg+(r.tertunda?' '+r.tertunda+' permintaan lagi masih menunggu; tekan lagi bila perlu.':'');
-      if(r.gagal)s+="\n"+r.hasil.filter(function(h){return !h.ok;}).map(function(h){return h.doc+": "+h.msg;}).join("\n");
-      NOTE='<div class="hasil'+(r.gagal?' g':'')+'">'+esc(s)+'</div>';}
-  }catch(e){NOTE='<div class="hasil g">Gagal terhubung ke server. Periksa internet lalu coba lagi; periksa dulu apakah permintaan sudah terproses.</div>';}
-  render();window.scrollTo({top:0,behavior:"smooth"});
+function mulai(p,ids){var j={ids:ids,p:p,k:"G|"+T+"|"+ids.join(",")};ids.forEach(function(i){PROSES[i]=1;delete SEL[i];});JALAN.push(j);D.items=saring(D.items);render();kabar();return j;}
+async function jalankan(j){
+  var r=null;
+  try{r=await SKR.kirim(API_URL,j.k,j.p,function(){j.ulang=true;kabar();});}catch(e){j.macet=true;kabar();return;}
+  JALAN.splice(JALAN.indexOf(j),1);
+  var baru=null,salah=(r.hasil||[]).filter(function(h){return !h.ok;});
+  if(r.ok&&!salah.length&&r.berhasil===j.ids.length)HASIL.ok+=r.berhasil;
+  else{   /* ada yang tidak beres, atau ini jawaban kiriman ulang: daftar di server yang menentukan mana yang masih menunggu */
+    try{var i=await api({action:"setujuGabInfo",t:T});if(i.ok)baru=i.items;}catch(e2){}
+    var masih=(baru||[]).filter(function(x){return j.ids.indexOf(x.id)>=0;}).length;
+    if(baru)HASIL.ok+=j.ids.length-masih;else HASIL.ok+=r.berhasil||0;
+    if(salah.length)HASIL.gagal=HASIL.gagal.concat(salah);
+    if(masih&&!salah.length)HASIL.gagal.push({doc:"",msg:masih+" dokumen belum tercatat dan dikembalikan ke daftar."});
+    if(!baru&&!r.ok)HASIL.gagal.push({doc:"",msg:r.msg||"Gagal."});
+  }
+  j.ids.forEach(function(i){delete PROSES[i];});
+  if(baru){D.items=saring(baru);render();}else if(!D.items.length)render();
+  kabar();
 }
+function kirimPilih(ids,cat){HASIL={ok:0,gagal:[]};var L=[];for(var i=0;i<ids.length;i+=15){var b=ids.slice(i,i+15);L.push(mulai({action:"setujuGabAksi",t:T,mode:"pilih",ids:b,cat:cat,batas:15},b));}urut(L);}
+/* Lebih dari 15 dokumen: berurutan (server memproses satu per satu), semuanya disimpan dulu supaya tidak ada yang hilang. */
+async function urut(L){L.forEach(function(j){SKR.simpan(j.k,j.p);});for(var i=0;i<L.length;i++)await jalankan(L[i]);}
+function kirim(p){HASIL={ok:0,gagal:[]};p.action="setujuGabAksi";p.t=T;urut([mulai(p,[p.id])]);}
 (async function(){
   if(!T){app.innerHTML='<div class="card msg err">Tautan tidak lengkap. Buka lewat tautan yang dikirim Gudang.</div>';return;}
   try{
     var r=await api({action:"setujuGabInfo",t:T});
     if(!r.ok){app.innerHTML='<div class="card msg err">'+esc(r.msg||"Tautan tidak bisa dibuka.")+'</div>';return;}
-    D=r;render();
+    D=r;
+    /* putusan dari kunjungan sebelumnya yang belum sempat terkirim */
+    var A=SKR.semua(),pakai=Object.keys(A).filter(function(k){return k.indexOf("G|"+T+"|")===0;});
+    pakai.forEach(function(k){var b=A[k].b,ids=b.ids||[b.id],ada=ids.filter(function(i){return D.items.some(function(x){return x.id===i;});});if(ada.length)urut([mulai(b,ids)]);else SKR.buang(k);});
+    render();
   }catch(e){app.innerHTML='<div class="card msg err">Gagal terhubung ke server. Periksa internet lalu muat ulang halaman.</div>';}
 })();
 </script>
